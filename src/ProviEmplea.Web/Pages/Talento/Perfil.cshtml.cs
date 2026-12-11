@@ -39,6 +39,8 @@ public sealed class PerfilModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        // La página tiene dos formularios; se descarta el estado del que no se envió.
+        ModelState.Clear();
         if (!TryValidateModel(Input, nameof(Input)))
         {
             await LoadAsync(cancellationToken, populateInput: false);
@@ -75,6 +77,8 @@ public sealed class PerfilModel(
         Guid? id,
         CancellationToken cancellationToken)
     {
+        // La página tiene dos formularios; se descarta el estado del que no se envió.
+        ModelState.Clear();
         if (!TryValidateModel(Experience, nameof(Experience)))
         {
             await LoadAsync(cancellationToken, populateInput: false);
