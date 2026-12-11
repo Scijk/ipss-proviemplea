@@ -9,13 +9,7 @@ public sealed class LogoutModel : PageModel
 
     public IActionResult OnPost()
     {
-        Response.Cookies.Delete(AuthCookie.Name, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Strict,
-            Path = "/"
-        });
+        AuthCookie.Delete(HttpContext);
         return RedirectToPage("/Index");
     }
 }

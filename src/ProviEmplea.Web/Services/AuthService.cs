@@ -93,6 +93,60 @@ public sealed class AuthService(
         return new RegisteredUser(user.Id, user.Email, user.ValidationStatus);
     }
 
+    /// <summary>
+    /// Paso 1 del registro de talento: crea la cuenta y el perfil con los datos de identidad
+    /// en una sola transacción. La cuenta queda pendiente hasta que la OMIL valide el certificado.
+    /// </summary>
+    public async Task<TalentRegistrationResult> RegisterTalentWithIdentityAsync(
+        TalentIdentityRegistration request,
+        CancellationToken cancellationToken)
+    {
+        var email = NormalizeEmail(request.Correo);
+        var rut = ChileanNationalId.NormalizeAndValidate(request.Rut);
+        if (rut is null)
+        {
+            return TalentRegistrationResult.Failed(TalentRegistrationError.InvalidRut);
+        }
+
+        if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
+        {
+            return TalentRegistrationResult.Failed(TalentRegistrationError.EmailTaken);
+        }
+
+        if (await db.TalentProfiles.AnyAsync(
+                profile => profile.NationalId == rut && profile.DeletedAt == null,
+                cancellationToken))
+        {
+            return TalentRegistrationResult.Failed(TalentRegistrationError.RutTaken);
+        }
+
+        var passwordHash = BC.HashPassword(request.Password, workFactor: 10);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            RoleId = TalentRoleId,
+            Email = email,
+            PasswordHash = passwordHash,
+            ValidationStatus = PendingStatus
+        };
+        db.Users.Add(user);
+        db.TalentProfiles.Add(new TalentProfile
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            FullName = $"{request.Nombres.Trim()} {request.Apellidos.Trim()}",
+            NationalId = rut,
+            Phone = request.Telefono.Trim(),
+            BirthDate = request.FechaNacimiento.Date
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TalentRegistrationResult.Succeeded(
+            new AuthenticatedUser(user.Id, user.Email, user.RoleId, user.ValidationStatus));
+    }
+
     public async Task<RegisteredUser?> RegisterCompanyAsync(
         RegisterCompanyRequest request,
         CancellationToken cancellationToken)
@@ -149,6 +203,29 @@ public sealed class AuthService(
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+}
+
+public sealed record TalentIdentityRegistration(
+    string Nombres,
+    string Apellidos,
+    string Rut,
+    DateTime FechaNacimiento,
+    string Telefono,
+    string Correo,
+    string Password);
+
+public enum TalentRegistrationError
+{
+    None,
+    InvalidRut,
+    EmailTaken,
+    RutTaken
+}
+
+public sealed record TalentRegistrationResult(AuthenticatedUser? User, TalentRegistrationError Error)
+{
+    public static TalentRegistrationResult Succeeded(AuthenticatedUser user) => new(user, TalentRegistrationError.None);
+    public static TalentRegistrationResult Failed(TalentRegistrationError error) => new(null, error);
 }
 
 public sealed class InvalidRegistrationReferenceException(string message) : Exception(message)

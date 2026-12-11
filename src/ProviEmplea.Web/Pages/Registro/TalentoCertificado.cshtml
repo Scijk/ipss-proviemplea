@@ -1,0 +1,109 @@
+@page "/registro/talento/certificado"
+@model ProviEmplea.Web.Pages.Registro.TalentoCertificadoModel
+@{
+    ViewData["Title"] = "Sube tu certificado de residencia";
+    var error = ViewData.ModelState[nameof(Model.Certificado)]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+<section class="auth-shell rt-shell">
+    <partial name="_TalentoPasosAside" model="2" />
+
+    <div class="auth-panel">
+        <div class="auth-card rt-card">
+            <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+                <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+            </a>
+
+            <ol class="rt-stepper" aria-label="Progreso del registro">
+                <li class="is-done">
+                    <span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    Cuenta creada
+                </li>
+                <li class="rt-stepper-line is-done" aria-hidden="true"></li>
+                <li class="is-current" aria-current="step"><span>2</span> Certificado de residencia</li>
+            </ol>
+
+            <p class="rt-eyebrow">Paso 2 de 2</p>
+            <h1>Sube tu certificado de residencia</h1>
+            <p class="form-intro">Debe estar a tu nombre y acreditar tu domicilio en Providencia.</p>
+
+            <form method="post" enctype="multipart/form-data" class="rt-form" id="rt-upload-form">
+                <div class="rt-doc-card">
+                    <div class="rt-doc-head">
+                        <span class="rt-doc-icon" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 9.5L10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                        </span>
+                        <div>
+                            <p class="rt-doc-title">Certificado de Residencia <span class="rt-badge">Requerido</span></p>
+                            <p class="rt-doc-meta">Antigüedad máxima: @Model.Settings.CertificateMaxAge.</p>
+                        </div>
+                    </div>
+
+                    <label class="rt-drop @(error is null ? string.Empty : "has-error")" for="Certificado">
+                        <input type="file" id="Certificado" name="Certificado" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required aria-describedby="rt-drop-help" />
+                        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span class="rt-drop-text" data-empty="Arrastra tu archivo aquí o ">Arrastra tu archivo aquí o <u>haz clic para seleccionar</u></span>
+                        <small id="rt-drop-help">PDF, JPG o PNG — máximo 5MB</small>
+                    </label>
+                    @if (error is not null)
+                    {
+                        <p class="field-error rt-drop-error" role="alert">@error</p>
+                    }
+                </div>
+
+                <details class="rt-help" open>
+                    <summary>
+                        <span class="rt-help-title">
+                            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2v.5M10 14v.01" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                            ¿No tienes tu certificado? Te contamos cómo obtenerlo
+                        </span>
+                        <span class="rt-help-toggle" aria-hidden="true"></span>
+                    </summary>
+                    <ul>
+                        <li><strong>Junta de vecinos de tu sector</strong><span>El camino más rápido y habitual. Lleva tu cédula de identidad.</span></li>
+                        <li><strong>Notaría (declaración jurada de domicilio)</strong><span>Presencial o en plataformas de notaría en línea.</span></li>
+                        <li>
+                            <strong>Municipalidad de Providencia</strong>
+                            @if (string.IsNullOrWhiteSpace(Model.Settings.MunicipalCertificateUrl))
+                            {
+                                <span>[Por confirmar: ¿existe solicitud en línea? Enlace aquí.]</span>
+                            }
+                            else
+                            {
+                                <span><a href="@Model.Settings.MunicipalCertificateUrl" target="_blank" rel="noopener">Solicítalo en línea</a></span>
+                            }
+                        </li>
+                    </ul>
+                </details>
+
+                <button class="btn btn-primary auth-submit rt-submit" type="submit" id="rt-send" disabled>Enviar a validación</button>
+            </form>
+
+            <form method="post" asp-page-handler="Later" class="rt-later">
+                ¿Aún no lo tienes? <button type="submit" class="rt-link-button">Lo subiré más tarde</button> — tu cuenta queda guardada.
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Habilita "Enviar a validación" al elegir o soltar un archivo y muestra su nombre.
+    {
+        const input = document.getElementById('Certificado');
+        const send = document.getElementById('rt-send');
+        const drop = input.closest('.rt-drop');
+        const text = drop.querySelector('.rt-drop-text');
+        const show = () => {
+            const file = input.files && input.files[0];
+            send.disabled = !file;
+            drop.classList.toggle('has-file', !!file);
+            if (file) {
+                text.textContent = file.name;
+            }
+        };
+        input.addEventListener('change', show);
+        ['dragenter', 'dragover'].forEach(type => drop.addEventListener(type, () => drop.classList.add('is-dragging')));
+        ['dragleave', 'drop'].forEach(type => drop.addEventListener(type, () => drop.classList.remove('is-dragging')));
+        show();
+    }
+</script>

@@ -137,6 +137,8 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.Configure<ProviEmplea.Web.Configuration.TalentRegistrationSettings>(
+    builder.Configuration.GetSection(ProviEmplea.Web.Configuration.TalentRegistrationSettings.SectionName));
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AdminUserService>();
 builder.Services.AddScoped<TalentProfileService>();
@@ -269,4 +271,29 @@ public partial class Program
 public static class AuthCookie
 {
     public const string Name = "ProviEmplea.AccessToken";
+
+    /// <summary>Deja la sesión iniciada con el token JWT. Lo usan el login y el registro de talento.</summary>
+    public static void Append(HttpContext context, string token, int expiresMinutes, bool isDevelopment)
+    {
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(expiresMinutes);
+        context.Response.Cookies.Append(Name, token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !isDevelopment || context.Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = "/",
+            Expires = expiresAt,
+            MaxAge = expiresAt - DateTimeOffset.UtcNow,
+            IsEssential = true
+        });
+    }
+
+    public static void Delete(HttpContext context) =>
+        context.Response.Cookies.Delete(Name, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = context.Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = "/"
+        });
 }

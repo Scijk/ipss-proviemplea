@@ -156,6 +156,7 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.Property(profile => profile.NationalId).HasColumnName("RUT").HasMaxLength(12).IsRequired();
             entity.Property(profile => profile.Phone).HasColumnName("TELEFONO").HasMaxLength(20).IsRequired();
             entity.Property(profile => profile.Summary).HasColumnName("RESUMEN").HasMaxLength(2000);
+            entity.Property(profile => profile.BirthDate).HasColumnName("FECHA_NACIMIENTO").HasColumnType("DATE");
             entity.Property(profile => profile.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(profile => profile.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(profile => profile.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
-    var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa";
+    var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa"
+        or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion";
 }
 <html lang="es">
 <head>

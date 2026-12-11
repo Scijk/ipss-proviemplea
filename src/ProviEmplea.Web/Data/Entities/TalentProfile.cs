@@ -7,6 +7,7 @@ public sealed class TalentProfile
     public string FullName { get; set; } = string.Empty;
     public string NationalId { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
+    public DateTime? BirthDate { get; set; }
     public string? Summary { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

@@ -1,0 +1,39 @@
+@model int
+@* Panel lateral del registro de talento. El modelo es el paso actual (1 o 2). *@
+<aside class="auth-aside rt-aside">
+    <a class="auth-aside-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+        <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+    </a>
+    <div>
+        @if (Model == 1)
+        {
+            <h1>Crea tu cuenta en <span>2 pasos</span> y accede a oportunidades reales</h1>
+            <p>Primero nos cuentas quién eres. Después subes tu certificado de residencia para que la OMIL valide que vives en Providencia.</p>
+        }
+        else
+        {
+            <h1>¡Ya estás <span>casi</span>!</h1>
+            <p>Tu cuenta ya existe. Con tu certificado de residencia, la OMIL puede confirmar que la persona del certificado eres tú y que vives en Providencia.</p>
+        }
+        <ol class="rt-aside-steps">
+            <li class="@(Model == 1 ? "is-current" : "is-done")">
+                <span class="rt-aside-dot" aria-hidden="true">
+                    @if (Model == 1) { <text>1</text> }
+                    else { <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> }
+                </span>
+                <div>
+                    <strong>Tus datos de identidad</strong>
+                    <small>@(Model == 1 ? "Nombre, RUT, fecha de nacimiento, teléfono y correo." : "Listo.")</small>
+                </div>
+            </li>
+            <li class="@(Model == 2 ? "is-current" : string.Empty)">
+                <span class="rt-aside-dot" aria-hidden="true">2</span>
+                <div>
+                    <strong>Tu certificado de residencia</strong>
+                    <small>@(Model == 1 ? "La OMIL lo compara con tus datos y valida tu cuenta." : "Puedes subirlo ahora o volver cuando lo tengas.")</small>
+                </div>
+            </li>
+        </ol>
+    </div>
+    <img class="auth-municipal-logo" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
+</aside>
