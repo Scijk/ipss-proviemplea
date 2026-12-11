@@ -179,6 +179,10 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
+// La autenticación debe ir antes de validar antiforgery: el token antiforgery queda
+// ligado al usuario autenticado y, si se valida con un usuario anónimo, todo POST con
+// sesión iniciada responde 400.
+app.UseAuthentication();
 app.Use(async (context, next) =>
 {
     var isUnsafeMethod = !HttpMethods.IsGet(context.Request.Method) &&
@@ -209,7 +213,6 @@ app.Use(async (context, next) =>
 
     await next();
 });
-app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
