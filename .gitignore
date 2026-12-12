@@ -27,6 +27,7 @@ buildNumber.properties
 .env
 .env.*
 !.env.example
+!.env.oracle.example
 **/appsettings.Local.json
 **/appsettings.*.Local.json
 /secrets/
@@ -36,3 +37,4 @@ buildNumber.properties
 /oracle/install/
 /oracle/data/
 /oracle/backups/
+/artifacts/

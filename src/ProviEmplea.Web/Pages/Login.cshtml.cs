@@ -52,7 +52,7 @@ public sealed class LoginModel(
         {
             1 => RedirectToPage("/Admin/Talentos"),
             2 => RedirectToPage("/Talento/Perfil"),
-            3 => RedirectToPage("/Empresa/Perfil"),
+            3 => RedirectToPage("/Empresa/Inicio"),
             _ => RedirectToPage("/Index")
         };
     }

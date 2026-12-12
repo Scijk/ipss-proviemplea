@@ -1,8 +1,8 @@
-# Guía de preparación del entorno local
+﻿# Guía de preparación del entorno local
 
 Guía para el equipo que trabajará en la migración de ProviEmplea a .NET 10, ASP.NET Core Razor y Oracle 19c. El sistema legado React/Node.js/MySQL está en otro repositorio y no se necesita para ejecutar el proyecto destino.
 
-> **Estado actual:** incluye autenticación y vistas Razor para completar el perfil mínimo de talento, mantener el perfil de empresa, revisar perfiles CV ciego y administrar solicitudes. Las páginas públicas se pueden previsualizar en `Development` sin Oracle; las áreas protegidas y las operaciones con datos requieren autenticación y Oracle/Devart con ambos scripts SQL aplicados. Todavía no hay `docker-compose.yml` ni migraciones EF Core versionadas. Consulta el [estado de migración](ESTADO-MIGRACION.md) para ver brechas y validaciones.
+> **Estado actual:** incluye autenticación y vistas Razor para talento, registro y validación municipal de empresas, revisión de cuentas y solicitudes. Las páginas públicas se pueden previsualizar en `Development` sin Oracle; las áreas protegidas y las operaciones con datos requieren Oracle/Devart y el esquema aplicado. El catálogo local de 346 comunas se carga con el script `014-seed-communes.sql`. Los scripts SQL siguen siendo bootstrap/incrementales, no migraciones EF Core versionadas.
 
 ## 1. Instalar .NET 10 SDK
 
@@ -34,9 +34,9 @@ Una vez instalado el SDK, puedes levantar la interfaz sin tener Oracle configura
 dotnet run --project src\ProviEmplea.Web
 ```
 
-Abre la dirección mostrada por el proceso (por defecto `http://localhost:5000`) y revisa inicio, `/login`, `/registro/talento` y `/registro/empresa`. Estas páginas públicas se pueden cargar sin Oracle. Para crear cuentas, iniciar sesión y abrir las áreas protegidas se requiere Oracle configurado, Devart activado y los dos scripts de esquema aplicados.
+Abre la dirección mostrada por el proceso (por defecto `http://localhost:5000`) y revisa inicio, `/login` y `/registro/talento`; esas páginas pueden cargarse sin Oracle. `/registro/empresa` consulta el catálogo `COMUNAS`, por lo que requiere Oracle aunque la lista aún no se haya cargado. Para crear cuentas, iniciar sesión y abrir las áreas protegidas se requiere Oracle configurado, Devart activado y los scripts de esquema aplicados. El envío del registro empresarial requiere además datos en `COMUNAS`.
 
-Tras iniciar sesión, las páginas disponibles son `/talento/perfil`, `/talento/solicitudes`, `/empresa/perfil`, `/empresa/vitrina`, `/empresa/solicitudes`, `/admin/talentos` y `/admin/solicitudes`, según el rol. Las rutas protegidas no son una demostración independiente de datos: requieren usuarios y datos persistidos.
+Tras iniciar sesión, las páginas disponibles incluyen `/talento/perfil`, `/talento/solicitudes`, `/empresa/inicio`, `/empresa/perfil`, `/empresa/vitrina`, `/empresa/solicitudes`, `/admin/talentos`, `/admin/empresas` y `/admin/solicitudes`, según el rol y, para las funciones empresariales, el estado de validación municipal. Las rutas protegidas requieren usuarios y datos persistidos.
 
 En `Development`, si falta una clave JWT se genera una nueva en memoria para permitir el arranque local. Cambia en cada ejecución y no es una configuración de producción.
 
@@ -45,9 +45,9 @@ En `Development`, si falta una clave JWT se genera una nueva en memoria para per
 Oracle y los paquetes/licencia Devart son necesarios para probar persistencia y operaciones de datos; no se requieren para previsualizar las páginas públicas en `Development`.
 
 1. Construye/inicia Oracle 19c según la sección siguiente. Obtén el service name informado por la base; no asumas que será igual en todas las instalaciones.
-2. Ejecuta `src\ProviEmplea.Web\Data\Schema\001-authentication.sql` una sola vez en un esquema Oracle vacío, con una cuenta autorizada para crear tablas. El script crea/siembra los roles y catálogos iniciales.
-3. Después ejecuta `src\ProviEmplea.Web\Data\Schema\002-talent-selection.sql`, también una sola vez. Este script crea perfiles de talento, experiencia laboral, metadatos de certificados y solicitudes de selección, y sus estados iniciales. No borres ni vuelvas a ejecutar los scripts en un esquema con datos.
-4. La identidad de ejecución de la aplicación no debe tener permisos DDL. Para el entorno local se puede usar el esquema de desarrollo aprobado por el equipo; para producción, separar el propietario de esquema de la cuenta runtime y otorgar solo los permisos DML necesarios.
+2. Ejecuta los scripts `001-authentication.sql`, `002-talent-selection.sql`, `003-talent-birth-date.sql`, `004-full-model.sql` y `013-company-validation-flow.sql` en ese orden, cada uno una sola vez y con el usuario propietario autorizado. No borres ni vuelvas a ejecutar scripts sobre un esquema con datos.
+3. Ejecuta `src\ProviEmplea.Web\Data\Schema\014-seed-communes.sql`, generado desde `src\ProviEmplea.Web\Properties\RegionComunas.json` (346 comunas); sin este catálogo, el alta de empresa no se puede enviar.
+4. Aplica los scripts `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle; los comandos PowerShell están en [ORACLE-DATABASE-SPEC.md](ORACLE-DATABASE-SPEC.md#grants-dml-y-sinónimos). Si posteriormente agregas tablas, vuelve a ejecutar ambos scripts para que tengan grants y sinónimos. La identidad de ejecución no debe tener permisos DDL; separar el propietario de esquema de la cuenta runtime.
 
 Los certificados se almacenan por defecto en la carpeta `App_Data\Uploads` bajo el content root de la aplicación, fuera de `wwwroot` y excluida de Git. Para usar otra ubicación, configura `FileStorage:RootPath` en User Secrets; la identidad del proceso necesita permisos de lectura/escritura en esa carpeta. Los archivos admitidos actualmente son PDF, Word, JPG y PNG, hasta 5 MB.
 
@@ -59,7 +59,11 @@ Desde PowerShell, en la raíz del repo, inicializa User Secrets y carga la caden
 
 ```powershell
 dotnet user-secrets init --project src\ProviEmplea.Web
-dotnet user-secrets set "ConnectionStrings:Oracle" "Server=localhost;Port=1521;User Id=USUARIO_LOCAL;Password=CONTRASENA_LOCAL;Service Name=SERVICE_NAME;Direct=True" --project src\ProviEmplea.Web
+$oraclePassword = Read-Host "Contraseña del usuario Oracle local" -AsSecureString
+$plainOraclePassword = [System.Net.NetworkCredential]::new("", $oraclePassword).Password
+$oracleConnection = "Server=localhost;Port=1521;User Id=USUARIO_LOCAL;Password=$plainOraclePassword;Service Name=SERVICE_NAME;Direct=True"
+dotnet user-secrets set "ConnectionStrings:Oracle" $oracleConnection --project src\ProviEmplea.Web
+Remove-Variable oraclePassword, plainOraclePassword, oracleConnection
 dotnet user-secrets set "Jwt:Issuer" "ProviEmplea.Local" --project src\ProviEmplea.Web
 dotnet user-secrets set "Jwt:Audience" "ProviEmplea.Local.Api" --project src\ProviEmplea.Web
 dotnet user-secrets set "Jwt:ExpiresMinutes" "60" --project src\ProviEmplea.Web
@@ -161,6 +165,33 @@ Docker se usará para Oracle local. La imagen de Oracle descrita por el spec se 
 
    El último comando debe terminar mostrando el mensaje de bienvenida de Docker. Si hay un error de permisos o el motor no está disponible, confirma que Docker Desktop esté iniciado y consulta la guía de instalación de Docker enlazada arriba.
 
+### Publicación local en IIS con Web Deploy
+
+El perfil `src\ProviEmplea.Web\Properties\PublishProfiles\IIS-LocalPackage.pubxml` crea un paquete Web Deploy para `Default Web Site/ProviEmplea`. Los paquetes se generan en `artifacts\webdeploy` y están excluidos de Git.
+
+Esta estación todavía debe tener IIS, el Hosting Bundle de ASP.NET Core 10 y Web Deploy instalados. En una terminal elevada, habilita los componentes de IIS:
+
+```powershell
+Enable-WindowsOptionalFeature -Online -FeatureName IIS-WebServerRole,IIS-WebServer,IIS-ManagementConsole,IIS-ManagementService -All
+```
+
+Instala el [Hosting Bundle de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) y Web Deploy 4.0 con la opción **Complete**. Reinicia IIS o Windows si el instalador lo solicita. Confirma la instalación:
+
+```powershell
+Get-Service W3SVC,WAS,WMSVC
+Test-Path "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+```
+
+En IIS Manager, crea el Application Pool `ProviEmplea` con **.NET CLR Version: No Managed Code** y crea la aplicación `ProviEmplea` bajo `Default Web Site`. Luego, desde la raíz del repositorio, genera el paquete:
+
+```powershell
+dotnet publish src\ProviEmplea.Web\ProviEmplea.Web.csproj -c Release -p:PublishProfile=IIS-LocalPackage
+```
+
+En IIS Manager, selecciona la aplicación y usa **Deploy > Import Application** para importar `artifacts\webdeploy\ProviEmplea.Web.zip`. No guardes credenciales ni configuración productiva dentro del perfil o paquete. Configura `ConnectionStrings__Oracle`, `Jwt__Issuer`, `Jwt__Audience`, `Jwt__SigningKey` y `Jwt__ExpiresMinutes` en la configuración protegida del entorno IIS antes de iniciar la app. Para Oracle local, permite que la identidad del Application Pool conecte al servicio publicado en `localhost:1521`.
+
+La importación local no requiere exponer Web Management Service al exterior. No habilites acceso remoto ni abras el puerto 8172 para esta prueba local.
+
 ## 9. Oracle 19c local: preparación cuando estén disponibles los medios
 
 **No descargues ni compartas binarios de Oracle hasta confirmar con el responsable del equipo la edición y los derechos de uso aplicables.** Oracle Database 19c en el flujo especificado requiere construir una imagen a partir de los binarios oficiales; no se debe asumir que existe una imagen pública lista para usar.
@@ -185,7 +216,7 @@ No incluyas claves Devart, contraseñas ni cadenas de conexión reales en Git. M
 
 - **Node.js, npm, React y MySQL:** pertenecen al sistema legado. No son requisitos para compilar ni ejecutar el destino .NET.
 - **Bootstrap 5.2 y jQuery 3.6:** se incorporarán como dependencias de la aplicación cuando se construyan las páginas; no se instalan globalmente en Windows.
-- **IIS y Web Deploy:** se necesitan para preparar/publicar en el entorno institucional, no para ejecutar localmente.
+- **IIS y Web Deploy:** no se requieren para ejecutar con `dotnet run`; sí para probar el perfil `IIS-LocalPackage` o preparar la publicación institucional.
 - **Oracle Client:** dotConnect ofrece modo de conexión directa; la necesidad concreta se decidirá al configurar el proveedor y la conexión.
 
 ## 12. Problemas frecuentes
@@ -197,10 +228,10 @@ No incluyas claves Devart, contraseñas ni cadenas de conexión reales en Git. M
 | El puerto está ocupado | Usar la dirección/puerto que indique `dotnet run`; detener otro proceso de desarrollo si corresponde. |
 | Docker no conecta con el engine | Abrir Docker Desktop, esperar que termine de iniciar y revisar `wsl --status` y `docker version`. |
 | Docker intenta usar Windows containers | Cambiar Docker Desktop a Linux containers; Oracle 19c en esta guía se ejecuta en contenedor Linux. |
-| No se encuentra una imagen Oracle 19c pública | Es esperado: se debe construir conforme a las instrucciones oficiales y con los binarios autorizados de Oracle. |
+| No se encuentra una imagen Oracle 19c oficial | La imagen de terceros usada para la prueba local no es una distribución institucional. Para entornos institucionales, construir la imagen con las instrucciones oficiales y binarios Oracle autorizados. |
 | Falta `ConnectionStrings:Oracle` | En Development la interfaz aún puede verse, pero `GET /health/ready` y las operaciones con datos no funcionarán. Configura User Secrets para probarlas. En otros ambientes la conexión es obligatoria. |
 | Falta configuración JWT | En Development se genera una clave efímera para arrancar la app, pero las sesiones no persisten entre reinicios. Configura una clave local persistente para probar login; en otros ambientes issuer, audience y clave son obligatorios. |
-| `GET /health/ready` devuelve `503` | Revisar que Oracle esté iniciado y que el service name/usuario/contraseña sean correctos; comprobar que Devart esté activado. Para las operaciones de datos, verificar además que ambos scripts de esquema estén aplicados en orden. |
+| `GET /health/ready` devuelve `503` | Revisar que Oracle esté iniciado y que el service name/usuario/contraseña sean correctos; comprobar que Devart esté activado. Para operaciones de datos, verificar que se aplicaron los scripts de esquema requeridos y que runtime tiene grants DML y sinónimos actualizados; consulta [ORACLE-DATABASE-SPEC.md](ORACLE-DATABASE-SPEC.md). |
 
 ## Enlaces oficiales
 

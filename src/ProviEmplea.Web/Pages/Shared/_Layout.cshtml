@@ -2,7 +2,8 @@
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
     var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa"
-        or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion";
+        or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion"
+        or "/Registro/EmpresaEnviada" or "/Legal/Terminos" or "/Legal/Privacidad";
 }
 <html lang="es">
 <head>
@@ -30,14 +31,20 @@
                     }
                     else if (User.IsInRole("empresa"))
                     {
+                        <a asp-page="/Empresa/Inicio">Inicio</a>
                         <a asp-page="/Empresa/Perfil">Empresa</a>
-                        <a asp-page="/Empresa/Vitrina">Vitrina</a>
-                        <a asp-page="/Empresa/Solicitudes">Solicitudes</a>
+                        @if (User.FindFirst("estado_validacion_municipal")?.Value == "Validada")
+                        {
+                            <a asp-page="/Empresa/Vitrina">Vitrina</a>
+                            <a asp-page="/Empresa/Solicitudes">Solicitudes</a>
+                        }
                     }
                     else if (User.IsInRole("admin"))
                     {
                         <a asp-page="/Admin/Talentos">Validación</a>
+                        <a asp-page="/Admin/Empresas">Empresas</a>
                         <a asp-page="/Admin/Solicitudes">Seguimiento</a>
+                        <a asp-page="/Admin/CrearUsuario">Nuevo administrador</a>
                     }
                     <span class="nav-user">@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</span>
                     <form method="post" asp-page="/Logout">

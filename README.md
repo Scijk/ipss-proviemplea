@@ -7,25 +7,35 @@ El estado vigente de funcionalidades, brechas, decisiones provisionales y valida
 ## Requisitos de desarrollo
 
 - .NET 10 SDK.
-- Docker Desktop con contenedores Linux para Oracle 19c local, una vez disponibles los binarios oficiales y confirmados los derechos de uso.
+- Docker Desktop con contenedores Linux para Oracle 19c local. La imagen de terceros disponible se limita a pruebas locales; producción requiere una distribución Oracle aprobada y derechos de uso confirmados.
 - Acceso aprobado al paquete/licencia de Devart y a la instancia Oracle antes de habilitar persistencia.
 
-## Revisar las vistas
+## Desarrollo local
 
-En `Development`, las páginas públicas se pueden revisar sin Oracle ni secretos persistentes:
+Requisitos: .NET 10 SDK, Docker Desktop con contenedores Linux, Oracle local y acceso/licencia Devart para la aplicación. La imagen `doctorkirk/oracle-19c` es de terceros y se usa solo para desarrollo, no como distribución institucional de producción. La guía completa de conexión y configuración está en [docs/GUIA-ENTORNO-LOCAL.md](docs/GUIA-ENTORNO-LOCAL.md).
 
 ```powershell
+Copy-Item .env.oracle.example .env
+docker compose --env-file .env -f docker-compose.oracle.yml up -d
 dotnet restore ProviEmplea.slnx
 dotnet build ProviEmplea.slnx
 dotnet run --project src\ProviEmplea.Web
 ```
 
-Abre `http://localhost:5000`, `/login`, `/registro/talento` o `/registro/empresa`. El inicio de sesión, registro y operaciones de perfil/selección requieren Oracle configurado, activación Devart y ambos scripts de esquema aplicados. En producción, conexión Oracle y configuración JWT son obligatorias.
+Para ejecutar solo las vistas públicas sin Oracle en `Development`, se puede omitir Docker y revisar `/login` y `/registro/talento`. El registro de empresa, la API de catálogos y las áreas autenticadas consultan Oracle. La conexión y licencia Devart se configuran localmente con User Secrets; nunca se guardan en Git. En producción, Oracle y la configuración JWT son obligatorios.
 
-La vertical funcional actual incluye registro e inicio de sesión JSON/Razor, JWT en cookie HttpOnly para navegador, completar perfil de talento y cargar certificado de residencia, perfil de empresa, vitrina de CV ciego, solicitudes de selección y revisión/seguimiento Admin. Las vistas protegidas requieren iniciar sesión con el rol correspondiente. La matriz de paridad funcional aún está incompleta. El perfil de lanzamiento local activa Development; si falta una clave JWT, se genera una efímera al iniciar y no sirve para producción.
+La vertical funcional incluye registro e inicio de sesión JSON/Razor, talento y certificado de residencia, registro de empresa en tres pasos, revisión municipal, edición de perfil, vitrina de CV ciego y solicitudes de selección. Empresas nuevas quedan pendientes hasta revisión Admin; el acceso a vitrina/solicitudes se habilita al validar. El Admin puede validar, rechazar o solicitar contacto; el primer rechazo permite un reenvío. Las vistas protegidas requieren el rol correspondiente. La matriz de paridad funcional aún está incompleta. El perfil local activa `Development`; una clave JWT generada en memoria solo sirve para desarrollo.
 
 ## Migración de datos
 
-Los scripts `001-authentication.sql` y `002-talent-selection.sql`, en `src/ProviEmplea.Web/Data/Schema`, deben ejecutarse una sola vez y en ese orden, en una base vacía, con credenciales de despliegue autorizadas. Son bootstrap SQL, no migraciones EF; no deben ejecutarse con la identidad runtime. Las siguientes versiones deben pasar a migraciones EF Core revisadas una vez que el equipo pueda restaurar/probar el proveedor Devart. El origen usa Sequelize configurado con dialecto MySQL; la migración de datos requiere validar el esquema y un respaldo de prueba autorizado. No copiar datos personales a ambientes no aprobados. Los certificados se guardan por defecto fuera de `wwwroot`, en `App_Data/Uploads` bajo el content root, ruta excluida de Git.
+Los scripts Oracle están en `src/ProviEmplea.Web/Data/Schema`:
 
-La solución compila con .NET SDK 10.0.404. La conexión y las operaciones contra Oracle aún deben validarse con la base local y la activación Devart del equipo.
+- Esquema vacío: ejecutar una vez y en orden `001-authentication.sql`, `002-talent-selection.sql`, `003-talent-birth-date.sql`, `004-full-model.sql`, `013-company-validation-flow.sql` y `014-seed-communes.sql`.
+- Esquema existente con `001`–`004`: ejecutar solo `013-company-validation-flow.sql` una vez y después `014-seed-communes.sql` (carga idempotente).
+- Después de crear objetos, ejecutar `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle. Estos scripts conceden al usuario runtime solo `SELECT`, `INSERT`, `UPDATE` y `DELETE` en las tablas propiedad de `PROVIEMPLEA_DDL`, y crean sinónimos privados para que EF/Devart resuelva los nombres sin prefijo. Volver a ejecutarlos después de agregar tablas para extender grants y sinónimos. La aplicación nunca debe conectarse como `SYS`, `SYSTEM` o `PROVIEMPLEA_DDL`.
+- `013` separa el estado municipal de la empresa del estado de acceso del usuario y agrega dirección, comuna, teléfono empresarial, sitio web, reenvíos, campos de contacto/consentimiento e historial de revisión. Las empresas previas conservan estado `Validada`; las nuevas quedan `Pendiente`.
+- `Properties/RegionComunas.json` contiene 346 comunas en 16 regiones. `014` las carga en `COMUNAS`; sus IDs son generados por Oracle y no representan códigos CUT oficiales.
+
+La aplicación de `013` y `014`, grants y sinónimos fue verificada contra Oracle 19c local el 12 de diciembre de 2026. La conexión de la aplicación respondió `/health/ready = ready` y el endpoint de catálogos leyó las 346 comunas. `013` es de ejecución única y no debe repetirse en un esquema que ya lo tenga aplicado. Las instrucciones, el detalle de columnas, claves y permisos están en [docs/ORACLE-DATABASE-SPEC.md](docs/ORACLE-DATABASE-SPEC.md); los scripts son incrementales/bootstrap y todavía no sustituyen migraciones EF Core versionadas.
+
+No ejecutar scripts de esquema con la identidad runtime ni copiar datos personales a ambientes no aprobados. Los certificados se guardan fuera de `wwwroot`, en `App_Data/Uploads`, carpeta excluida de Git. El origen usa Sequelize configurado con dialecto MySQL; cualquier migración de datos requiere validar el esquema y un respaldo autorizado.

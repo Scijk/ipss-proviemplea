@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using BC = BCrypt.Net.BCrypt;
 using ProviEmplea.Web.Contracts.Admin;
 using ProviEmplea.Web.Data;
+using ProviEmplea.Web.Data.Entities;
 
 namespace ProviEmplea.Web.Services;
 
@@ -8,6 +10,29 @@ public sealed class AdminUserService(
     ProviEmpleaDbContext db,
     TalentProfileService talentProfileService)
 {
+    public async Task<bool> CreateAdminAsync(
+        string email,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        if (await db.Users.AnyAsync(user => user.Email == normalizedEmail, cancellationToken))
+        {
+            return false;
+        }
+
+        db.Users.Add(new User
+        {
+            Id = Guid.NewGuid(),
+            RoleId = 1,
+            Email = normalizedEmail,
+            PasswordHash = BC.HashPassword(password, workFactor: 10),
+            ValidationStatus = "Aprobado"
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<(IReadOnlyList<AdminUserSummary> Users, int Total)> GetUsersAsync(
         string? role,
         string? validationStatus,

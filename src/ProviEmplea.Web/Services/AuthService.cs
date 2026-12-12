@@ -34,7 +34,14 @@ public sealed class AuthService(
             return null;
         }
 
-        return new AuthenticatedUser(user.Id, user.Email, user.RoleId, user.ValidationStatus);
+        var municipalityStatus = user.RoleId == CompanyRoleId
+            ? await db.CompanyUsers
+                .Where(membership => membership.UserId == user.Id)
+                .Select(membership => membership.Company.MunicipalityStatus)
+                .SingleOrDefaultAsync(cancellationToken)
+            : null;
+        return new AuthenticatedUser(
+            user.Id, user.Email, user.RoleId, user.ValidationStatus, municipalityStatus);
     }
 
     public async Task<string> CreateTokenAsync(AuthenticatedUser user, CancellationToken cancellationToken)
@@ -45,7 +52,7 @@ public sealed class AuthService(
             .SingleAsync(cancellationToken);
         var settings = jwtSettings.Value;
         var now = DateTime.UtcNow;
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.IdUsuario.ToString()),
             new Claim(ClaimTypes.NameIdentifier, user.IdUsuario.ToString()),
@@ -55,6 +62,10 @@ public sealed class AuthService(
             new Claim("id_rol", user.IdRol.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new Claim("estado_validacion", user.EstadoValidacion)
         };
+        if (user.EstadoValidacionMunicipal is not null)
+        {
+            claims.Add(new Claim("estado_validacion_municipal", user.EstadoValidacionMunicipal));
+        }
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey)),
             SecurityAlgorithms.HmacSha256);
@@ -131,7 +142,8 @@ public sealed class AuthService(
             ValidationStatus = PendingStatus
         };
         db.Users.Add(user);
-        db.TalentProfiles.Add(new TalentProfile
+
+         var talentProfile = new TalentProfile
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
@@ -139,6 +151,20 @@ public sealed class AuthService(
             NationalId = rut,
             Phone = request.Telefono.Trim(),
             BirthDate = request.FechaNacimiento.Date
+        };
+        db.TalentProfiles.Add(talentProfile);
+        db.TalentIdentities.Add(new TalentIdentity
+        {
+            TalentProfileId = talentProfile.Id,
+            DocumentType = "RUT",
+            DocumentNumber = rut,
+            FirstNames = request.Nombres.Trim(),
+            LastNames = request.Apellidos.Trim(),
+            BirthDate = request.FechaNacimiento.Date,
+            Phone = request.Telefono.Trim(),
+            Hired = false,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
         });
 
         await db.SaveChangesAsync(cancellationToken);
@@ -152,7 +178,12 @@ public sealed class AuthService(
         CancellationToken cancellationToken)
     {
         var email = NormalizeEmail(request.Correo);
-        var taxId = request.RutEmpresa.Trim();
+        var taxId = ChileanNationalId.NormalizeAndValidate(request.RutEmpresa);
+        if (taxId is null)
+        {
+            throw new InvalidRegistrationReferenceException(
+                "El RUT de la empresa no es válido.");
+        }
         if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken) ||
             await db.Companies.AnyAsync(company => company.TaxId == taxId, cancellationToken))
         {
@@ -167,6 +198,16 @@ public sealed class AuthService(
         {
             throw new InvalidRegistrationReferenceException(
                 "El rubro o tipo de empresa indicado no existe.");
+        }
+        if (!await db.Communes.AnyAsync(item => item.Id == request.IdComuna, cancellationToken))
+        {
+            throw new InvalidRegistrationReferenceException(
+                "La comuna indicada no existe en el catálogo.");
+        }
+        if (!request.AceptaTerminos)
+        {
+            throw new InvalidRegistrationReferenceException(
+                "Debes aceptar los términos y la política de privacidad.");
         }
 
         var passwordHash = BC.HashPassword(request.Password, workFactor: 10);
@@ -185,7 +226,13 @@ public sealed class AuthService(
             TaxId = taxId,
             Name = request.NombreEmpresa.Trim(),
             IndustryId = industryId,
-            CompanyTypeId = companyTypeId
+            CompanyTypeId = companyTypeId,
+            MunicipalityStatus = CompanyValidationStatus.Pending,
+            Address = request.Direccion.Trim(),
+            CommuneId = request.IdComuna,
+            Phone = request.TelefonoEmpresa.Trim(),
+            Website = string.IsNullOrWhiteSpace(request.SitioWeb) ? null : request.SitioWeb.Trim(),
+            Presentation = string.IsNullOrWhiteSpace(request.Descripcion) ? null : request.Descripcion.Trim()
         };
         db.Users.Add(user);
         db.Companies.Add(company);
@@ -193,13 +240,27 @@ public sealed class AuthService(
         {
             UserId = user.Id,
             CompanyId = company.Id,
-            FullName = request.NombreContacto.Trim(),
-            ContactPhone = request.TelefonoContacto.Trim()
+            FullName = $"{request.NombresContacto.Trim()} {request.ApellidosContacto.Trim()}",
+            FirstNames = request.NombresContacto.Trim(),
+            LastNames = request.ApellidosContacto.Trim(),
+            Position = request.CargoContacto.Trim(),
+            ContactPhone = request.TelefonoContacto.Trim(),
+            TermsVersion = "BORRADOR-1.0",
+            TermsAcceptedAt = DateTime.UtcNow
+        });
+        db.CompanyValidationHistory.Add(new CompanyValidationHistory
+        {
+            Id = Guid.NewGuid(),
+            CompanyId = company.Id,
+            Status = CompanyValidationStatus.Pending,
+            Comment = "Solicitud de validación enviada.",
+            CreatedAt = DateTime.UtcNow
         });
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new RegisteredUser(user.Id, user.Email, user.ValidationStatus);
+        return new RegisteredUser(
+            user.Id, user.Email, user.ValidationStatus, CompanyValidationStatus.Pending);
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

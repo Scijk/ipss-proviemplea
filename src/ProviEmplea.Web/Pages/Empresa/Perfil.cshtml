@@ -6,65 +6,95 @@
 
 <section class="content-page">
     <header class="content-heading">
-        <p class="eyebrow">Área de empresa</p>
-        <h1>Perfil de organización</h1>
-        <p>Tu cuenta está aprobada automáticamente en esta etapa. La validación institucional se incorporará en una iteración futura.</p>
+        <p class="eyebrow">Área de empresa · @Model.Profile?.EstadoValidacion</p>
+        <h1>Perfil de la empresa</h1>
+        <p>Puedes editar la información de la empresa. Editar el perfil no cambia el estado de validación.</p>
     </header>
 
-    @if (!string.IsNullOrWhiteSpace(Model.Notice))
-    {
-        <div class="alert alert-success" role="status">@Model.Notice</div>
-    }
-
-    @if (Model.Profile is not null)
-    {
-        <section class="content-card">
-            <h2>Datos registrados</h2>
-            <dl class="profile-facts">
-                <div><dt>RUT empresa</dt><dd>@Model.Profile.RutEmpresa</dd></div>
-                <div><dt>Correo de contacto</dt><dd>@Model.Profile.CorreoContacto</dd></div>
-                <div><dt>Persona de contacto</dt><dd>@Model.Profile.NombreContacto</dd></div>
-                <div><dt>Teléfono</dt><dd>@(Model.Profile.TelefonoContacto ?? "No informado")</dd></div>
-            </dl>
-        </section>
-    }
-
-    <section class="content-card">
-        <h2>Presentación de la empresa</h2>
-        <p class="form-intro">La vitrina aún no expone estos datos. Aquí puedes preparar una presentación y beneficios para el siguiente incremento.</p>
-        <form method="post" class="auth-form">
-            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
-            <div class="mb-3">
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
+    <form method="post" class="content-card auth-form">
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">RUT de la empresa</label>
+                <input class="form-control" value="@Model.Profile?.RutEmpresa" readonly />
+            </div>
+            <div class="col-md-6 mb-3">
                 <label asp-for="Input.NombreEmpresa" class="form-label"></label>
                 <input asp-for="Input.NombreEmpresa" class="form-control" />
                 <span asp-validation-for="Input.NombreEmpresa" class="field-error"></span>
             </div>
-            <div class="mb-3">
-                <label asp-for="Input.Presentacion" class="form-label"></label>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.IdRubro" class="form-label">Rubro</label>
+                <select asp-for="Input.IdRubro" class="form-select">
+                    <option value="0">Selecciona un rubro</option>
+                    @foreach (var item in Model.Industries) { <option value="@item.Id">@item.Name</option> }
+                </select>
+                <span asp-validation-for="Input.IdRubro" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.IdTipoEmpresa" class="form-label">Tipo de empresa</label>
+                <select asp-for="Input.IdTipoEmpresa" class="form-select">
+                    <option value="0">Selecciona un tipo</option>
+                    @foreach (var item in Model.CompanyTypes) { <option value="@item.Id">@item.Name</option> }
+                </select>
+                <span asp-validation-for="Input.IdTipoEmpresa" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.Direccion" class="form-label"></label>
+                <input asp-for="Input.Direccion" class="form-control" />
+                <span asp-validation-for="Input.Direccion" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.IdComuna" class="form-label">Comuna</label>
+                <select asp-for="Input.IdComuna" class="form-select">
+                    <option value="0">Selecciona una comuna</option>
+                    @foreach (var item in Model.Communes) { <option value="@item.Id">@item.Name (@item.RegionName)</option> }
+                </select>
+                <span asp-validation-for="Input.IdComuna" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.TelefonoEmpresa" class="form-label"></label>
+                <input asp-for="Input.TelefonoEmpresa" class="form-control" type="tel" />
+                <span asp-validation-for="Input.TelefonoEmpresa" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.SitioWeb" class="form-label"></label>
+                <input asp-for="Input.SitioWeb" class="form-control" type="url" />
+                <span asp-validation-for="Input.SitioWeb" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.NombresContacto" class="form-label"></label>
+                <input asp-for="Input.NombresContacto" class="form-control" />
+                <span asp-validation-for="Input.NombresContacto" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.ApellidosContacto" class="form-label"></label>
+                <input asp-for="Input.ApellidosContacto" class="form-control" />
+                <span asp-validation-for="Input.ApellidosContacto" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.CargoContacto" class="form-label"></label>
+                <input asp-for="Input.CargoContacto" class="form-control" />
+                <span asp-validation-for="Input.CargoContacto" class="field-error"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Input.TelefonoContacto" class="form-label"></label>
+                <input asp-for="Input.TelefonoContacto" class="form-control" type="tel" />
+                <span asp-validation-for="Input.TelefonoContacto" class="field-error"></span>
+            </div>
+            <div class="col-12 mb-3">
+                <label asp-for="Input.Presentacion" class="form-label">Descripción</label>
                 <textarea asp-for="Input.Presentacion" class="form-control" rows="4" maxlength="2000"></textarea>
                 <span asp-validation-for="Input.Presentacion" class="field-error"></span>
             </div>
-            <div class="mb-3">
+            <div class="col-12 mb-3">
                 <label asp-for="Input.Beneficios" class="form-label"></label>
                 <textarea asp-for="Input.Beneficios" class="form-control" rows="3" maxlength="2000"></textarea>
                 <span asp-validation-for="Input.Beneficios" class="field-error"></span>
             </div>
-            <div class="mb-3">
-                <label asp-for="Input.NombreContacto" class="form-label"></label>
-                <input asp-for="Input.NombreContacto" class="form-control" autocomplete="name" />
-                <span asp-validation-for="Input.NombreContacto" class="field-error"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Input.TelefonoContacto" class="form-label"></label>
-                <input asp-for="Input.TelefonoContacto" class="form-control" type="tel" autocomplete="tel" />
-                <span asp-validation-for="Input.TelefonoContacto" class="field-error"></span>
-            </div>
-            <button class="btn btn-primary" type="submit">Guardar perfil</button>
-        </form>
-    </section>
-
-    <nav class="area-links" aria-label="Herramientas de empresa">
-        <a class="btn btn-outline-primary" asp-page="/Empresa/Vitrina">Explorar CV ciego</a>
-        <a class="btn btn-outline-primary" asp-page="/Empresa/Solicitudes">Ver solicitudes enviadas</a>
-    </nav>
+        </div>
+        <button class="btn btn-primary" type="submit">Guardar perfil</button>
+        <a class="btn btn-outline-secondary" asp-page="/Empresa/Inicio">Volver</a>
+    </form>
 </section>

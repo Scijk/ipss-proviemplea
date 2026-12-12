@@ -1,0 +1,15 @@
+@page "/registro/empresa/enviada"
+@model ProviEmplea.Web.Pages.Registro.EmpresaEnviadaModel
+@{
+    ViewData["Title"] = "Solicitud enviada";
+}
+
+<section class="content-page">
+    <div class="content-card">
+        <p class="eyebrow">Registro de empresa</p>
+        <h1>Tu empresa fue enviada a validación</h1>
+        <p>La solicitud quedó pendiente de revisión municipal. Inicia sesión para consultar su estado y editar el perfil.</p>
+        <p>No se enviarán notificaciones por correo automáticamente en esta etapa.</p>
+        <a class="btn btn-primary" asp-page="/Login">Ir a iniciar sesión</a>
+    </div>
+</section>

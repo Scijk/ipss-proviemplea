@@ -7,6 +7,12 @@ public sealed class Company
     public string Name { get; set; } = string.Empty;
     public int IndustryId { get; set; }
     public int CompanyTypeId { get; set; }
+    public string MunicipalityStatus { get; set; } = CompanyValidationStatus.Validated;
+    public string? Address { get; set; }
+    public int? CommuneId { get; set; }
+    public string? Phone { get; set; }
+    public string? Website { get; set; }
+    public int ResubmissionCount { get; set; }
     public string? Presentation { get; set; }
     public string? Benefits { get; set; }
     public string? LogoUrl { get; set; }
@@ -16,4 +22,8 @@ public sealed class Company
 
     public ICollection<CompanyUser> Users { get; } = new List<CompanyUser>();
     public ICollection<RecruitmentRequest> RecruitmentRequests { get; } = new List<RecruitmentRequest>();
+    public ICollection<CompanyValidationHistory> ValidationHistory { get; } = new List<CompanyValidationHistory>();
+    public Commune Commune { get; set; } = null!;
+    public Industry Industry { get; set; } = null!;
+    public CompanyType CompanyType { get; set; } = null!;
 }
