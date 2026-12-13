@@ -137,6 +137,21 @@ public sealed class TalentDocumentService(
         }
     }
 
+    /// <summary>
+    /// Último certificado de residencia vigente del talento, sin verificar el archivo en disco.
+    /// Lo usa el flujo de registro para decidir entre el paso 2 y la pantalla de validación.
+    /// </summary>
+    public Task<Guid?> GetLatestProofIdAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.TalentDocuments
+            .AsNoTracking()
+            .Where(document => document.TalentProfile.UserId == userId &&
+                               document.TalentProfile.DeletedAt == null &&
+                               document.DocumentType == ProofOfResidenceType &&
+                               document.DeletedAt == null)
+            .OrderByDescending(document => document.UploadedAt)
+            .Select(document => (Guid?)document.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<StoredTalentDocument?> GetOwnedProofDocumentAsync(
         Guid userId,
         Guid? documentId,

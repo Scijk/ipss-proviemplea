@@ -27,10 +27,17 @@ public sealed class CompanyProfileController(CompanyService companyService) : Co
         [FromBody] UpdateCompanyProfileRequest request,
         CancellationToken cancellationToken)
     {
-        var profile = await companyService.UpdateProfileAsync(CurrentUserId, request, cancellationToken);
-        return profile is null
-            ? NotFound(new ApiResponse<object>(false, "No se encontró el perfil de empresa."))
-            : Ok(new ApiResponse<CompanyProfileResponse>(true, "Perfil de empresa actualizado.", profile));
+        try
+        {
+            var profile = await companyService.UpdateProfileAsync(CurrentUserId, request, cancellationToken);
+            return profile is null
+                ? NotFound(new ApiResponse<object>(false, "No se encontró el perfil de empresa."))
+                : Ok(new ApiResponse<CompanyProfileResponse>(true, "Perfil de empresa actualizado.", profile));
+        }
+        catch (InvalidRegistrationReferenceException exception)
+        {
+            return BadRequest(new ApiResponse<object>(false, exception.Message));
+        }
     }
 
     private Guid CurrentUserId =>

@@ -6,7 +6,8 @@ public sealed record AuthenticatedUser(
     [property: JsonPropertyName("id_usuario")] Guid IdUsuario,
     [property: JsonPropertyName("correo")] string Correo,
     [property: JsonPropertyName("id_rol")] int IdRol,
-    [property: JsonPropertyName("estado_validacion")] string EstadoValidacion);
+    [property: JsonPropertyName("estado_validacion")] string EstadoValidacion,
+    [property: JsonPropertyName("estado_validacion_municipal")] string? EstadoValidacionMunicipal = null);
 
 public sealed record LoginData(
     [property: JsonPropertyName("token")] string Token,
@@ -15,4 +16,5 @@ public sealed record LoginData(
 public sealed record RegisteredUser(
     [property: JsonPropertyName("id_usuario")] Guid IdUsuario,
     [property: JsonPropertyName("correo")] string Correo,
-    [property: JsonPropertyName("estado_validacion")] string EstadoValidacion);
+    [property: JsonPropertyName("estado_validacion")] string EstadoValidacion,
+    [property: JsonPropertyName("estado_validacion_municipal")] string? EstadoValidacionMunicipal = null);

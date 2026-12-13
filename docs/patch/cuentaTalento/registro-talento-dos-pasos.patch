@@ -1,0 +1,1657 @@
+From b35881a3526ff82dfda2470bad3e3f889d222436 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:28:17 -0300
+Subject: [PATCH 1/3] fix: autenticar antes de validar antiforgery
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+El middleware antiforgery se ejecutaba antes de UseAuthentication. El token
+se emite ligado al usuario autenticado, pero se validaba con un usuario
+anónimo, por lo que todo POST de Razor con sesión iniciada respondía 400.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01CfjtKwnTDyo2mM8zUrVRPT
+---
+ src/ProviEmplea.Web/Program.cs | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/ProviEmplea.Web/Program.cs b/src/ProviEmplea.Web/Program.cs
+index 4d3facb..e3c7f24 100644
+--- a/src/ProviEmplea.Web/Program.cs
++++ b/src/ProviEmplea.Web/Program.cs
+@@ -179,6 +179,10 @@ app.UseHttpsRedirection();
+ app.UseStaticFiles();
+ app.UseRouting();
+ app.UseRateLimiter();
++// La autenticación debe ir antes de validar antiforgery: el token antiforgery queda
++// ligado al usuario autenticado y, si se valida con un usuario anónimo, todo POST con
++// sesión iniciada responde 400.
++app.UseAuthentication();
+ app.Use(async (context, next) =>
+ {
+     var isUnsafeMethod = !HttpMethods.IsGet(context.Request.Method) &&
+@@ -209,7 +213,6 @@ app.Use(async (context, next) =>
+ 
+     await next();
+ });
+-app.UseAuthentication();
+ app.UseAuthorization();
+ 
+ app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
+-- 
+2.43.0
+
+
+From a8c85d2a8ecf4263a89d235a21733e227b75147c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:28:22 -0300
+Subject: [PATCH 2/3] fix: validar solo el formulario enviado en Mi perfil de
+ talento
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+La página tiene dos formularios (perfil y experiencia). Al guardar uno, los
+campos vacíos del otro dejaban errores en ModelState y el guardado fallaba
+sin mostrar mensaje.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01CfjtKwnTDyo2mM8zUrVRPT
+---
+ src/ProviEmplea.Web/Pages/Talento/Perfil.cshtml.cs | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/ProviEmplea.Web/Pages/Talento/Perfil.cshtml.cs b/src/ProviEmplea.Web/Pages/Talento/Perfil.cshtml.cs
+index 25646e6..3797287 100644
+--- a/src/ProviEmplea.Web/Pages/Talento/Perfil.cshtml.cs
++++ b/src/ProviEmplea.Web/Pages/Talento/Perfil.cshtml.cs
+@@ -39,6 +39,8 @@ public sealed class PerfilModel(
+ 
+     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
+     {
++        // La página tiene dos formularios; se descarta el estado del que no se envió.
++        ModelState.Clear();
+         if (!TryValidateModel(Input, nameof(Input)))
+         {
+             await LoadAsync(cancellationToken, populateInput: false);
+@@ -75,6 +77,8 @@ public sealed class PerfilModel(
+         Guid? id,
+         CancellationToken cancellationToken)
+     {
++        // La página tiene dos formularios; se descarta el estado del que no se envió.
++        ModelState.Clear();
+         if (!TryValidateModel(Experience, nameof(Experience)))
+         {
+             await LoadAsync(cancellationToken, populateInput: false);
+-- 
+2.43.0
+
+
+From 2e50b5fb057229fb33bf40a777138ef691f5330d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:33:33 -0300
+Subject: [PATCH 3/3] =?UTF-8?q?feat:=20registro=20de=20talento=20en=20dos?=
+ =?UTF-8?q?=20pasos=20seg=C3=BAn=20mockup=20aprobado?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Paso 1 (/registro/talento): nombres, apellidos, RUT, fecha de nacimiento,
+teléfono, correo y contraseña. Crea usuario y perfil en una transacción,
+valida RUT, duplicados de correo/RUT y edad mínima, e inicia sesión.
+
+Paso 2 (/registro/talento/certificado): carga del certificado de residencia
+(PDF, JPG o PNG, máx. 5 MB) con zona de arrastrar y soltar, ayuda para
+obtenerlo y opción "Lo subiré más tarde".
+
+Paso 3 (/registro/talento/en-validacion): confirmación con N° de solicitud
+provisorio y próximos pasos.
+
+Login: un talento no aprobado vuelve al paso 2 si no subió certificado, o a
+la pantalla de validación si ya lo subió.
+
+Esquema: 003-talent-birth-date.sql agrega TALENTOS.FECHA_NACIMIENTO.
+Configuración: sección RegistroTalento en appsettings para los textos que
+la OMIL debe confirmar (antigüedad del certificado, plazo, enlace).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01CfjtKwnTDyo2mM8zUrVRPT
+---
+ .../TalentRegistrationSettings.cs             |  22 +
+ .../Data/Entities/TalentProfile.cs            |   1 +
+ .../Data/ProviEmpleaDbContext.cs              |   1 +
+ .../Data/Schema/003-talent-birth-date.sql     |   4 +
+ src/ProviEmplea.Web/Pages/Login.cshtml.cs     |  21 +-
+ src/ProviEmplea.Web/Pages/Logout.cshtml.cs    |   8 +-
+ .../Pages/Registro/Talento.cshtml             | 108 ++--
+ .../Pages/Registro/Talento.cshtml.cs          | 123 +++-
+ .../Pages/Registro/TalentoCertificado.cshtml  | 109 ++++
+ .../Registro/TalentoCertificado.cshtml.cs     |  68 +++
+ .../Pages/Registro/TalentoEnValidacion.cshtml |  47 ++
+ .../Registro/TalentoEnValidacion.cshtml.cs    |  42 ++
+ .../Pages/Registro/_TalentoPasosAside.cshtml  |  39 ++
+ .../Pages/Shared/_Layout.cshtml               |   3 +-
+ src/ProviEmplea.Web/Program.cs                |  27 +
+ src/ProviEmplea.Web/Services/AuthService.cs   |  77 +++
+ .../Services/TalentDocumentService.cs         |  15 +
+ src/ProviEmplea.Web/appsettings.json          |   8 +-
+ src/ProviEmplea.Web/wwwroot/css/site.css      | 542 ++++++++++++++++++
+ 19 files changed, 1186 insertions(+), 79 deletions(-)
+ create mode 100644 src/ProviEmplea.Web/Configuration/TalentRegistrationSettings.cs
+ create mode 100644 src/ProviEmplea.Web/Data/Schema/003-talent-birth-date.sql
+ create mode 100644 src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml
+ create mode 100644 src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml.cs
+ create mode 100644 src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml
+ create mode 100644 src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml.cs
+ create mode 100644 src/ProviEmplea.Web/Pages/Registro/_TalentoPasosAside.cshtml
+
+diff --git a/src/ProviEmplea.Web/Configuration/TalentRegistrationSettings.cs b/src/ProviEmplea.Web/Configuration/TalentRegistrationSettings.cs
+new file mode 100644
+index 0000000..2ba4681
+--- /dev/null
++++ b/src/ProviEmplea.Web/Configuration/TalentRegistrationSettings.cs
+@@ -0,0 +1,22 @@
++namespace ProviEmplea.Web.Configuration;
++
++/// <summary>
++/// Textos del registro de talento que dependen de definiciones de la OMIL.
++/// Se configuran en appsettings (sección "RegistroTalento") para cambiarlos sin tocar código.
++/// </summary>
++public sealed class TalentRegistrationSettings
++{
++    public const string SectionName = "RegistroTalento";
++
++    /// <summary>Antigüedad máxima aceptada del certificado, por ejemplo "3 meses".</summary>
++    public string CertificateMaxAge { get; set; } = "[X meses — por confirmar con la OMIL]";
++
++    /// <summary>Plazo de revisión que se informa al vecino, por ejemplo "48 horas hábiles".</summary>
++    public string ValidationTime { get; set; } = "[48 horas hábiles — por confirmar]";
++
++    /// <summary>Enlace al trámite municipal en línea del certificado, si existe.</summary>
++    public string? MunicipalCertificateUrl { get; set; }
++
++    /// <summary>Edad mínima para registrarse. Los programas de empleo exigen mayoría de edad.</summary>
++    public int MinimumAge { get; set; } = 18;
++}
+diff --git a/src/ProviEmplea.Web/Data/Entities/TalentProfile.cs b/src/ProviEmplea.Web/Data/Entities/TalentProfile.cs
+index 760bc5e..b094807 100644
+--- a/src/ProviEmplea.Web/Data/Entities/TalentProfile.cs
++++ b/src/ProviEmplea.Web/Data/Entities/TalentProfile.cs
+@@ -7,6 +7,7 @@ public sealed class TalentProfile
+     public string FullName { get; set; } = string.Empty;
+     public string NationalId { get; set; } = string.Empty;
+     public string Phone { get; set; } = string.Empty;
++    public DateTime? BirthDate { get; set; }
+     public string? Summary { get; set; }
+     public DateTime CreatedAt { get; set; }
+     public DateTime UpdatedAt { get; set; }
+diff --git a/src/ProviEmplea.Web/Data/ProviEmpleaDbContext.cs b/src/ProviEmplea.Web/Data/ProviEmpleaDbContext.cs
+index beb4e46..1cacac3 100644
+--- a/src/ProviEmplea.Web/Data/ProviEmpleaDbContext.cs
++++ b/src/ProviEmplea.Web/Data/ProviEmpleaDbContext.cs
+@@ -156,6 +156,7 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext>
+             entity.Property(profile => profile.NationalId).HasColumnName("RUT").HasMaxLength(12).IsRequired();
+             entity.Property(profile => profile.Phone).HasColumnName("TELEFONO").HasMaxLength(20).IsRequired();
+             entity.Property(profile => profile.Summary).HasColumnName("RESUMEN").HasMaxLength(2000);
++            entity.Property(profile => profile.BirthDate).HasColumnName("FECHA_NACIMIENTO").HasColumnType("DATE");
+             entity.Property(profile => profile.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
+             entity.Property(profile => profile.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
+             entity.Property(profile => profile.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");
+diff --git a/src/ProviEmplea.Web/Data/Schema/003-talent-birth-date.sql b/src/ProviEmplea.Web/Data/Schema/003-talent-birth-date.sql
+new file mode 100644
+index 0000000..a29f661
+--- /dev/null
++++ b/src/ProviEmplea.Web/Data/Schema/003-talent-birth-date.sql
+@@ -0,0 +1,4 @@
++-- 003: fecha de nacimiento del talento (registro en dos pasos).
++-- Ejecutar una sola vez, después de 001 y 002.
++-- Es NULL para no romper perfiles creados antes de este cambio; el registro nuevo la exige.
++ALTER TABLE TALENTOS ADD (FECHA_NACIMIENTO DATE NULL);
+diff --git a/src/ProviEmplea.Web/Pages/Login.cshtml.cs b/src/ProviEmplea.Web/Pages/Login.cshtml.cs
+index 880791f..9b99495 100644
+--- a/src/ProviEmplea.Web/Pages/Login.cshtml.cs
++++ b/src/ProviEmplea.Web/Pages/Login.cshtml.cs
+@@ -11,6 +11,7 @@ namespace ProviEmplea.Web.Pages;
+ [EnableRateLimiting("login")]
+ public sealed class LoginModel(
+     AuthService authService,
++    TalentDocumentService documentService,
+     IOptions<JwtSettings> jwtSettings,
+     IWebHostEnvironment environment) : PageModel
+ {
+@@ -35,17 +36,17 @@ public sealed class LoginModel(
+         }
+ 
+         var token = await authService.CreateTokenAsync(user, cancellationToken);
+-        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(jwtSettings.Value.ExpiresMinutes);
+-        Response.Cookies.Append(AuthCookie.Name, token, new CookieOptions
++        AuthCookie.Append(HttpContext, token, jwtSettings.Value.ExpiresMinutes, environment.IsDevelopment());
++
++        // Un talento que aún no está validado vuelve al flujo de registro:
++        // al paso 2 si le falta el certificado, o a la pantalla de validación si ya lo subió.
++        if (user.IdRol == 2 && user.EstadoValidacion != "Aprobado")
+         {
+-            HttpOnly = true,
+-            Secure = !environment.IsDevelopment() || Request.IsHttps,
+-            SameSite = SameSiteMode.Strict,
+-            Path = "/",
+-            Expires = expiresAt,
+-            MaxAge = expiresAt - DateTimeOffset.UtcNow,
+-            IsEssential = true
+-        });
++            var proofId = await documentService.GetLatestProofIdAsync(user.IdUsuario, cancellationToken);
++            return RedirectToPage(proofId is null
++                ? "/Registro/TalentoCertificado"
++                : "/Registro/TalentoEnValidacion");
++        }
+ 
+         return user.IdRol switch
+         {
+diff --git a/src/ProviEmplea.Web/Pages/Logout.cshtml.cs b/src/ProviEmplea.Web/Pages/Logout.cshtml.cs
+index 92ac7df..6d38fe0 100644
+--- a/src/ProviEmplea.Web/Pages/Logout.cshtml.cs
++++ b/src/ProviEmplea.Web/Pages/Logout.cshtml.cs
+@@ -9,13 +9,7 @@ public sealed class LogoutModel : PageModel
+ 
+     public IActionResult OnPost()
+     {
+-        Response.Cookies.Delete(AuthCookie.Name, new CookieOptions
+-        {
+-            HttpOnly = true,
+-            Secure = Request.IsHttps,
+-            SameSite = SameSiteMode.Strict,
+-            Path = "/"
+-        });
++        AuthCookie.Delete(HttpContext);
+         return RedirectToPage("/Index");
+     }
+ }
+diff --git a/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml b/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml
+index 0927dfc..33774a9 100644
+--- a/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml
++++ b/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml
+@@ -1,64 +1,86 @@
+ @page "/registro/talento"
+ @model ProviEmplea.Web.Pages.Registro.TalentoModel
+ @{
+-    ViewData["Title"] = "Crear cuenta de talento";
++    ViewData["Title"] = "Crear cuenta vecino/a";
+ }
+ 
+-<section class="auth-shell register-shell">
+-    <aside class="auth-aside talent-aside">
+-        <a class="auth-aside-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+-            <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+-        </a>
+-        <div>
+-            <h1>Crea tu perfil laboral y conecta con <span>oportunidades reales</span></h1>
+-            <p>Únete a miles de vecinos de Providencia que ya encontraron trabajo gracias a ProviEmplea y su sistema de CV Ciego.</p>
+-            <ul class="benefit-list">
+-                <li><span aria-hidden="true">✓</span> Perfil laboral gratuito</li>
+-                <li><span aria-hidden="true">✓</span> CV Ciego para eliminar sesgos</li>
+-                <li><span aria-hidden="true">✓</span> Validación OMIL Municipal</li>
+-                <li><span aria-hidden="true">✓</span> Inclusión Ley 21.015</li>
+-            </ul>
+-        </div>
+-        <img class="auth-municipal-logo" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
+-    </aside>
++<section class="auth-shell rt-shell">
++    <partial name="_TalentoPasosAside" model="1" />
+ 
+     <div class="auth-panel">
+-        <div class="auth-card">
++        <div class="auth-card rt-card">
+             <a class="auth-back-link" asp-page="/Login"><span aria-hidden="true">←</span> Volver al login</a>
+             <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+                 <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+             </a>
++
++            <ol class="rt-stepper" aria-label="Progreso del registro">
++                <li class="is-current" aria-current="step"><span>1</span> Crea tu cuenta</li>
++                <li class="rt-stepper-line" aria-hidden="true"></li>
++                <li><span>2</span> Certificado de residencia</li>
++            </ol>
++
++            <p class="rt-eyebrow">Paso 1 de 2</p>
+             <h1>Crear cuenta vecino/a</h1>
+-            <p class="form-intro">Regístrate con tu correo para comenzar.</p>
++            <p class="form-intro">Necesitamos saber quién eres para poder validar tu certificado de residencia.</p>
+ 
+-            <form method="post" class="auth-form">
++            <form method="post" class="auth-form rt-form" novalidate>
+                 <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+-                <div class="mb-3">
+-                    <label asp-for="Input.Correo" class="form-label"></label>
+-                    <input asp-for="Input.Correo" class="form-control" type="email"
+-                           autocomplete="email" placeholder="nombre@correo.cl" />
+-                    <span asp-validation-for="Input.Correo" class="field-error"></span>
+-                </div>
+-                <div class="mb-3">
+-                    <label asp-for="Input.Password" class="form-label"></label>
+-                    <input asp-for="Input.Password" class="form-control" type="password"
+-                           autocomplete="new-password" placeholder="Mínimo 8 caracteres, 1 mayúscula y 1 número" />
+-                    <span asp-validation-for="Input.Password" class="field-error"></span>
++                <div class="rt-grid">
++                    <div>
++                        <label asp-for="Input.Nombres" class="form-label"></label>
++                        <input asp-for="Input.Nombres" class="form-control" autocomplete="given-name" placeholder="Ej: Juana Andrea" />
++                        <span asp-validation-for="Input.Nombres" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.Apellidos" class="form-label"></label>
++                        <input asp-for="Input.Apellidos" class="form-control" autocomplete="family-name" placeholder="Ej: Lizama Soto" />
++                        <span asp-validation-for="Input.Apellidos" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.Rut" class="form-label"></label>
++                        <input asp-for="Input.Rut" class="form-control" inputmode="text" placeholder="12.345.678-9" aria-describedby="rut-hint" />
++                        <small id="rut-hint" class="rt-hint">Con guion y dígito verificador.</small>
++                        <span asp-validation-for="Input.Rut" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.FechaNacimiento" class="form-label"></label>
++                        <input asp-for="Input.FechaNacimiento" class="form-control" type="date" max="@Model.MaxBirthDate" min="1900-01-01" autocomplete="bday" />
++                        <span asp-validation-for="Input.FechaNacimiento" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.Telefono" class="form-label"></label>
++                        <input asp-for="Input.Telefono" class="form-control" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" />
++                        <span asp-validation-for="Input.Telefono" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.Correo" class="form-label"></label>
++                        <input asp-for="Input.Correo" class="form-control" type="email" autocomplete="email" placeholder="tu@correo.cl" />
++                        <span asp-validation-for="Input.Correo" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.Password" class="form-label"></label>
++                        <input asp-for="Input.Password" class="form-control" type="password" autocomplete="new-password" placeholder="Mín. 8 caracteres, 1 mayúscula y 1 número" />
++                        <span asp-validation-for="Input.Password" class="field-error"></span>
++                    </div>
++                    <div>
++                        <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
++                        <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" />
++                        <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
++                    </div>
+                 </div>
+-                <div class="mb-3">
+-                    <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
+-                    <input asp-for="Input.ConfirmarPassword" class="form-control" type="password"
+-                           autocomplete="new-password" placeholder="Repite tu contraseña" />
+-                    <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
+-                </div>
+-                <div class="notice-box">
+-                    <span aria-hidden="true">ℹ</span>
+-                    Tu cuenta quedará <strong>pendiente de validación</strong> hasta que la OMIL Municipal verifique tu certificado de residencia.
++
++                <div class="rt-privacy" role="note">
++                    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
++                    <p><strong>Tus datos están protegidos.</strong> Solo los funcionarios OMIL los ven para validar tu cuenta. Las empresas ven tu CV ciego, nunca tu nombre ni tu RUT.</p>
+                 </div>
+-                <button class="btn btn-primary auth-submit" type="submit">Crear mi cuenta</button>
++
++                <button class="btn btn-primary auth-submit rt-submit" type="submit">
++                    Crear cuenta y continuar al paso 2 <span aria-hidden="true">→</span>
++                </button>
+             </form>
+ 
+-            <p class="auth-switch">
++            <p class="auth-switch rt-switch">
+                 ¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a>
+             </p>
+             <p class="auth-copyright">
+diff --git a/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml.cs b/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml.cs
+index 2b64987..24835b4 100644
+--- a/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml.cs
++++ b/src/ProviEmplea.Web/Pages/Registro/Talento.cshtml.cs
+@@ -2,52 +2,141 @@ using System.ComponentModel.DataAnnotations;
+ using Microsoft.AspNetCore.Mvc;
+ using Microsoft.AspNetCore.Mvc.RazorPages;
+ using Microsoft.AspNetCore.RateLimiting;
+-using ProviEmplea.Web.Contracts.Auth;
++using Microsoft.Extensions.Options;
++using ProviEmplea.Web.Configuration;
+ using ProviEmplea.Web.Services;
+ 
+ namespace ProviEmplea.Web.Pages.Registro;
+ 
++/// <summary>
++/// Registro de talento, paso 1 de 2: datos de identidad y credenciales.
++/// Crea la cuenta y el perfil, deja la sesión iniciada y continúa al certificado de residencia.
++/// </summary>
+ [EnableRateLimiting("auth-write")]
+-public sealed class TalentoModel(AuthService authService) : PageModel
++public sealed class TalentoModel(
++    AuthService authService,
++    IOptions<JwtSettings> jwtSettings,
++    IOptions<TalentRegistrationSettings> registrationSettings,
++    IWebHostEnvironment environment) : PageModel
+ {
+     [BindProperty]
+     public RegistrationInput Input { get; set; } = new();
+ 
++    public string MaxBirthDate =>
++        DateTime.Today.AddYears(-registrationSettings.Value.MinimumAge).ToString("yyyy-MM-dd");
++
++    public IActionResult OnGet()
++    {
++        if (User.IsInRole("talento"))
++        {
++            return RedirectToPage("/Registro/TalentoCertificado");
++        }
++
++        return Page();
++    }
++
+     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
+     {
++        var minimumAge = registrationSettings.Value.MinimumAge;
++        if (Input.FechaNacimiento is { } birthDate && AgeOn(birthDate, DateTime.Today) < minimumAge)
++        {
++            ModelState.AddModelError(
++                $"{nameof(Input)}.{nameof(Input.FechaNacimiento)}",
++                $"Debes tener al menos {minimumAge} años para registrarte.");
++        }
++
++        if (Input.FechaNacimiento is { } date && date.Year < 1900)
++        {
++            ModelState.AddModelError(
++                $"{nameof(Input)}.{nameof(Input.FechaNacimiento)}",
++                "Ingresa una fecha de nacimiento válida.");
++        }
++
++        if (!string.IsNullOrWhiteSpace(Input.Rut) && ChileanNationalId.NormalizeAndValidate(Input.Rut) is null)
++        {
++            ModelState.AddModelError($"{nameof(Input)}.{nameof(Input.Rut)}", "Ingresa un RUT chileno válido.");
++        }
++
+         if (!ModelState.IsValid)
+         {
+             return Page();
+         }
+ 
+-        var registered = await authService.RegisterTalentAsync(
+-            new RegisterTalentRequest
+-            {
+-                Correo = Input.Correo,
+-                Password = Input.Password
+-            },
++        var result = await authService.RegisterTalentWithIdentityAsync(
++            new TalentIdentityRegistration(
++                Input.Nombres,
++                Input.Apellidos,
++                Input.Rut,
++                Input.FechaNacimiento!.Value,
++                Input.Telefono,
++                Input.Correo,
++                Input.Password),
+             cancellationToken);
+ 
+-        if (registered is null)
++        switch (result.Error)
+         {
+-            ModelState.AddModelError(string.Empty, "Este correo ya está registrado.");
+-            return Page();
++            case TalentRegistrationError.InvalidRut:
++                ModelState.AddModelError($"{nameof(Input)}.{nameof(Input.Rut)}", "Ingresa un RUT chileno válido.");
++                return Page();
++            case TalentRegistrationError.EmailTaken:
++                ModelState.AddModelError(
++                    $"{nameof(Input)}.{nameof(Input.Correo)}",
++                    "Este correo ya está registrado. Inicia sesión para continuar.");
++                return Page();
++            case TalentRegistrationError.RutTaken:
++                ModelState.AddModelError(
++                    $"{nameof(Input)}.{nameof(Input.Rut)}",
++                    "Este RUT ya tiene una cuenta. Inicia sesión o contacta a la OMIL.");
++                return Page();
+         }
+ 
+-        TempData["RegistrationNotice"] =
+-            "Tu cuenta fue creada. Quedará pendiente de validación municipal; ya puedes iniciar sesión.";
+-        return RedirectToPage("/Login");
++        var token = await authService.CreateTokenAsync(result.User!, cancellationToken);
++        AuthCookie.Append(HttpContext, token, jwtSettings.Value.ExpiresMinutes, environment.IsDevelopment());
++        return RedirectToPage("/Registro/TalentoCertificado");
++    }
++
++    private static int AgeOn(DateTime birthDate, DateTime today)
++    {
++        var age = today.Year - birthDate.Year;
++        return birthDate.Date > today.AddYears(-age) ? age - 1 : age;
+     }
+ 
+     public sealed class RegistrationInput
+     {
+-        [Required(ErrorMessage = "El correo electrónico es obligatorio.")]
++        [Required(ErrorMessage = "Ingresa tus nombres.")]
++        [MinLength(2, ErrorMessage = "Los nombres deben tener al menos 2 caracteres.")]
++        [MaxLength(95, ErrorMessage = "Los nombres no pueden superar los 95 caracteres.")]
++        [Display(Name = "Nombres")]
++        public string Nombres { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Ingresa tus apellidos.")]
++        [MinLength(2, ErrorMessage = "Los apellidos deben tener al menos 2 caracteres.")]
++        [MaxLength(100, ErrorMessage = "Los apellidos no pueden superar los 100 caracteres.")]
++        [Display(Name = "Apellidos")]
++        public string Apellidos { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Ingresa tu RUT.")]
++        [MaxLength(12, ErrorMessage = "El RUT no puede superar los 12 caracteres.")]
++        [Display(Name = "RUT")]
++        public string Rut { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Ingresa tu fecha de nacimiento.")]
++        [DataType(DataType.Date)]
++        [Display(Name = "Fecha de nacimiento")]
++        public DateTime? FechaNacimiento { get; set; }
++
++        [Required(ErrorMessage = "Ingresa tu teléfono.")]
++        [RegularExpression(@"^\+?[0-9\s().-]{8,20}$", ErrorMessage = "Ingresa un número de teléfono válido.")]
++        [Display(Name = "Teléfono")]
++        public string Telefono { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Ingresa tu correo electrónico.")]
+         [EmailAddress(ErrorMessage = "Ingresa un correo electrónico válido.")]
+         [MaxLength(255, ErrorMessage = "El correo electrónico no puede superar los 255 caracteres.")]
+         [Display(Name = "Correo electrónico")]
+         public string Correo { get; set; } = string.Empty;
+ 
+-        [Required(ErrorMessage = "La contraseña es obligatoria.")]
++        [Required(ErrorMessage = "Ingresa una contraseña.")]
+         [MinLength(8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
+         [MaxLength(128, ErrorMessage = "La contraseña no puede superar los 128 caracteres.")]
+         [RegularExpression(@"^(?=.*[A-Z])(?=.*\d).+$",
+@@ -55,7 +144,7 @@ public sealed class TalentoModel(AuthService authService) : PageModel
+         [Display(Name = "Contraseña")]
+         public string Password { get; set; } = string.Empty;
+ 
+-        [Required(ErrorMessage = "La confirmación de contraseña es obligatoria.")]
++        [Required(ErrorMessage = "Repite tu contraseña.")]
+         [Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden.")]
+         [Display(Name = "Confirmar contraseña")]
+         public string ConfirmarPassword { get; set; } = string.Empty;
+diff --git a/src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml b/src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml
+new file mode 100644
+index 0000000..01f2d54
+--- /dev/null
++++ b/src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml
+@@ -0,0 +1,109 @@
++@page "/registro/talento/certificado"
++@model ProviEmplea.Web.Pages.Registro.TalentoCertificadoModel
++@{
++    ViewData["Title"] = "Sube tu certificado de residencia";
++    var error = ViewData.ModelState[nameof(Model.Certificado)]?.Errors.FirstOrDefault()?.ErrorMessage;
++}
++
++<section class="auth-shell rt-shell">
++    <partial name="_TalentoPasosAside" model="2" />
++
++    <div class="auth-panel">
++        <div class="auth-card rt-card">
++            <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
++                <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
++            </a>
++
++            <ol class="rt-stepper" aria-label="Progreso del registro">
++                <li class="is-done">
++                    <span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
++                    Cuenta creada
++                </li>
++                <li class="rt-stepper-line is-done" aria-hidden="true"></li>
++                <li class="is-current" aria-current="step"><span>2</span> Certificado de residencia</li>
++            </ol>
++
++            <p class="rt-eyebrow">Paso 2 de 2</p>
++            <h1>Sube tu certificado de residencia</h1>
++            <p class="form-intro">Debe estar a tu nombre y acreditar tu domicilio en Providencia.</p>
++
++            <form method="post" enctype="multipart/form-data" class="rt-form" id="rt-upload-form">
++                <div class="rt-doc-card">
++                    <div class="rt-doc-head">
++                        <span class="rt-doc-icon" aria-hidden="true">
++                            <svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 9.5L10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
++                        </span>
++                        <div>
++                            <p class="rt-doc-title">Certificado de Residencia <span class="rt-badge">Requerido</span></p>
++                            <p class="rt-doc-meta">Antigüedad máxima: @Model.Settings.CertificateMaxAge.</p>
++                        </div>
++                    </div>
++
++                    <label class="rt-drop @(error is null ? string.Empty : "has-error")" for="Certificado">
++                        <input type="file" id="Certificado" name="Certificado" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required aria-describedby="rt-drop-help" />
++                        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
++                        <span class="rt-drop-text" data-empty="Arrastra tu archivo aquí o ">Arrastra tu archivo aquí o <u>haz clic para seleccionar</u></span>
++                        <small id="rt-drop-help">PDF, JPG o PNG — máximo 5MB</small>
++                    </label>
++                    @if (error is not null)
++                    {
++                        <p class="field-error rt-drop-error" role="alert">@error</p>
++                    }
++                </div>
++
++                <details class="rt-help" open>
++                    <summary>
++                        <span class="rt-help-title">
++                            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2v.5M10 14v.01" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
++                            ¿No tienes tu certificado? Te contamos cómo obtenerlo
++                        </span>
++                        <span class="rt-help-toggle" aria-hidden="true"></span>
++                    </summary>
++                    <ul>
++                        <li><strong>Junta de vecinos de tu sector</strong><span>El camino más rápido y habitual. Lleva tu cédula de identidad.</span></li>
++                        <li><strong>Notaría (declaración jurada de domicilio)</strong><span>Presencial o en plataformas de notaría en línea.</span></li>
++                        <li>
++                            <strong>Municipalidad de Providencia</strong>
++                            @if (string.IsNullOrWhiteSpace(Model.Settings.MunicipalCertificateUrl))
++                            {
++                                <span>[Por confirmar: ¿existe solicitud en línea? Enlace aquí.]</span>
++                            }
++                            else
++                            {
++                                <span><a href="@Model.Settings.MunicipalCertificateUrl" target="_blank" rel="noopener">Solicítalo en línea</a></span>
++                            }
++                        </li>
++                    </ul>
++                </details>
++
++                <button class="btn btn-primary auth-submit rt-submit" type="submit" id="rt-send" disabled>Enviar a validación</button>
++            </form>
++
++            <form method="post" asp-page-handler="Later" class="rt-later">
++                ¿Aún no lo tienes? <button type="submit" class="rt-link-button">Lo subiré más tarde</button> — tu cuenta queda guardada.
++            </form>
++        </div>
++    </div>
++</section>
++
++<script>
++    // Habilita "Enviar a validación" al elegir o soltar un archivo y muestra su nombre.
++    {
++        const input = document.getElementById('Certificado');
++        const send = document.getElementById('rt-send');
++        const drop = input.closest('.rt-drop');
++        const text = drop.querySelector('.rt-drop-text');
++        const show = () => {
++            const file = input.files && input.files[0];
++            send.disabled = !file;
++            drop.classList.toggle('has-file', !!file);
++            if (file) {
++                text.textContent = file.name;
++            }
++        };
++        input.addEventListener('change', show);
++        ['dragenter', 'dragover'].forEach(type => drop.addEventListener(type, () => drop.classList.add('is-dragging')));
++        ['dragleave', 'drop'].forEach(type => drop.addEventListener(type, () => drop.classList.remove('is-dragging')));
++        show();
++    }
++</script>
+diff --git a/src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml.cs b/src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml.cs
+new file mode 100644
+index 0000000..7976be7
+--- /dev/null
++++ b/src/ProviEmplea.Web/Pages/Registro/TalentoCertificado.cshtml.cs
+@@ -0,0 +1,68 @@
++using System.Security.Claims;
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.AspNetCore.Mvc.RazorPages;
++using Microsoft.AspNetCore.RateLimiting;
++using Microsoft.Extensions.Options;
++using ProviEmplea.Web.Configuration;
++using ProviEmplea.Web.Services;
++
++namespace ProviEmplea.Web.Pages.Registro;
++
++/// <summary>
++/// Registro de talento, paso 2 de 2: carga del certificado de residencia.
++/// </summary>
++[Authorize(Roles = "talento")]
++[EnableRateLimiting("auth-write")]
++public sealed class TalentoCertificadoModel(
++    TalentDocumentService documentService,
++    IOptions<TalentRegistrationSettings> registrationSettings) : PageModel
++{
++    // El mockup aprobado acepta PDF, JPG y PNG. El servicio también admite Word para otros flujos.
++    private static readonly string[] AllowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
++
++    [BindProperty]
++    public IFormFile? Certificado { get; set; }
++
++    public TalentRegistrationSettings Settings => registrationSettings.Value;
++
++    private Guid CurrentUserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
++
++    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
++    {
++        if (await documentService.GetLatestProofIdAsync(CurrentUserId, cancellationToken) is not null)
++        {
++            return RedirectToPage("/Registro/TalentoEnValidacion");
++        }
++
++        return Page();
++    }
++
++    public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
++    {
++        var extension = Path.GetExtension(Certificado?.FileName ?? string.Empty).ToLowerInvariant();
++        if (Certificado is not null && !AllowedExtensions.Contains(extension))
++        {
++            ModelState.AddModelError(nameof(Certificado), "Formato no permitido. Sube un PDF, JPG o PNG.");
++            return Page();
++        }
++
++        var uploaded = await documentService.UploadProofOfResidenceAsync(CurrentUserId, Certificado, cancellationToken);
++        if (uploaded.Error is not null)
++        {
++            ModelState.AddModelError(nameof(Certificado), uploaded.Error);
++            return Page();
++        }
++
++        return RedirectToPage("/Registro/TalentoEnValidacion");
++    }
++
++    /// <summary>"Lo subiré más tarde": cierra la sesión; al volver a ingresar, el login lo trae a este paso.</summary>
++    public IActionResult OnPostLater()
++    {
++        AuthCookie.Delete(HttpContext);
++        TempData["RegistrationNotice"] =
++            "Tu cuenta quedó guardada. Cuando tengas tu certificado de residencia, inicia sesión para subirlo.";
++        return RedirectToPage("/Login");
++    }
++}
+diff --git a/src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml b/src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml
+new file mode 100644
+index 0000000..41ac183
+--- /dev/null
++++ b/src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml
+@@ -0,0 +1,47 @@
++@page "/registro/talento/en-validacion"
++@model ProviEmplea.Web.Pages.Registro.TalentoEnValidacionModel
++@{
++    ViewData["Title"] = "Tu certificado está en validación";
++}
++
++<section class="rt-status-shell">
++    <div class="rt-status-card">
++        <div class="rt-status-brand">
++            <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
++        </div>
++        <span class="rt-status-icon" aria-hidden="true">
++            <svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
++        </span>
++        <h1>Tu certificado está en validación</h1>
++        <p class="rt-status-lead">
++            La OMIL revisará que el certificado corresponda a tus datos. Te avisaremos por correo en un plazo de
++            <strong>@Model.Settings.ValidationTime</strong>.
++        </p>
++
++        <div class="rt-status-number">
++            <span>N° de solicitud</span>
++            <strong>@Model.RequestNumber</strong>
++        </div>
++
++        <div class="rt-status-next">
++            <p>Próximos pasos</p>
++            <ol>
++                <li>La OMIL valida tu identidad y residencia</li>
++                <li>Recibes un correo con el resultado</li>
++                <li>Subes tu CV y completas tu perfil laboral</li>
++                <li>Apareces en la vitrina de empresas con tu CV ciego</li>
++            </ol>
++        </div>
++
++        <div class="rt-status-warning" role="note">
++            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
++            <p>Podrás ingresar a tu panel cuando tu cuenta esté validada. Si el certificado es rechazado, te diremos el motivo y podrás subir uno nuevo.</p>
++        </div>
++
++        <form method="post" asp-page="/Logout">
++            <button class="btn btn-primary auth-submit rt-submit" type="submit">Entendido, volver al inicio</button>
++        </form>
++
++        <p class="auth-copyright">© @DateTime.Now.Year Municipalidad de Providencia — ProviEmplea</p>
++    </div>
++</section>
+diff --git a/src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml.cs b/src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml.cs
+new file mode 100644
+index 0000000..c49d500
+--- /dev/null
++++ b/src/ProviEmplea.Web/Pages/Registro/TalentoEnValidacion.cshtml.cs
+@@ -0,0 +1,42 @@
++using System.Security.Claims;
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.AspNetCore.Mvc.RazorPages;
++using Microsoft.Extensions.Options;
++using ProviEmplea.Web.Configuration;
++using ProviEmplea.Web.Services;
++
++namespace ProviEmplea.Web.Pages.Registro;
++
++/// <summary>
++/// Confirmación del registro de talento: el certificado quedó en revisión de la OMIL.
++/// </summary>
++[Authorize(Roles = "talento")]
++public sealed class TalentoEnValidacionModel(
++    TalentDocumentService documentService,
++    IOptions<TalentRegistrationSettings> registrationSettings) : PageModel
++{
++    public string RequestNumber { get; private set; } = string.Empty;
++
++    public TalentRegistrationSettings Settings => registrationSettings.Value;
++
++    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
++    {
++        if (User.FindFirstValue("estado_validacion") == "Aprobado")
++        {
++            return RedirectToPage("/Talento/Perfil");
++        }
++
++        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
++        var proofId = await documentService.GetLatestProofIdAsync(userId, cancellationToken);
++        if (proofId is null)
++        {
++            return RedirectToPage("/Registro/TalentoCertificado");
++        }
++
++        // Provisorio: no existe aún una entidad de solicitud de validación con correlativo propio.
++        // Se muestra un código derivado del documento para que el vecino pueda citarlo a la OMIL.
++        RequestNumber = $"VAL-{proofId.Value:N}"[..10].ToUpperInvariant();
++        return Page();
++    }
++}
+diff --git a/src/ProviEmplea.Web/Pages/Registro/_TalentoPasosAside.cshtml b/src/ProviEmplea.Web/Pages/Registro/_TalentoPasosAside.cshtml
+new file mode 100644
+index 0000000..457e851
+--- /dev/null
++++ b/src/ProviEmplea.Web/Pages/Registro/_TalentoPasosAside.cshtml
+@@ -0,0 +1,39 @@
++@model int
++@* Panel lateral del registro de talento. El modelo es el paso actual (1 o 2). *@
++<aside class="auth-aside rt-aside">
++    <a class="auth-aside-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
++        <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
++    </a>
++    <div>
++        @if (Model == 1)
++        {
++            <h1>Crea tu cuenta en <span>2 pasos</span> y accede a oportunidades reales</h1>
++            <p>Primero nos cuentas quién eres. Después subes tu certificado de residencia para que la OMIL valide que vives en Providencia.</p>
++        }
++        else
++        {
++            <h1>¡Ya estás <span>casi</span>!</h1>
++            <p>Tu cuenta ya existe. Con tu certificado de residencia, la OMIL puede confirmar que la persona del certificado eres tú y que vives en Providencia.</p>
++        }
++        <ol class="rt-aside-steps">
++            <li class="@(Model == 1 ? "is-current" : "is-done")">
++                <span class="rt-aside-dot" aria-hidden="true">
++                    @if (Model == 1) { <text>1</text> }
++                    else { <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> }
++                </span>
++                <div>
++                    <strong>Tus datos de identidad</strong>
++                    <small>@(Model == 1 ? "Nombre, RUT, fecha de nacimiento, teléfono y correo." : "Listo.")</small>
++                </div>
++            </li>
++            <li class="@(Model == 2 ? "is-current" : string.Empty)">
++                <span class="rt-aside-dot" aria-hidden="true">2</span>
++                <div>
++                    <strong>Tu certificado de residencia</strong>
++                    <small>@(Model == 1 ? "La OMIL lo compara con tus datos y valida tu cuenta." : "Puedes subirlo ahora o volver cuando lo tengas.")</small>
++                </div>
++            </li>
++        </ol>
++    </div>
++    <img class="auth-municipal-logo" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
++</aside>
+diff --git a/src/ProviEmplea.Web/Pages/Shared/_Layout.cshtml b/src/ProviEmplea.Web/Pages/Shared/_Layout.cshtml
+index 4f754da..ac04f08 100644
+--- a/src/ProviEmplea.Web/Pages/Shared/_Layout.cshtml
++++ b/src/ProviEmplea.Web/Pages/Shared/_Layout.cshtml
+@@ -1,7 +1,8 @@
+ <!DOCTYPE html>
+ @{
+     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+-    var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa";
++    var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa"
++        or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion";
+ }
+ <html lang="es">
+ <head>
+diff --git a/src/ProviEmplea.Web/Program.cs b/src/ProviEmplea.Web/Program.cs
+index e3c7f24..ce933c5 100644
+--- a/src/ProviEmplea.Web/Program.cs
++++ b/src/ProviEmplea.Web/Program.cs
+@@ -137,6 +137,8 @@ builder.Services
+     });
+ 
+ builder.Services.AddAuthorization();
++builder.Services.Configure<ProviEmplea.Web.Configuration.TalentRegistrationSettings>(
++    builder.Configuration.GetSection(ProviEmplea.Web.Configuration.TalentRegistrationSettings.SectionName));
+ builder.Services.AddScoped<AuthService>();
+ builder.Services.AddScoped<AdminUserService>();
+ builder.Services.AddScoped<TalentProfileService>();
+@@ -269,4 +271,29 @@ public partial class Program
+ public static class AuthCookie
+ {
+     public const string Name = "ProviEmplea.AccessToken";
++
++    /// <summary>Deja la sesión iniciada con el token JWT. Lo usan el login y el registro de talento.</summary>
++    public static void Append(HttpContext context, string token, int expiresMinutes, bool isDevelopment)
++    {
++        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(expiresMinutes);
++        context.Response.Cookies.Append(Name, token, new CookieOptions
++        {
++            HttpOnly = true,
++            Secure = !isDevelopment || context.Request.IsHttps,
++            SameSite = SameSiteMode.Strict,
++            Path = "/",
++            Expires = expiresAt,
++            MaxAge = expiresAt - DateTimeOffset.UtcNow,
++            IsEssential = true
++        });
++    }
++
++    public static void Delete(HttpContext context) =>
++        context.Response.Cookies.Delete(Name, new CookieOptions
++        {
++            HttpOnly = true,
++            Secure = context.Request.IsHttps,
++            SameSite = SameSiteMode.Strict,
++            Path = "/"
++        });
+ }
+diff --git a/src/ProviEmplea.Web/Services/AuthService.cs b/src/ProviEmplea.Web/Services/AuthService.cs
+index e0252bd..178a3c6 100644
+--- a/src/ProviEmplea.Web/Services/AuthService.cs
++++ b/src/ProviEmplea.Web/Services/AuthService.cs
+@@ -93,6 +93,60 @@ public sealed class AuthService(
+         return new RegisteredUser(user.Id, user.Email, user.ValidationStatus);
+     }
+ 
++    /// <summary>
++    /// Paso 1 del registro de talento: crea la cuenta y el perfil con los datos de identidad
++    /// en una sola transacción. La cuenta queda pendiente hasta que la OMIL valide el certificado.
++    /// </summary>
++    public async Task<TalentRegistrationResult> RegisterTalentWithIdentityAsync(
++        TalentIdentityRegistration request,
++        CancellationToken cancellationToken)
++    {
++        var email = NormalizeEmail(request.Correo);
++        var rut = ChileanNationalId.NormalizeAndValidate(request.Rut);
++        if (rut is null)
++        {
++            return TalentRegistrationResult.Failed(TalentRegistrationError.InvalidRut);
++        }
++
++        if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
++        {
++            return TalentRegistrationResult.Failed(TalentRegistrationError.EmailTaken);
++        }
++
++        if (await db.TalentProfiles.AnyAsync(
++                profile => profile.NationalId == rut && profile.DeletedAt == null,
++                cancellationToken))
++        {
++            return TalentRegistrationResult.Failed(TalentRegistrationError.RutTaken);
++        }
++
++        var passwordHash = BC.HashPassword(request.Password, workFactor: 10);
++        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
++        var user = new User
++        {
++            Id = Guid.NewGuid(),
++            RoleId = TalentRoleId,
++            Email = email,
++            PasswordHash = passwordHash,
++            ValidationStatus = PendingStatus
++        };
++        db.Users.Add(user);
++        db.TalentProfiles.Add(new TalentProfile
++        {
++            Id = Guid.NewGuid(),
++            UserId = user.Id,
++            FullName = $"{request.Nombres.Trim()} {request.Apellidos.Trim()}",
++            NationalId = rut,
++            Phone = request.Telefono.Trim(),
++            BirthDate = request.FechaNacimiento.Date
++        });
++
++        await db.SaveChangesAsync(cancellationToken);
++        await transaction.CommitAsync(cancellationToken);
++        return TalentRegistrationResult.Succeeded(
++            new AuthenticatedUser(user.Id, user.Email, user.RoleId, user.ValidationStatus));
++    }
++
+     public async Task<RegisteredUser?> RegisterCompanyAsync(
+         RegisterCompanyRequest request,
+         CancellationToken cancellationToken)
+@@ -151,6 +205,29 @@ public sealed class AuthService(
+     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+ }
+ 
++public sealed record TalentIdentityRegistration(
++    string Nombres,
++    string Apellidos,
++    string Rut,
++    DateTime FechaNacimiento,
++    string Telefono,
++    string Correo,
++    string Password);
++
++public enum TalentRegistrationError
++{
++    None,
++    InvalidRut,
++    EmailTaken,
++    RutTaken
++}
++
++public sealed record TalentRegistrationResult(AuthenticatedUser? User, TalentRegistrationError Error)
++{
++    public static TalentRegistrationResult Succeeded(AuthenticatedUser user) => new(user, TalentRegistrationError.None);
++    public static TalentRegistrationResult Failed(TalentRegistrationError error) => new(null, error);
++}
++
+ public sealed class InvalidRegistrationReferenceException(string message) : Exception(message)
+ {
+ }
+diff --git a/src/ProviEmplea.Web/Services/TalentDocumentService.cs b/src/ProviEmplea.Web/Services/TalentDocumentService.cs
+index 2e7677f..6a7424e 100644
+--- a/src/ProviEmplea.Web/Services/TalentDocumentService.cs
++++ b/src/ProviEmplea.Web/Services/TalentDocumentService.cs
+@@ -137,6 +137,21 @@ public sealed class TalentDocumentService(
+         }
+     }
+ 
++    /// <summary>
++    /// Último certificado de residencia vigente del talento, sin verificar el archivo en disco.
++    /// Lo usa el flujo de registro para decidir entre el paso 2 y la pantalla de validación.
++    /// </summary>
++    public Task<Guid?> GetLatestProofIdAsync(Guid userId, CancellationToken cancellationToken) =>
++        db.TalentDocuments
++            .AsNoTracking()
++            .Where(document => document.TalentProfile.UserId == userId &&
++                               document.TalentProfile.DeletedAt == null &&
++                               document.DocumentType == ProofOfResidenceType &&
++                               document.DeletedAt == null)
++            .OrderByDescending(document => document.UploadedAt)
++            .Select(document => (Guid?)document.Id)
++            .FirstOrDefaultAsync(cancellationToken);
++
+     public async Task<StoredTalentDocument?> GetOwnedProofDocumentAsync(
+         Guid userId,
+         Guid? documentId,
+diff --git a/src/ProviEmplea.Web/appsettings.json b/src/ProviEmplea.Web/appsettings.json
+index 10f68b8..5c56d1f 100644
+--- a/src/ProviEmplea.Web/appsettings.json
++++ b/src/ProviEmplea.Web/appsettings.json
+@@ -5,5 +5,11 @@
+       "Microsoft.AspNetCore": "Warning"
+     }
+   },
+-  "AllowedHosts": "*"
++  "AllowedHosts": "*",
++  "RegistroTalento": {
++    "CertificateMaxAge": "[X meses — por confirmar con la OMIL]",
++    "ValidationTime": "[48 horas hábiles — por confirmar]",
++    "MunicipalCertificateUrl": null,
++    "MinimumAge": 18
++  }
+ }
+diff --git a/src/ProviEmplea.Web/wwwroot/css/site.css b/src/ProviEmplea.Web/wwwroot/css/site.css
+index 32e0258..a9233eb 100644
+--- a/src/ProviEmplea.Web/wwwroot/css/site.css
++++ b/src/ProviEmplea.Web/wwwroot/css/site.css
+@@ -1246,3 +1246,545 @@ main {
+         grid-template-columns: 1fr;
+     }
+ }
++
++/* ------------------------------------------------------------------
++   Registro de talento en dos pasos (mockup aprobado: Paso1, Paso2, Paso3)
++   Prefijo rt- para no afectar el login ni el registro de empresa.
++   ------------------------------------------------------------------ */
++
++.auth-page .rt-shell {
++    grid-template-columns: minmax(280px, 25%) minmax(0, 1fr);
++}
++
++.auth-page .rt-aside {
++    padding: clamp(1.5rem, 2.2vw, 2.25rem) clamp(1.5rem, 2vw, 1.75rem);
++    background: #10243d;
++}
++
++.auth-page .rt-aside h1 {
++    font-size: clamp(1.8rem, 2.6vw, 2.25rem);
++    line-height: 1.15;
++}
++
++.rt-aside-steps {
++    display: grid;
++    gap: 1rem;
++    margin: 1.6rem 0 0;
++    padding: 0;
++    list-style: none;
++}
++
++.rt-aside-steps li {
++    display: flex;
++    align-items: flex-start;
++    gap: 0.75rem;
++}
++
++.rt-aside-steps strong {
++    display: block;
++    color: #fff;
++    font-size: 0.8rem;
++}
++
++.rt-aside-steps small {
++    display: block;
++    color: #a9b6c6;
++    font-size: 0.68rem;
++    line-height: 1.4;
++}
++
++.rt-aside-dot {
++    display: inline-grid;
++    width: 26px;
++    height: 26px;
++    flex: none;
++    place-items: center;
++    border: 1px solid #4b5f78;
++    border-radius: 50%;
++    color: #fff;
++    font-size: 0.74rem;
++    font-weight: 700;
++}
++
++.rt-aside-steps .is-current .rt-aside-dot {
++    border-color: #4d9fc1;
++    background: #4d9fc1;
++}
++
++.rt-aside-steps .is-done .rt-aside-dot {
++    border-color: #22c55e;
++    background: #22c55e;
++}
++
++.auth-page .rt-card {
++    width: min(100%, 466px);
++}
++
++.rt-stepper {
++    display: flex;
++    align-items: center;
++    gap: 0.6rem;
++    margin: 0 0 1.4rem;
++    padding: 0;
++    color: #64748b;
++    font-size: 0.72rem;
++    list-style: none;
++}
++
++.rt-stepper li {
++    display: inline-flex;
++    align-items: center;
++    gap: 0.45rem;
++    white-space: nowrap;
++}
++
++.rt-stepper li > span {
++    display: inline-grid;
++    width: 22px;
++    height: 22px;
++    place-items: center;
++    border: 1px solid #cbd5e1;
++    border-radius: 50%;
++    background: #fff;
++    font-size: 0.68rem;
++    font-weight: 700;
++}
++
++.rt-stepper .is-current {
++    color: #0f243e;
++    font-weight: 700;
++}
++
++.rt-stepper .is-current > span {
++    border-color: #0f243e;
++    background: #0f243e;
++    color: #fff;
++}
++
++.rt-stepper .is-done {
++    color: #15803d;
++    font-weight: 700;
++}
++
++.rt-stepper .is-done > span {
++    border-color: #bbf7d0;
++    background: #dcfce7;
++    color: #16a34a;
++}
++
++.rt-stepper .rt-stepper-line {
++    height: 1px;
++    flex: 1;
++    background: #e2e8f0;
++}
++
++.rt-stepper .rt-stepper-line.is-done {
++    height: 2px;
++    background: #2a7a9b;
++}
++
++.rt-eyebrow {
++    margin: 0 0 0.3rem;
++    color: #2a7a9b;
++    font-size: 0.66rem;
++    font-weight: 800;
++    letter-spacing: 0.06em;
++    text-transform: uppercase;
++}
++
++.auth-page .rt-card > h1 {
++    font-size: 1.55rem;
++}
++
++.rt-grid {
++    display: grid;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: 0.85rem 0.9rem;
++}
++
++.rt-grid .field-error,
++.rt-hint {
++    display: block;
++    margin-top: 0.3rem;
++    font-size: 0.66rem;
++}
++
++.rt-hint {
++    color: #64748b;
++}
++
++.rt-privacy,
++.rt-status-warning {
++    display: flex;
++    align-items: flex-start;
++    gap: 0.6rem;
++    margin: 1.2rem 0 1rem;
++    padding: 0.85rem 0.95rem;
++    border: 1px solid #c7dcf7;
++    border-radius: 10px;
++    background: #eff6ff;
++    color: #2b4f86;
++    font-size: 0.68rem;
++    line-height: 1.5;
++}
++
++.rt-privacy svg,
++.rt-status-warning svg {
++    flex: none;
++    margin-top: 0.1rem;
++}
++
++.rt-privacy p,
++.rt-status-warning p {
++    margin: 0;
++}
++
++.auth-page .rt-submit {
++    display: inline-flex;
++    width: 100%;
++    align-items: center;
++    justify-content: center;
++    gap: 0.5rem;
++    background: #2a7a9b;
++}
++
++.auth-page .rt-submit:hover {
++    background: #22667f;
++}
++
++.auth-page .rt-submit:disabled {
++    background: #e2e8f0;
++    color: #64748b;
++    opacity: 1;
++}
++
++.auth-page .rt-switch a {
++    color: #0f243e;
++    font-weight: 700;
++    text-decoration: underline;
++}
++
++/* Paso 2 */
++
++.rt-doc-card {
++    padding: 1.1rem;
++    border: 1px solid #eef2f6;
++    border-radius: 14px;
++    background: #fff;
++    box-shadow: 0 6px 20px rgb(15 36 62 / 5%);
++}
++
++.rt-doc-head {
++    display: flex;
++    gap: 0.75rem;
++    margin-bottom: 1rem;
++}
++
++.rt-doc-icon {
++    display: inline-grid;
++    width: 34px;
++    height: 34px;
++    flex: none;
++    place-items: center;
++    border-radius: 8px;
++    background: #e0f0f6;
++    color: #2a7a9b;
++}
++
++.rt-doc-title {
++    margin: 0;
++    color: #0f243e;
++    font-size: 0.82rem;
++}
++
++.rt-doc-meta {
++    margin: 0.15rem 0 0;
++    color: #64748b;
++    font-size: 0.68rem;
++}
++
++.rt-badge {
++    margin-left: 0.3rem;
++    padding: 0.1rem 0.45rem;
++    border: 1px solid #fecaca;
++    border-radius: 999px;
++    background: #fef2f2;
++    color: #b91c1c;
++    font-size: 0.6rem;
++    font-weight: 700;
++    vertical-align: 1px;
++}
++
++.rt-drop {
++    position: relative;
++    display: grid;
++    gap: 0.35rem;
++    justify-items: center;
++    padding: 1.6rem 1rem;
++    border: 1.5px dashed #cbd5e1;
++    border-radius: 10px;
++    color: #64748b;
++    cursor: pointer;
++    text-align: center;
++}
++
++.rt-drop input {
++    position: absolute;
++    inset: 0;
++    width: 100%;
++    height: 100%;
++    cursor: pointer;
++    opacity: 0;
++}
++
++.rt-drop:hover,
++.rt-drop.is-dragging,
++.rt-drop:focus-within {
++    border-color: #4d9fc1;
++    background: #f3f9fb;
++}
++
++.rt-drop.has-file {
++    border-style: solid;
++    border-color: #2a7a9b;
++    background: #f3f9fb;
++}
++
++.rt-drop.has-error {
++    border-color: #dc2626;
++}
++
++.rt-drop-text {
++    color: #334155;
++    font-size: 0.76rem;
++    font-weight: 600;
++}
++
++.rt-drop-text u {
++    color: #2a7a9b;
++    text-decoration: none;
++}
++
++.rt-drop small {
++    font-size: 0.64rem;
++}
++
++.rt-drop-error {
++    margin: 0.5rem 0 0;
++    font-size: 0.7rem;
++}
++
++.rt-help {
++    margin: 1rem 0;
++    padding: 0.8rem 0.9rem;
++    border: 1px solid #c7dcf7;
++    border-radius: 12px;
++    background: #f3f8ff;
++}
++
++.rt-help summary {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 0.75rem;
++    cursor: pointer;
++    list-style: none;
++}
++
++.rt-help summary::-webkit-details-marker {
++    display: none;
++}
++
++.rt-help-title {
++    display: inline-flex;
++    align-items: center;
++    gap: 0.45rem;
++    color: #1d4ed8;
++    font-size: 0.74rem;
++    font-weight: 700;
++}
++
++.rt-help-toggle::after {
++    color: #1d4ed8;
++    font-size: 0.68rem;
++    font-weight: 600;
++    content: "Ver";
++}
++
++.rt-help[open] .rt-help-toggle::after {
++    content: "Ocultar";
++}
++
++.rt-help ul {
++    display: grid;
++    gap: 0.5rem;
++    margin: 0.8rem 0 0;
++    padding: 0;
++    list-style: none;
++}
++
++.rt-help li {
++    padding: 0.6rem 0.75rem;
++    border-radius: 8px;
++    background: #fff;
++}
++
++.rt-help li strong {
++    display: block;
++    color: #0f243e;
++    font-size: 0.72rem;
++}
++
++.rt-help li span {
++    color: #64748b;
++    font-size: 0.66rem;
++}
++
++.rt-later {
++    margin: 0.9rem 0 0;
++    color: #64748b;
++    font-size: 0.7rem;
++    text-align: center;
++}
++
++.rt-link-button {
++    padding: 0;
++    border: 0;
++    background: none;
++    color: #2a7a9b;
++    font-weight: 700;
++    text-decoration: underline;
++}
++
++/* Paso 3: confirmación */
++
++.auth-page .rt-status-shell {
++    display: grid;
++    min-height: 100vh;
++    place-items: center;
++    padding: 2rem 1rem;
++}
++
++.rt-status-card {
++    width: min(100%, 432px);
++    padding: 2.1rem 2rem 1.6rem;
++    border-radius: 22px;
++    background: #fff;
++    box-shadow: 0 18px 50px rgb(15 36 62 / 10%);
++    text-align: center;
++}
++
++.rt-status-brand {
++    display: inline-flex;
++    padding: 0.7rem 1.5rem;
++    border-radius: 10px;
++    background: #10243d;
++}
++
++.rt-status-brand .auth-brand-logo {
++    height: 26px;
++}
++
++.rt-status-icon {
++    display: grid;
++    width: 66px;
++    height: 66px;
++    place-items: center;
++    margin: 1.1rem auto 1rem;
++    border-radius: 50%;
++    background: #fdefc3;
++    color: #b45309;
++}
++
++.rt-status-card h1 {
++    margin: 0 0 0.5rem;
++    color: #0f243e;
++    font-size: 1.3rem;
++    font-weight: 800;
++    letter-spacing: -0.02em;
++}
++
++.rt-status-lead {
++    margin: 0 0 1rem;
++    color: #64748b;
++    font-size: 0.78rem;
++    line-height: 1.55;
++}
++
++.rt-status-lead strong {
++    color: #0f243e;
++}
++
++.rt-status-number {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    padding: 0.7rem 0.95rem;
++    border: 1px solid #e2e8f0;
++    border-radius: 10px;
++    background: #f8fafc;
++    font-size: 0.68rem;
++}
++
++.rt-status-number span {
++    color: #64748b;
++}
++
++.rt-status-number strong {
++    color: #0f243e;
++    font-size: 0.82rem;
++    letter-spacing: 0.02em;
++}
++
++.rt-status-next {
++    margin: 1rem 0 0;
++    padding: 0.85rem 0.95rem;
++    border: 1px solid #c7dcf7;
++    border-radius: 10px;
++    background: #eff6ff;
++    color: #1d4ed8;
++    font-size: 0.7rem;
++    text-align: left;
++}
++
++.rt-status-next p {
++    margin: 0 0 0.2rem;
++    font-weight: 700;
++}
++
++.rt-status-next ol {
++    margin: 0;
++    padding-left: 1rem;
++    line-height: 1.6;
++}
++
++.rt-status-warning {
++    border-color: #fde68a;
++    background: #fffbeb;
++    color: #92400e;
++    text-align: left;
++}
++
++.rt-status-card form {
++    margin: 0;
++}
++
++@media (max-width: 900px) {
++    .auth-page .rt-shell {
++        grid-template-columns: minmax(0, 1fr);
++    }
++}
++
++@media (max-width: 520px) {
++    .rt-grid {
++        grid-template-columns: minmax(0, 1fr);
++    }
++
++    .rt-stepper {
++        font-size: 0.66rem;
++    }
++
++    .rt-status-card {
++        padding: 1.6rem 1.2rem 1.3rem;
++    }
++}
+-- 
+2.43.0
+

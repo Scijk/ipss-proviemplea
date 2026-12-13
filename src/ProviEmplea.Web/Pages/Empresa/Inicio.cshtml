@@ -1,0 +1,81 @@
+@page "/empresa/inicio"
+@model ProviEmplea.Web.Pages.Empresa.InicioModel
+@{
+    ViewData["Title"] = "Estado de validación";
+}
+
+<section class="content-page">
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
+    @if (Model.Validation is not null && Model.Profile is not null)
+    {
+        var status = Model.Validation.MunicipalityStatus;
+        <header class="content-heading">
+            <p class="eyebrow">Cuenta Empresa · @status</p>
+            <h1>Hola, @Model.Profile.NombresContacto</h1>
+            @if (status == "Validada")
+            {
+                <p>Tu empresa está validada. Ya puedes usar la vitrina y crear solicitudes.</p>
+            }
+            else if (status == "Pendiente")
+            {
+                <p>Tu cuenta está pendiente de revisión municipal. Puedes editar el perfil mientras esperas.</p>
+            }
+            else if (status == "Rechazada")
+            {
+                <p>Corrige los datos indicados y vuelve a enviar la solicitud.</p>
+            }
+            else
+            {
+                <p>Tu cuenta está en espera de contacto con la municipalidad. Puedes editar el perfil, pero no reenviar la solicitud.</p>
+            }
+        </header>
+
+        @if (status is "Rechazada" or "Requiere contacto")
+        {
+            <div class="alert @(status == "Rechazada" ? "alert-danger" : "alert-info")">
+                <strong>@status</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.Validation.Reason)) { <p class="mb-1"><strong>Motivo:</strong> @Model.Validation.Reason</p> }
+                @if (!string.IsNullOrWhiteSpace(Model.Validation.Comment)) { <p class="mb-1"><strong>Comentario:</strong> @Model.Validation.Comment</p> }
+                @if (status == "Rechazada" && Model.Validation.ResubmissionCount == 0)
+                {
+                    <p>Puedes corregir y reenviar una sola vez. Si el segundo envío tampoco se valida, la solicitud pasará a requiere contacto.</p>
+                    <form method="post" asp-page-handler="Resubmit">
+                        <button class="btn btn-danger" type="submit">Corregir y reenviar</button>
+                    </form>
+                }
+                else if (status == "Rechazada")
+                {
+                    <p>Ya utilizaste el único reenvío permitido. La próxima revisión requerirá contacto.</p>
+                }
+                else
+                {
+                    <p>No es posible reenviar desde la plataforma. No se enviarán notificaciones por correo automáticamente.</p>
+                }
+            </div>
+        }
+
+        @if (status == "Validada")
+        {
+            <div class="row g-3 mb-4">
+                <div class="col-md-6"><div class="content-card"><h2>Vitrina de talentos</h2><p>Explora perfiles locales disponibles.</p><a asp-page="/Empresa/Vitrina">Ir a la vitrina</a></div></div>
+                <div class="col-md-6"><div class="content-card"><h2>Solicitudes</h2><p>Crea solicitudes y revisa su estado.</p><a asp-page="/Empresa/Solicitudes">Ver solicitudes</a></div></div>
+            </div>
+        }
+
+        <section class="content-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>Perfil de la empresa</h2>
+                <a class="btn btn-outline-primary" asp-page="/Empresa/Perfil">Editar perfil</a>
+            </div>
+            <dl class="profile-facts">
+                <div><dt>RUT</dt><dd>@Model.Profile.RutEmpresa</dd></div>
+                <div><dt>Razón social</dt><dd>@Model.Profile.NombreEmpresa</dd></div>
+                <div><dt>Rubro</dt><dd>@Model.Profile.Rubro</dd></div>
+                <div><dt>Tipo</dt><dd>@Model.Profile.TipoEmpresa</dd></div>
+                <div><dt>Dirección</dt><dd>@Model.Profile.Direccion @(Model.Profile.Comuna is null ? "" : $", {Model.Profile.Comuna}")</dd></div>
+                <div><dt>Teléfono</dt><dd>@(Model.Profile.TelefonoEmpresa ?? "No informado")</dd></div>
+            </dl>
+        </section>
+    }
+</section>

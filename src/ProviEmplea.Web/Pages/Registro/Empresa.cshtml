@@ -1,114 +1,183 @@
 @page "/registro/empresa"
 @model ProviEmplea.Web.Pages.Registro.EmpresaModel
 @{
-    ViewData["Title"] = "Registrar empresa";
+    ViewData["Title"] = "Registro de empresa";
 }
 
-<section class="auth-shell register-shell">
-    <aside class="auth-aside company-aside">
-        <a class="auth-aside-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
-            <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
-        </a>
-        <div>
-            <h1>Conecta con talento local y encuentra <span>nuevas oportunidades</span></h1>
-            <p>Registra tu organización para conectar con personas que buscan nuevas oportunidades laborales en Providencia.</p>
-            <div class="aside-callout">
-                <span class="callout-number">01</span>
-                <span>Un espacio para empresas comprometidas con el desarrollo local.</span>
-            </div>
+<section class="content-page registration-page">
+    <header class="content-heading">
+        <p class="eyebrow">Cuenta Empresa</p>
+        <h1>Registra tu empresa</h1>
+        <p>Crea el acceso de la persona de contacto y envía los datos de tu empresa a validación municipal.</p>
+    </header>
+
+    <ol class="registration-steps" aria-label="Pasos del registro">
+        <li data-step-indicator="1" class="active">1. Usuario de contacto</li>
+        <li data-step-indicator="2">2. Datos de la empresa</li>
+        <li data-step-indicator="3">3. Envío a validación</li>
+    </ol>
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    @if (Model.Communes.Count == 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            El registro estará disponible cuando se cargue el catálogo oficial de comunas de Chile.
         </div>
-        <img class="auth-municipal-logo" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
-    </aside>
+    }
 
-    <div class="auth-panel">
-        <div class="auth-card">
-            <a class="auth-back-link" asp-page="/Login"><span aria-hidden="true">←</span> Volver al login</a>
-            <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
-                <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
-            </a>
-            <h1>Registra tu empresa</h1>
-            <p class="form-intro">Completa estos datos para crear el acceso de tu organización.</p>
-
-            <form method="post" class="auth-form">
-                <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
-                <div class="mb-3">
-                    <label asp-for="Input.NombreEmpresa" class="form-label"></label>
-                    <input asp-for="Input.NombreEmpresa" class="form-control"
-                           autocomplete="organization" placeholder="Nombre legal o de fantasía" />
-                    <span asp-validation-for="Input.NombreEmpresa" class="field-error"></span>
+    <form method="post" class="content-card auth-form" id="company-registration" novalidate>
+        <section data-step="1">
+            <h2>Usuario de contacto</h2>
+            <div class="mb-3">
+                <label asp-for="Input.Correo" class="form-label"></label>
+                <input asp-for="Input.Correo" class="form-control" type="email" autocomplete="email" />
+                <span asp-validation-for="Input.Correo" class="field-error"></span>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.Password" class="form-label"></label>
+                    <input asp-for="Input.Password" class="form-control" type="password" autocomplete="new-password" />
+                    <span asp-validation-for="Input.Password" class="field-error"></span>
+                    <small class="form-text">Mínimo 8 caracteres, una mayúscula, una minúscula y un número.</small>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Input.IdRubro" class="form-label"></label>
-                        <select asp-for="Input.IdRubro" class="form-select">
-                            <option value="0">Selecciona un rubro</option>
-                            @foreach (var industry in Model.Industries)
-                            {
-                                <option value="@industry.Id">@industry.Name</option>
-                            }
-                        </select>
-                        <span asp-validation-for="Input.IdRubro" class="field-error"></span>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Input.IdTipoEmpresa" class="form-label"></label>
-                        <select asp-for="Input.IdTipoEmpresa" class="form-select">
-                            <option value="0">Selecciona un tipo</option>
-                            @foreach (var type in Model.CompanyTypes)
-                            {
-                                <option value="@type.Id">@type.Name</option>
-                            }
-                        </select>
-                        <span asp-validation-for="Input.IdTipoEmpresa" class="field-error"></span>
-                    </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
+                    <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" />
+                    <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Input.RutEmpresa" class="form-label"></label>
-                    <input asp-for="Input.RutEmpresa" class="form-control"
-                           placeholder="12345678-9" />
-                    <span asp-validation-for="Input.RutEmpresa" class="field-error"></span>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.NombresContacto" class="form-label"></label>
+                    <input asp-for="Input.NombresContacto" class="form-control" autocomplete="given-name" />
+                    <span asp-validation-for="Input.NombresContacto" class="field-error"></span>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Input.Correo" class="form-label"></label>
-                    <input asp-for="Input.Correo" class="form-control" type="email"
-                           autocomplete="email" placeholder="contacto@empresa.cl" />
-                    <span asp-validation-for="Input.Correo" class="field-error"></span>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.ApellidosContacto" class="form-label"></label>
+                    <input asp-for="Input.ApellidosContacto" class="form-control" autocomplete="family-name" />
+                    <span asp-validation-for="Input.ApellidosContacto" class="field-error"></span>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Input.NombreContacto" class="form-label"></label>
-                    <input asp-for="Input.NombreContacto" class="form-control" autocomplete="name" />
-                    <span asp-validation-for="Input.NombreContacto" class="field-error"></span>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.CargoContacto" class="form-label"></label>
+                    <input asp-for="Input.CargoContacto" class="form-control" autocomplete="organization-title" />
+                    <span asp-validation-for="Input.CargoContacto" class="field-error"></span>
                 </div>
-                <div class="mb-3">
+                <div class="col-md-6 mb-3">
                     <label asp-for="Input.TelefonoContacto" class="form-label"></label>
-                    <input asp-for="Input.TelefonoContacto" class="form-control" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" />
+                    <input asp-for="Input.TelefonoContacto" class="form-control" type="tel" autocomplete="tel" />
                     <span asp-validation-for="Input.TelefonoContacto" class="field-error"></span>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Input.Password" class="form-label"></label>
-                        <input asp-for="Input.Password" class="form-control" type="password"
-                               autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
-                        <span asp-validation-for="Input.Password" class="field-error"></span>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
-                        <input asp-for="Input.ConfirmarPassword" class="form-control" type="password"
-                               autocomplete="new-password" placeholder="Repite la contraseña" />
-                        <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
-                    </div>
-                </div>
-                <div class="notice-box">
-                    La cuenta de empresa queda aprobada automáticamente en esta etapa. La validación institucional se incorporará en una iteración futura.
-                </div>
-                <button class="btn btn-primary auth-submit" type="submit">Crear acceso de empresa</button>
-            </form>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Input.AceptaTerminos" class="form-check-input" />
+                <label class="form-check-label" asp-for="Input.AceptaTerminos">
+                    Acepto los <a asp-page="/Legal/Terminos">términos de uso</a> y la
+                    <a asp-page="/Legal/Privacidad">política de privacidad</a> (versión borrador 1.0).
+                </label>
+                <span asp-validation-for="Input.AceptaTerminos" class="field-error d-block"></span>
+                <small class="form-text">Guardaremos la versión aceptada y la fecha.</small>
+            </div>
+            <button type="button" class="btn btn-primary" data-next="2">Continuar a datos de la empresa</button>
+        </section>
 
-            <p class="auth-switch">
-                ¿Ya registraste tu empresa? <a asp-page="/Login">Inicia sesión</a>
-            </p>
-            <p class="auth-copyright">
-                © @DateTime.Now.Year Municipalidad de Providencia — ProviEmplea
-            </p>
-        </div>
-    </div>
+        <section data-step="2">
+            <h2>Datos de la empresa</h2>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.RutEmpresa" class="form-label"></label>
+                    <input asp-for="Input.RutEmpresa" class="form-control" placeholder="77.123.456-9" />
+                    <span asp-validation-for="Input.RutEmpresa" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.NombreEmpresa" class="form-label"></label>
+                    <input asp-for="Input.NombreEmpresa" class="form-control" autocomplete="organization" />
+                    <span asp-validation-for="Input.NombreEmpresa" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.IdRubro" class="form-label"></label>
+                    <select asp-for="Input.IdRubro" class="form-select">
+                        <option value="0">Selecciona un rubro</option>
+                        @foreach (var item in Model.Industries) { <option value="@item.Id">@item.Name</option> }
+                    </select>
+                    <span asp-validation-for="Input.IdRubro" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.IdTipoEmpresa" class="form-label"></label>
+                    <select asp-for="Input.IdTipoEmpresa" class="form-select">
+                        <option value="0">Selecciona una opción</option>
+                        @foreach (var item in Model.CompanyTypes) { <option value="@item.Id">@item.Name</option> }
+                    </select>
+                    <span asp-validation-for="Input.IdTipoEmpresa" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.Direccion" class="form-label"></label>
+                    <input asp-for="Input.Direccion" class="form-control" autocomplete="street-address" />
+                    <span asp-validation-for="Input.Direccion" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.IdComuna" class="form-label"></label>
+                    <select asp-for="Input.IdComuna" class="form-select">
+                        <option value="0">Selecciona una comuna</option>
+                        @foreach (var item in Model.Communes) { <option value="@item.Id">@item.Name (@item.RegionName)</option> }
+                    </select>
+                    <span asp-validation-for="Input.IdComuna" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.TelefonoEmpresa" class="form-label"></label>
+                    <input asp-for="Input.TelefonoEmpresa" class="form-control" type="tel" autocomplete="tel" />
+                    <span asp-validation-for="Input.TelefonoEmpresa" class="field-error"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.SitioWeb" class="form-label"></label>
+                    <input asp-for="Input.SitioWeb" class="form-control" type="url" placeholder="https://www.empresa.cl" />
+                    <span asp-validation-for="Input.SitioWeb" class="field-error"></span>
+                </div>
+                <div class="col-12 mb-3">
+                    <label asp-for="Input.Descripcion" class="form-label"></label>
+                    <textarea asp-for="Input.Descripcion" class="form-control" rows="4" maxlength="2000"></textarea>
+                    <span asp-validation-for="Input.Descripcion" class="field-error"></span>
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline-secondary" data-previous="1">Volver</button>
+            <button type="button" class="btn btn-primary" data-next="3">Continuar</button>
+        </section>
+
+        <section data-step="3">
+            <h2>Envío a validación</h2>
+            <p>Al enviar, la empresa quedará pendiente de revisión municipal. Podrás iniciar sesión y revisar su estado; las funciones de vitrina y solicitudes se habilitarán cuando sea validada.</p>
+            <div class="alert alert-info">
+                No enviaremos notificaciones por correo automáticamente en esta etapa. Los términos y la política de privacidad están identificados como borradores.
+            </div>
+            <button type="button" class="btn btn-outline-secondary" data-previous="2">Volver a los datos</button>
+            <button type="submit" class="btn btn-primary" disabled="@(Model.Communes.Count == 0)">Enviar a validación</button>
+        </section>
+    </form>
 </section>
+
+@if (!Model.ShowAllSteps)
+{
+    <script>
+        (() => {
+            const form = document.getElementById("company-registration");
+            const steps = [...form.querySelectorAll("[data-step]")];
+            const indicators = [...document.querySelectorAll("[data-step-indicator]")];
+            const show = number => {
+                steps.forEach(step => step.hidden = step.dataset.step !== String(number));
+                indicators.forEach(item => item.classList.toggle("active", item.dataset.stepIndicator === String(number)));
+            };
+            const validCurrent = () => {
+                const current = steps.find(step => !step.hidden);
+                const controls = [...current.querySelectorAll("input, select, textarea")];
+                for (const control of controls) {
+                    if (control.willValidate && !control.checkValidity()) {
+                        control.reportValidity();
+                        return false;
+                    }
+                }
+                return true;
+            };
+            form.querySelectorAll("[data-next]").forEach(button => button.addEventListener("click", () => {
+                if (validCurrent()) show(button.dataset.next);
+            }));
+            form.querySelectorAll("[data-previous]").forEach(button => button.addEventListener("click", () => show(button.dataset.previous)));
+            show("1");
+        })();
+    </script>
+}

@@ -1,0 +1,35 @@
+@page "/admin/usuarios/nuevo"
+@model ProviEmplea.Web.Pages.Admin.CrearUsuarioModel
+@{
+    ViewData["Title"] = "Crear administrador";
+}
+
+<section class="content-page">
+    <header class="content-heading">
+        <p class="eyebrow">Administración OMIL</p>
+        <h1>Crear administrador</h1>
+        <p>Crea una cuenta con acceso a la validación y seguimiento municipal.</p>
+    </header>
+
+    <div class="content-card">
+        <form method="post" class="auth-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="Input.Correo" class="form-label"></label>
+                <input asp-for="Input.Correo" class="form-control" type="email" autocomplete="email" />
+                <span asp-validation-for="Input.Correo" class="field-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Password" class="form-label"></label>
+                <input asp-for="Input.Password" class="form-control" type="password" autocomplete="new-password" />
+                <span asp-validation-for="Input.Password" class="field-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
+                <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" />
+                <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Crear administrador</button>
+        </form>
+    </div>
+</section>

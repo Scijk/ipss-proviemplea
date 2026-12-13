@@ -1,64 +1,86 @@
 @page "/registro/talento"
 @model ProviEmplea.Web.Pages.Registro.TalentoModel
 @{
-    ViewData["Title"] = "Crear cuenta de talento";
+    ViewData["Title"] = "Crear cuenta vecino/a";
 }
 
-<section class="auth-shell register-shell">
-    <aside class="auth-aside talent-aside">
-        <a class="auth-aside-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
-            <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
-        </a>
-        <div>
-            <h1>Crea tu perfil laboral y conecta con <span>oportunidades reales</span></h1>
-            <p>Únete a miles de vecinos de Providencia que ya encontraron trabajo gracias a ProviEmplea y su sistema de CV Ciego.</p>
-            <ul class="benefit-list">
-                <li><span aria-hidden="true">✓</span> Perfil laboral gratuito</li>
-                <li><span aria-hidden="true">✓</span> CV Ciego para eliminar sesgos</li>
-                <li><span aria-hidden="true">✓</span> Validación OMIL Municipal</li>
-                <li><span aria-hidden="true">✓</span> Inclusión Ley 21.015</li>
-            </ul>
-        </div>
-        <img class="auth-municipal-logo" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
-    </aside>
+<section class="auth-shell rt-shell">
+    <partial name="_TalentoPasosAside" model="1" />
 
     <div class="auth-panel">
-        <div class="auth-card">
+        <div class="auth-card rt-card">
             <a class="auth-back-link" asp-page="/Login"><span aria-hidden="true">←</span> Volver al login</a>
             <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
                 <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
             </a>
-            <h1>Crear cuenta vecino/a</h1>
-            <p class="form-intro">Regístrate con tu correo para comenzar.</p>
 
-            <form method="post" class="auth-form">
+            <ol class="rt-stepper" aria-label="Progreso del registro">
+                <li class="is-current" aria-current="step"><span>1</span> Crea tu cuenta</li>
+                <li class="rt-stepper-line" aria-hidden="true"></li>
+                <li><span>2</span> Certificado de residencia</li>
+            </ol>
+
+            <p class="rt-eyebrow">Paso 1 de 2</p>
+            <h1>Crear cuenta vecino/a</h1>
+            <p class="form-intro">Necesitamos saber quién eres para poder validar tu certificado de residencia.</p>
+
+            <form method="post" class="auth-form rt-form" novalidate>
                 <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
-                <div class="mb-3">
-                    <label asp-for="Input.Correo" class="form-label"></label>
-                    <input asp-for="Input.Correo" class="form-control" type="email"
-                           autocomplete="email" placeholder="nombre@correo.cl" />
-                    <span asp-validation-for="Input.Correo" class="field-error"></span>
+                <div class="rt-grid">
+                    <div>
+                        <label asp-for="Input.Nombres" class="form-label"></label>
+                        <input asp-for="Input.Nombres" class="form-control" autocomplete="given-name" placeholder="Ej: Juana Andrea" />
+                        <span asp-validation-for="Input.Nombres" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Apellidos" class="form-label"></label>
+                        <input asp-for="Input.Apellidos" class="form-control" autocomplete="family-name" placeholder="Ej: Lizama Soto" />
+                        <span asp-validation-for="Input.Apellidos" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Rut" class="form-label"></label>
+                        <input asp-for="Input.Rut" class="form-control" inputmode="text" placeholder="12.345.678-9" aria-describedby="rut-hint" />
+                        <small id="rut-hint" class="rt-hint">Con guion y dígito verificador.</small>
+                        <span asp-validation-for="Input.Rut" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.FechaNacimiento" class="form-label"></label>
+                        <input asp-for="Input.FechaNacimiento" class="form-control" type="date" max="@Model.MaxBirthDate" min="1900-01-01" autocomplete="bday" />
+                        <span asp-validation-for="Input.FechaNacimiento" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Telefono" class="form-label"></label>
+                        <input asp-for="Input.Telefono" class="form-control" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" />
+                        <span asp-validation-for="Input.Telefono" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Correo" class="form-label"></label>
+                        <input asp-for="Input.Correo" class="form-control" type="email" autocomplete="email" placeholder="tu@correo.cl" />
+                        <span asp-validation-for="Input.Correo" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Password" class="form-label"></label>
+                        <input asp-for="Input.Password" class="form-control" type="password" autocomplete="new-password" placeholder="Mín. 8 caracteres, 1 mayúscula y 1 número" />
+                        <span asp-validation-for="Input.Password" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
+                        <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" />
+                        <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Input.Password" class="form-label"></label>
-                    <input asp-for="Input.Password" class="form-control" type="password"
-                           autocomplete="new-password" placeholder="Mínimo 8 caracteres, 1 mayúscula y 1 número" />
-                    <span asp-validation-for="Input.Password" class="field-error"></span>
+
+                <div class="rt-privacy" role="note">
+                    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+                    <p><strong>Tus datos están protegidos.</strong> Solo los funcionarios OMIL los ven para validar tu cuenta. Las empresas ven tu CV ciego, nunca tu nombre ni tu RUT.</p>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
-                    <input asp-for="Input.ConfirmarPassword" class="form-control" type="password"
-                           autocomplete="new-password" placeholder="Repite tu contraseña" />
-                    <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
-                </div>
-                <div class="notice-box">
-                    <span aria-hidden="true">ℹ</span>
-                    Tu cuenta quedará <strong>pendiente de validación</strong> hasta que la OMIL Municipal verifique tu certificado de residencia.
-                </div>
-                <button class="btn btn-primary auth-submit" type="submit">Crear mi cuenta</button>
+
+                <button class="btn btn-primary auth-submit rt-submit" type="submit">
+                    Crear cuenta y continuar al paso 2 <span aria-hidden="true">→</span>
+                </button>
             </form>
 
-            <p class="auth-switch">
+            <p class="auth-switch rt-switch">
                 ¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a>
             </p>
             <p class="auth-copyright">

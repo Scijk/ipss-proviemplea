@@ -1,0 +1,47 @@
+@page "/registro/talento/en-validacion"
+@model ProviEmplea.Web.Pages.Registro.TalentoEnValidacionModel
+@{
+    ViewData["Title"] = "Tu certificado está en validación";
+}
+
+<section class="rt-status-shell">
+    <div class="rt-status-card">
+        <div class="rt-status-brand">
+            <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+        </div>
+        <span class="rt-status-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <h1>Tu certificado está en validación</h1>
+        <p class="rt-status-lead">
+            La OMIL revisará que el certificado corresponda a tus datos. Te avisaremos por correo en un plazo de
+            <strong>@Model.Settings.ValidationTime</strong>.
+        </p>
+
+        <div class="rt-status-number">
+            <span>N° de solicitud</span>
+            <strong>@Model.RequestNumber</strong>
+        </div>
+
+        <div class="rt-status-next">
+            <p>Próximos pasos</p>
+            <ol>
+                <li>La OMIL valida tu identidad y residencia</li>
+                <li>Recibes un correo con el resultado</li>
+                <li>Subes tu CV y completas tu perfil laboral</li>
+                <li>Apareces en la vitrina de empresas con tu CV ciego</li>
+            </ol>
+        </div>
+
+        <div class="rt-status-warning" role="note">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <p>Podrás ingresar a tu panel cuando tu cuenta esté validada. Si el certificado es rechazado, te diremos el motivo y podrás subir uno nuevo.</p>
+        </div>
+
+        <form method="post" asp-page="/Logout">
+            <button class="btn btn-primary auth-submit rt-submit" type="submit">Entendido, volver al inicio</button>
+        </form>
+
+        <p class="auth-copyright">© @DateTime.Now.Year Municipalidad de Providencia — ProviEmplea</p>
+    </div>
+</section>

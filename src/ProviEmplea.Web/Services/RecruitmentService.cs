@@ -67,7 +67,8 @@ public sealed class RecruitmentService(ProviEmpleaDbContext db)
             .Where(membership => membership.UserId == companyUserId &&
                                 membership.User.DeletedAt == null &&
                                 membership.User.ValidationStatus == "Aprobado" &&
-                                membership.Company.DeletedAt == null)
+                                membership.Company.DeletedAt == null &&
+                                membership.Company.MunicipalityStatus == CompanyValidationStatus.Validated)
             .Select(membership => (Guid?)membership.CompanyId)
             .SingleOrDefaultAsync(cancellationToken);
         if (companyId is null)

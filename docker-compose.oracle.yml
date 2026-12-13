@@ -1,0 +1,22 @@
+services:
+  oracle19c:
+    image: doctorkirk/oracle-19c:latest
+    container_name: ipss-oracle19c
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_SID: ORCLCDB
+      ORACLE_PWD: ${ORACLE_PWD:-ProviLocal123!}
+      ORACLE_CHARACTERSET: AL32UTF8
+    volumes:
+      - oracle19c-data:/opt/oracle/oradata
+    shm_size: "1g"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/oracle/checkDBStatus.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 30
+      start_period: 180s
+
+volumes:
+  oracle19c-data:

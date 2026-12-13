@@ -11,6 +11,7 @@ namespace ProviEmplea.Web.Pages;
 [EnableRateLimiting("login")]
 public sealed class LoginModel(
     AuthService authService,
+    TalentDocumentService documentService,
     IOptions<JwtSettings> jwtSettings,
     IWebHostEnvironment environment) : PageModel
 {
@@ -35,23 +36,23 @@ public sealed class LoginModel(
         }
 
         var token = await authService.CreateTokenAsync(user, cancellationToken);
-        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(jwtSettings.Value.ExpiresMinutes);
-        Response.Cookies.Append(AuthCookie.Name, token, new CookieOptions
+        AuthCookie.Append(HttpContext, token, jwtSettings.Value.ExpiresMinutes, environment.IsDevelopment());
+
+        // Un talento que aún no está validado vuelve al flujo de registro:
+        // al paso 2 si le falta el certificado, o a la pantalla de validación si ya lo subió.
+        if (user.IdRol == 2 && user.EstadoValidacion != "Aprobado")
         {
-            HttpOnly = true,
-            Secure = !environment.IsDevelopment() || Request.IsHttps,
-            SameSite = SameSiteMode.Strict,
-            Path = "/",
-            Expires = expiresAt,
-            MaxAge = expiresAt - DateTimeOffset.UtcNow,
-            IsEssential = true
-        });
+            var proofId = await documentService.GetLatestProofIdAsync(user.IdUsuario, cancellationToken);
+            return RedirectToPage(proofId is null
+                ? "/Registro/TalentoCertificado"
+                : "/Registro/TalentoEnValidacion");
+        }
 
         return user.IdRol switch
         {
             1 => RedirectToPage("/Admin/Talentos"),
             2 => RedirectToPage("/Talento/Perfil"),
-            3 => RedirectToPage("/Empresa/Perfil"),
+            3 => RedirectToPage("/Empresa/Inicio"),
             _ => RedirectToPage("/Index")
         };
     }

@@ -10,8 +10,23 @@ namespace ProviEmplea.Web.Controllers;
 [Consumes("application/json")]
 [Produces("application/json")]
 [Route("api/v1/auth")]
-public sealed class AuthController(AuthService authService) : ControllerBase
+public sealed class AuthController(AuthService authService, CompanyService companyService) : ControllerBase
 {
+    [HttpGet("register/empresa/catalogos")]
+    public async Task<IActionResult> GetCompanyRegistrationCatalogs(CancellationToken cancellationToken)
+    {
+        var catalogs = await companyService.GetRegistrationCatalogsAsync(cancellationToken);
+        return Ok(new ApiResponse<object>(
+            true,
+            "Catálogos para registro de empresas.",
+            new
+            {
+                rubros = catalogs.Industries,
+                tipos_empresa = catalogs.Types,
+                comunas = catalogs.Communes
+            }));
+    }
+
     [HttpPost("login")]
     [EnableRateLimiting("login")]
     [ProducesResponseType(typeof(ApiResponse<LoginData>), StatusCodes.Status200OK)]
@@ -84,7 +99,7 @@ public sealed class AuthController(AuthService authService) : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, new ApiResponse<RegisteredUser>(
             true,
-            "Empresa registrada exitosamente.",
+            "Solicitud de empresa registrada y pendiente de validación municipal.",
             registered));
     }
 }

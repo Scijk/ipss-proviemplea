@@ -5,12 +5,15 @@
 
 ## Resumen
 
-El destino cuenta con una primera vertical funcional de autenticación, talento, empresa y selección. Compila con .NET 10 y las páginas públicas principales respondieron correctamente en una prueba local sin Oracle. Esto no acredita persistencia funcional: Oracle/Devart, las operaciones con datos y los flujos de extremo a extremo aún no se han probado en una base Oracle real.
+El destino cuenta con una primera vertical funcional de autenticación, talento, registro y validación municipal de empresas, y selección. Compila con .NET 10. En esta actualización no se pudo validar la persistencia ni el flujo extremo a extremo: el motor Docker local no estaba disponible.
 
 ## Implementado
 
 - Login y registro de talento/empresa en Razor y API JSON, autenticación JWT y navegación por rol.
-- Registro de empresa con rubro, tipo y persona de contacto requeridos; aprobación automática provisional.
+- Registro de empresa en tres pasos, con datos de persona de contacto, empresa, comuna y aceptación versionada de términos; las altas quedan pendientes de validación municipal.
+- Pantalla de estado empresarial y edición de perfil; reenvío permitido una sola vez tras el primer rechazo.
+- Revisión Admin de empresas con acciones validar, rechazar y solicitar contacto, auditoría de decisiones y restricciones server-side de vitrina/solicitudes hasta la validación.
+- Catálogo de comunas de 16 regiones/346 comunas en `Properties/RegionComunas.json` y script idempotente para cargarlo en Oracle.
 - Perfil mínimo de talento pendiente: nombre completo, RUT, teléfono y resumen opcional; alta, edición y eliminación lógica de experiencia laboral.
 - Carga del certificado de residencia (PDF, Word, JPG o PNG, hasta 5 MB) a almacenamiento local fuera de `wwwroot`; acceso restringido al titular o Admin.
 - Perfil de empresa y contacto.
@@ -25,7 +28,7 @@ El destino cuenta con una primera vertical funcional de autenticación, talento,
 | Área | Pendiente |
 |---|---|
 | Perfil laboral de talento | Educación, perfeccionamiento, competencias, idiomas y preferencias laborales; definir qué otros documentos forman parte de esta entrega. |
-| Administración | Gestión de empresas por Admin/OMIL y gestión de usuarios asociados a una empresa. |
+| Administración | Gestión de usuarios asociados a una empresa y configuración de roles/atribuciones de revisores. |
 | Solicitudes | Confirmar el grafo de transiciones; completar paridad de detalle, historial y notas conforme al contrato aprobado. |
 | Catálogos | Implementar los catálogos que requieran los formularios de talento y definir su administración. |
 | Pruebas y privacidad | Añadir pruebas automatizadas unitarias, API e integración para autorización por recurso, CV ciego, estados, RUT y archivos. Las descripciones libres se excluyen del CV ciego; validar el resto de rutas y serializaciones. |
@@ -36,18 +39,22 @@ El destino cuenta con una primera vertical funcional de autenticación, talento,
 
 Mensajería, dashboards, estadísticas y exportaciones generales siguen fuera del primer alcance según el spec, salvo que se acuerde una dependencia.
 
-## Decisiones aún provisionales
+## Decisiones implementadas que requieren cierre antes de producción
 
-- La empresa queda aprobada automáticamente en esta iteración.
+- El estado de validación municipal de `EMPRESAS` está separado del estado de acceso de `USUARIOS`. Se preservan las empresas existentes como validadas; las nuevas quedan pendientes.
+- Un primer rechazo permite un reenvío; si el segundo envío se rechaza, pasa a `Requiere contacto`. El Admin también puede solicitar contacto directamente. Rechazo/contacto exige motivo y comentario.
+- El archivo de comunas disponible contiene 346 comunas, pero se requiere confirmar que corresponde a la versión institucional aprobada y mantenerlo actualizado.
+- Términos y privacidad se muestran como borradores; deben ser aprobados por asesoría legal antes de producción. No se envían correos automáticos.
 - Rechazado y Suspendido no forman parte del flujo actual de talento.
 - Las solicitudes usan `Solicitado`, `Contactado`, `Entrevista`, `Seleccionado`, `No seleccionado` y `Cerrado`; el grafo de transiciones requiere confirmación.
 - El CV ciego no incluye resumen ni descripciones de texto libre para reducir el riesgo de exposición accidental de datos identificatorios.
 
 ## Validación realizada
 
-- `dotnet build ProviEmplea.slnx --no-restore -p:UseAppHost=false -p:OutputPath=bin\FeatureBuild\`: correcto, cero advertencias y cero errores.
-- Prueba HTTP local en `Development`, sin Oracle: `/health/live`, `/login`, `/registro/talento` y `/registro/empresa` respondieron `200`.
+- `dotnet build ProviEmplea.slnx --no-restore`: correcto, cero advertencias y cero errores.
 - `git diff --check`: sin errores de formato.
+- Catálogo JSON: 16 regiones, 346 comunas, 346 pares región/comuna únicos y sin nombres vacíos.
+- Docker Oracle no estaba ejecutándose/disponible; no se aplicó `013`/`014` ni se probó EF/Devart contra la base.
 
 No se ejecutaron pruebas automatizadas de aplicación ni pruebas de integración/CRUD contra Oracle. Las páginas autenticadas y las funciones dependientes de datos requieren una validación adicional con configuración local y base disponible.
 
