@@ -4,180 +4,650 @@
     ViewData["Title"] = "Registro de empresa";
 }
 
-<section class="content-page registration-page">
-    <header class="content-heading">
-        <p class="eyebrow">Cuenta Empresa</p>
-        <h1>Registra tu empresa</h1>
-        <p>Crea el acceso de la persona de contacto y envía los datos de tu empresa a validación municipal.</p>
+<section class="company-registration-page">
+    <header class="company-registration-heading">
+        <h1 id="company-registration-title">Registra tu empresa</h1>
+        <p id="company-registration-description">Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.</p>
     </header>
 
-    <ol class="registration-steps" aria-label="Pasos del registro">
-        <li data-step-indicator="1" class="active">1. Usuario de contacto</li>
-        <li data-step-indicator="2">2. Datos de la empresa</li>
-        <li data-step-indicator="3">3. Envío a validación</li>
+    <ol class="company-registration-progress" aria-label="Pasos del registro">
+        <li class="@(Model.CurrentStep == 1 ? "is-current" : Model.CurrentStep > 1 ? "is-complete" : string.Empty)"
+            aria-current="@(Model.CurrentStep == 1 ? "step" : null)">
+            <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 1 ? "✓" : "1")</span>
+            <span class="company-progress-label">Usuario de contacto</span>
+        </li>
+        <li class="@(Model.CurrentStep == 2 ? "is-current" : Model.CurrentStep > 2 ? "is-complete" : string.Empty)"
+            aria-current="@(Model.CurrentStep == 2 ? "step" : null)">
+            <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 2 ? "✓" : "2")</span>
+            <span class="company-progress-label">Datos de la empresa</span>
+        </li>
+        <li class="@(Model.CurrentStep == 3 ? "is-current" : string.Empty)"
+            aria-current="@(Model.CurrentStep == 3 ? "step" : null)">
+            <span class="company-progress-marker" aria-hidden="true">3</span>
+            <span class="company-progress-label">Envío a validación</span>
+        </li>
     </ol>
-    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
     @if (Model.Communes.Count == 0)
     {
-        <div class="alert alert-warning" role="alert">
-            El registro estará disponible cuando se cargue el catálogo oficial de comunas de Chile.
+        <div class="company-registration-warning" role="status">
+            El registro estará disponible cuando se cargue el catálogo de comunas de Chile.
         </div>
     }
 
-    <form method="post" class="content-card auth-form" id="company-registration" novalidate>
-        <section data-step="1">
-            <h2>Usuario de contacto</h2>
-            <div class="mb-3">
-                <label asp-for="Input.Correo" class="form-label"></label>
-                <input asp-for="Input.Correo" class="form-control" type="email" autocomplete="email" />
-                <span asp-validation-for="Input.Correo" class="field-error"></span>
+    <form method="post" class="company-registration-card" id="company-registration" novalidate>
+        <div asp-validation-summary="ModelOnly" class="company-validation-summary" role="alert"></div>
+
+        <section class="company-registration-step"
+                 data-step="1"
+                 aria-labelledby="contact-step-title"
+                 @(Model.CurrentStep != 1 ? "hidden" : null)>
+            <div class="company-step-content">
+                <h2 id="contact-step-title">Usuario de contacto</h2>
+                <div class="mb-3">
+                    <label asp-for="Input.Correo" class="form-label company-required"></label>
+                    <input asp-for="Input.Correo" class="form-control" type="email" autocomplete="email" data-live-field="email" aria-describedby="company-email-feedback" />
+                    <div class="company-email-feedback" id="company-email-feedback">
+                        <span asp-validation-for="Input.Correo" class="company-field-error"></span>
+                        <span class="company-email-feedback-action" hidden>
+                            <a asp-page="/Login" id="company-email-login">Inicia sesión</a>
+                            <span> o usa otro correo.</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.Password" class="form-label company-required"></label>
+                        <input asp-for="Input.Password" class="form-control" type="password" autocomplete="new-password" data-live-field="password" aria-describedby="company-password-rules" />
+                        <span asp-validation-for="Input.Password" class="company-field-error"></span>
+                        <ul class="company-password-rules" id="company-password-rules" aria-live="polite">
+                            <li data-password-rule="length">Mínimo 8 caracteres</li>
+                            <li data-password-rule="upper">Una mayúscula</li>
+                            <li data-password-rule="lower">Una minúscula</li>
+                            <li data-password-rule="number">Un número</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.ConfirmarPassword" class="form-label company-required"></label>
+                        <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" data-live-field="password-confirmation" />
+                        <span asp-validation-for="Input.ConfirmarPassword" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.NombresContacto" class="form-label company-required"></label>
+                        <input asp-for="Input.NombresContacto" class="form-control" autocomplete="given-name" data-live-field="person-name" />
+                        <span asp-validation-for="Input.NombresContacto" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.ApellidosContacto" class="form-label company-required"></label>
+                        <input asp-for="Input.ApellidosContacto" class="form-control" autocomplete="family-name" data-live-field="person-name" />
+                        <span asp-validation-for="Input.ApellidosContacto" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.CargoContacto" class="form-label company-required"></label>
+                        <input asp-for="Input.CargoContacto" class="form-control" autocomplete="organization-title" data-live-field="required-text" />
+                        <span asp-validation-for="Input.CargoContacto" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.TelefonoContacto" class="form-label company-required"></label>
+                        <div class="input-group company-phone-input">
+                            <span class="input-group-text" aria-hidden="true">+56</span>
+                            <input asp-for="Input.TelefonoContacto" class="form-control" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="9 1234 5678" maxlength="11" pattern="[0-9]( ?[0-9]{4}){2}" data-live-field="chilean-mobile" aria-describedby="company-phone-hint" />
+                        </div>
+                        <span asp-validation-for="Input.TelefonoContacto" class="company-field-error"></span>
+                        <small class="company-field-hint" id="company-phone-hint">9 dígitos, por ejemplo 9 1234 5678.</small>
+                    </div>
+                </div>
+
+                <div class="company-terms form-check">
+                    <input asp-for="Input.AceptaTerminos" class="form-check-input" required />
+                    <div>
+                        <label class="form-check-label company-required" asp-for="Input.AceptaTerminos">
+                            Acepto los <a asp-page="/Legal/Terminos">términos de uso</a> y la
+                            <a asp-page="/Legal/Privacidad">política de privacidad</a> (versión borrador 1.0).
+                        </label>
+                        <span asp-validation-for="Input.AceptaTerminos" class="company-field-error"></span>
+                        <small class="company-field-hint">Guardaremos la versión aceptada y la fecha.</small>
+                    </div>
+                </div>
             </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.Password" class="form-label"></label>
-                    <input asp-for="Input.Password" class="form-control" type="password" autocomplete="new-password" />
-                    <span asp-validation-for="Input.Password" class="field-error"></span>
-                    <small class="form-text">Mínimo 8 caracteres, una mayúscula, una minúscula y un número.</small>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.ConfirmarPassword" class="form-label"></label>
-                    <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" />
-                    <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.NombresContacto" class="form-label"></label>
-                    <input asp-for="Input.NombresContacto" class="form-control" autocomplete="given-name" />
-                    <span asp-validation-for="Input.NombresContacto" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.ApellidosContacto" class="form-label"></label>
-                    <input asp-for="Input.ApellidosContacto" class="form-control" autocomplete="family-name" />
-                    <span asp-validation-for="Input.ApellidosContacto" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.CargoContacto" class="form-label"></label>
-                    <input asp-for="Input.CargoContacto" class="form-control" autocomplete="organization-title" />
-                    <span asp-validation-for="Input.CargoContacto" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.TelefonoContacto" class="form-label"></label>
-                    <input asp-for="Input.TelefonoContacto" class="form-control" type="tel" autocomplete="tel" />
-                    <span asp-validation-for="Input.TelefonoContacto" class="field-error"></span>
-                </div>
-            </div>
-            <div class="form-check mb-3">
-                <input asp-for="Input.AceptaTerminos" class="form-check-input" />
-                <label class="form-check-label" asp-for="Input.AceptaTerminos">
-                    Acepto los <a asp-page="/Legal/Terminos">términos de uso</a> y la
-                    <a asp-page="/Legal/Privacidad">política de privacidad</a> (versión borrador 1.0).
-                </label>
-                <span asp-validation-for="Input.AceptaTerminos" class="field-error d-block"></span>
-                <small class="form-text">Guardaremos la versión aceptada y la fecha.</small>
-            </div>
-            <button type="button" class="btn btn-primary" data-next="2">Continuar a datos de la empresa</button>
+            <footer class="company-step-footer">
+                <span>Los campos con <strong>*</strong> son obligatorios.</span>
+                <button type="button" class="btn btn-primary" data-next="2">Continuar a datos de la empresa</button>
+            </footer>
         </section>
 
-        <section data-step="2">
-            <h2>Datos de la empresa</h2>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.RutEmpresa" class="form-label"></label>
-                    <input asp-for="Input.RutEmpresa" class="form-control" placeholder="77.123.456-9" />
-                    <span asp-validation-for="Input.RutEmpresa" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.NombreEmpresa" class="form-label"></label>
-                    <input asp-for="Input.NombreEmpresa" class="form-control" autocomplete="organization" />
-                    <span asp-validation-for="Input.NombreEmpresa" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.IdRubro" class="form-label"></label>
-                    <select asp-for="Input.IdRubro" class="form-select">
-                        <option value="0">Selecciona un rubro</option>
-                        @foreach (var item in Model.Industries) { <option value="@item.Id">@item.Name</option> }
-                    </select>
-                    <span asp-validation-for="Input.IdRubro" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.IdTipoEmpresa" class="form-label"></label>
-                    <select asp-for="Input.IdTipoEmpresa" class="form-select">
-                        <option value="0">Selecciona una opción</option>
-                        @foreach (var item in Model.CompanyTypes) { <option value="@item.Id">@item.Name</option> }
-                    </select>
-                    <span asp-validation-for="Input.IdTipoEmpresa" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.Direccion" class="form-label"></label>
-                    <input asp-for="Input.Direccion" class="form-control" autocomplete="street-address" />
-                    <span asp-validation-for="Input.Direccion" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.IdComuna" class="form-label"></label>
-                    <select asp-for="Input.IdComuna" class="form-select">
-                        <option value="0">Selecciona una comuna</option>
-                        @foreach (var item in Model.Communes) { <option value="@item.Id">@item.Name (@item.RegionName)</option> }
-                    </select>
-                    <span asp-validation-for="Input.IdComuna" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.TelefonoEmpresa" class="form-label"></label>
-                    <input asp-for="Input.TelefonoEmpresa" class="form-control" type="tel" autocomplete="tel" />
-                    <span asp-validation-for="Input.TelefonoEmpresa" class="field-error"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Input.SitioWeb" class="form-label"></label>
-                    <input asp-for="Input.SitioWeb" class="form-control" type="url" placeholder="https://www.empresa.cl" />
-                    <span asp-validation-for="Input.SitioWeb" class="field-error"></span>
-                </div>
-                <div class="col-12 mb-3">
-                    <label asp-for="Input.Descripcion" class="form-label"></label>
-                    <textarea asp-for="Input.Descripcion" class="form-control" rows="4" maxlength="2000"></textarea>
-                    <span asp-validation-for="Input.Descripcion" class="field-error"></span>
+        <section class="company-registration-step"
+                 data-step="2"
+                 aria-labelledby="company-registration-title"
+                 @(Model.CurrentStep != 2 ? "hidden" : null)>
+            <div class="company-step-content">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.RutEmpresa" class="form-label company-required"></label>
+                        <input asp-for="Input.RutEmpresa" class="form-control" inputmode="text" autocomplete="off" placeholder="77.123.456-9" maxlength="12" data-live-field="company-rut" aria-describedby="company-rut-hint" />
+                        <span asp-validation-for="Input.RutEmpresa" class="company-field-error"></span>
+                        <small class="company-field-hint" id="company-rut-hint" aria-live="polite"></small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.NombreEmpresa" class="form-label company-required"></label>
+                        <input asp-for="Input.NombreEmpresa" class="form-control" autocomplete="organization" data-min-length="3" data-live-field="required-text" />
+                        <span asp-validation-for="Input.NombreEmpresa" class="company-field-error"></span>
+                        <small class="company-field-hint">Tal como aparece en el SII.</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.IdRubro" class="form-label company-required"></label>
+                        <select asp-for="Input.IdRubro" class="form-select" required data-live-field="required-select">
+                            <option value="">Selecciona un rubro</option>
+                            @foreach (var item in Model.Industries)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.IdRubro" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.IdTipoEmpresa" class="form-label company-required"></label>
+                        <select asp-for="Input.IdTipoEmpresa" class="form-select" required data-live-field="required-select">
+                            <option value="">Selecciona una opción</option>
+                            @foreach (var item in Model.CompanyTypes)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.IdTipoEmpresa" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.Direccion" class="form-label company-required"></label>
+                        <input asp-for="Input.Direccion" class="form-control" autocomplete="street-address" data-live-field="required-text" />
+                        <span asp-validation-for="Input.Direccion" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.IdComuna" class="form-label company-required"></label>
+                        <select asp-for="Input.IdComuna" class="form-select" required data-live-field="required-select">
+                            <option value="">Selecciona una comuna</option>
+                            @foreach (var region in Model.Communes.GroupBy(item => item.RegionName))
+                            {
+                                <optgroup label="@region.Key">
+                                    @foreach (var item in region)
+                                    {
+                                        <option value="@item.Id">@item.Name</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.IdComuna" class="company-field-error"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.TelefonoEmpresa" class="form-label company-required"></label>
+                        <div class="input-group company-phone-input">
+                            <span class="input-group-text" aria-hidden="true">+56</span>
+                            <input asp-for="Input.TelefonoEmpresa" class="form-control" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="2 2345 6789" maxlength="11" pattern="[0-9]( ?[0-9]{4}){2}" data-live-field="chilean-phone" aria-describedby="company-business-phone-hint" />
+                        </div>
+                        <span asp-validation-for="Input.TelefonoEmpresa" class="company-field-error"></span>
+                        <small class="company-field-hint" id="company-business-phone-hint">9 dígitos, por ejemplo 2 2345 6789.</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Input.SitioWeb" class="form-label"></label>
+                        <input asp-for="Input.SitioWeb" class="form-control" type="text" inputmode="url" autocomplete="url" placeholder="www.empresa.cl" data-live-field="optional-url" />
+                        <span asp-validation-for="Input.SitioWeb" class="company-field-error"></span>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label asp-for="Input.Descripcion" class="form-label"></label>
+                        <textarea asp-for="Input.Descripcion" class="form-control" rows="4" maxlength="2000" data-live-field="optional-text"></textarea>
+                        <span asp-validation-for="Input.Descripcion" class="company-field-error"></span>
+                        <small class="company-field-hint">Se mostrará a los talentos cuando tu empresa esté validada.</small>
+                    </div>
                 </div>
             </div>
-            <button type="button" class="btn btn-outline-secondary" data-previous="1">Volver</button>
-            <button type="button" class="btn btn-primary" data-next="3">Continuar</button>
-        </section>
-
-        <section data-step="3">
-            <h2>Envío a validación</h2>
-            <p>Al enviar, la empresa quedará pendiente de revisión municipal. Podrás iniciar sesión y revisar su estado; las funciones de vitrina y solicitudes se habilitarán cuando sea validada.</p>
-            <div class="alert alert-info">
-                No enviaremos notificaciones por correo automáticamente en esta etapa. Los términos y la política de privacidad están identificados como borradores.
-            </div>
-            <button type="button" class="btn btn-outline-secondary" data-previous="2">Volver a los datos</button>
-            <button type="submit" class="btn btn-primary" disabled="@(Model.Communes.Count == 0)">Enviar a validación</button>
+            <footer class="company-step-footer company-step-footer-split">
+                <button type="button" class="btn btn-outline-secondary" data-previous="1">Volver</button>
+                <button type="submit" class="btn btn-primary" disabled="@(Model.Communes.Count == 0)">Enviar a validación</button>
+            </footer>
         </section>
     </form>
 </section>
 
-@if (!Model.ShowAllSteps)
-{
-    <script>
-        (() => {
-            const form = document.getElementById("company-registration");
-            const steps = [...form.querySelectorAll("[data-step]")];
-            const indicators = [...document.querySelectorAll("[data-step-indicator]")];
-            const show = number => {
-                steps.forEach(step => step.hidden = step.dataset.step !== String(number));
-                indicators.forEach(item => item.classList.toggle("active", item.dataset.stepIndicator === String(number)));
-            };
-            const validCurrent = () => {
-                const current = steps.find(step => !step.hidden);
-                const controls = [...current.querySelectorAll("input, select, textarea")];
-                for (const control of controls) {
-                    if (control.willValidate && !control.checkValidity()) {
-                        control.reportValidity();
-                        return false;
+<script>
+    (() => {
+        const form = document.getElementById("company-registration");
+        const steps = [...form.querySelectorAll("[data-step]")];
+        const progressItems = [...document.querySelectorAll(".company-registration-progress li")];
+        const startStep = @Model.CurrentStep;
+        const pageTitle = document.getElementById("company-registration-title");
+        const pageDescription = document.getElementById("company-registration-description");
+        const email = form.querySelector("#Input_Correo");
+        const emailFeedback = form.querySelector("#company-email-feedback .company-field-error");
+        const emailLoginLink = form.querySelector("#company-email-login");
+        const emailFeedbackAction = form.querySelector(".company-email-feedback-action");
+        const password = form.querySelector("#Input_Password");
+        const confirmPassword = form.querySelector("#Input_ConfirmarPassword");
+        const phone = form.querySelector("#Input_TelefonoContacto");
+        const companyRut = form.querySelector("#Input_RutEmpresa");
+        const companyPhone = form.querySelector("#Input_TelefonoEmpresa");
+        const companyRutHint = form.querySelector("#company-rut-hint");
+        const passwordRules = {
+            length: value => value.length >= 8,
+            upper: value => /[A-Z]/.test(value),
+            lower: value => /[a-z]/.test(value),
+            number: value => /\d/.test(value)
+        };
+        let emailCheckTimer;
+        let emailCheckController;
+        let emailCheckSequence = 0;
+        let checkedEmailValue = null;
+        let checkedEmailAvailable = false;
+
+        const setFieldState = (input, valid, message = "") => {
+            const feedback = input.closest(".mb-3").querySelector(".company-field-error");
+            input.classList.toggle("is-valid", valid);
+            input.classList.toggle("is-invalid", !valid);
+            input.setAttribute("aria-invalid", String(!valid));
+            const emailAlreadyRegistered = input === email && message.startsWith("Este correo ya tiene una cuenta.");
+            feedback.textContent = emailAlreadyRegistered ? "Este correo ya tiene una cuenta." : message;
+            emailLoginLink.hidden = !emailAlreadyRegistered;
+            emailFeedbackAction.hidden = !emailAlreadyRegistered;
+        };
+
+        const validateEmail = async () => {
+            email.setCustomValidity("");
+            const value = email.value.trim();
+            if (!value) {
+                if (email.dataset.touched === "true") {
+                    const message = "Ingresa tu correo electrónico.";
+                    email.setCustomValidity(message);
+                    setFieldState(email, false, message);
+                }
+                checkedEmailValue = value;
+                checkedEmailAvailable = false;
+                return false;
+            }
+            if (!email.checkValidity()) {
+                const message = "Ingresa un correo electrónico válido.";
+                email.setCustomValidity(message);
+                setFieldState(email, false, message);
+                checkedEmailValue = value;
+                checkedEmailAvailable = false;
+                return false;
+            }
+            if (checkedEmailValue === value) {
+                email.setCustomValidity(checkedEmailAvailable
+                    ? ""
+                    : "Este correo ya tiene una cuenta. Inicia sesión o usa otro correo.");
+                setFieldState(email, checkedEmailAvailable, checkedEmailAvailable
+                    ? ""
+                    : "Este correo ya tiene una cuenta. Inicia sesión o usa otro correo.");
+                return checkedEmailAvailable;
+            }
+
+            const sequence = ++emailCheckSequence;
+            emailCheckController?.abort();
+            emailCheckController = new AbortController();
+            email.setCustomValidity("Espera mientras verificamos el correo.");
+            try {
+                const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+                const response = await fetch("?handler=EmailAvailability", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": token
+                    },
+                    body: new URLSearchParams({ email: value }),
+                    signal: emailCheckController.signal
+                });
+                if (!response.ok) {
+                    throw new Error("No se pudo verificar el correo.");
+                }
+                const result = await response.json();
+                if (sequence !== emailCheckSequence || value !== email.value.trim()) {
+                    return false;
+                }
+                checkedEmailValue = value;
+                checkedEmailAvailable = result.available;
+                email.setCustomValidity(result.available
+                    ? ""
+                    : "Este correo ya tiene una cuenta. Inicia sesión o usa otro correo.");
+                setFieldState(email, result.available, result.available
+                    ? ""
+                    : "Este correo ya tiene una cuenta. Inicia sesión o usa otro correo.");
+                return result.available;
+            } catch (error) {
+                if (error.name !== "AbortError" && sequence === emailCheckSequence) {
+                    const message = "No se pudo verificar el correo. Inténtalo nuevamente.";
+                    email.setCustomValidity(message);
+                    setFieldState(email, false, message);
+                }
+                return false;
+            }
+        };
+
+        const scheduleEmailValidation = () => {
+            email.dataset.touched = "true";
+            clearTimeout(emailCheckTimer);
+            email.setCustomValidity("");
+            emailCheckSequence++;
+            emailCheckController?.abort();
+            if (email.value.trim() !== checkedEmailValue) {
+                checkedEmailValue = null;
+            }
+            if (!email.value.trim() || !email.checkValidity()) {
+                validateEmail();
+                return;
+            }
+            email.setCustomValidity("Espera mientras verificamos el correo.");
+            setFieldState(email, true);
+            emailCheckTimer = setTimeout(validateEmail, 450);
+        };
+
+        const validatePassword = () => {
+            const results = Object.entries(passwordRules).map(([rule, test]) => {
+                const item = form.querySelector(`[data-password-rule="${rule}"]`);
+                const met = test(password.value);
+                item.classList.toggle("is-met", met);
+                item.classList.toggle("is-missing", !met && password.value.length > 0);
+                return met;
+            });
+            if (password.value.length > 0) {
+                password.setCustomValidity(results.every(Boolean) ? "" : "Completa los requisitos de contraseña.");
+                setFieldState(password, results.every(Boolean),
+                    results.every(Boolean) ? "" : "Completa los requisitos de contraseña.");
+            } else if (password.dataset.touched === "true") {
+                password.setCustomValidity("Ingresa una contraseña.");
+                setFieldState(password, false, "Ingresa una contraseña.");
+            }
+            validatePasswordMatch();
+        };
+
+        const validatePasswordMatch = () => {
+            if (confirmPassword.value.length > 0) {
+                const matches = confirmPassword.value === password.value;
+                setFieldState(confirmPassword, matches, matches ? "" : "Las contraseñas no coinciden.");
+                confirmPassword.setCustomValidity(matches ? "" : "Las contraseñas no coinciden.");
+            } else if (confirmPassword.dataset.touched === "true") {
+                setFieldState(confirmPassword, false, "Confirma tu contraseña.");
+                confirmPassword.setCustomValidity("Confirma tu contraseña.");
+            } else {
+                confirmPassword.setCustomValidity("");
+            }
+        };
+
+        const validateName = input => {
+            const value = input.value.trim();
+            if (!value) {
+                if (input.dataset.touched === "true") {
+                    input.setCustomValidity("Este campo es obligatorio.");
+                    setFieldState(input, false, "Este campo es obligatorio.");
+                }
+                return;
+            }
+            const valid = value.length >= 2 && value.length <= 100 && /^[\p{L}\s-]+$/u.test(value);
+            input.setCustomValidity(valid ? "" : "Usa solo letras, espacios y guiones.");
+            setFieldState(input, valid, valid ? "" : "Usa solo letras, espacios y guiones.");
+        };
+
+        const validatePhone = () => {
+            const digits = phone.value.replace(/\D/g, "").slice(0, 9);
+            phone.value = document.activeElement === phone || digits.length !== 9
+                ? digits
+                : `${digits.slice(0, 1)} ${digits.slice(1, 5)} ${digits.slice(5)}`;
+            if (!digits) {
+                if (phone.dataset.touched === "true") {
+                    phone.setCustomValidity("Ingresa un teléfono móvil de 9 dígitos.");
+                    setFieldState(phone, false, "Ingresa un teléfono móvil de 9 dígitos.");
+                }
+                return;
+            }
+            const valid = digits.length === 9;
+            phone.setCustomValidity(valid ? "" : "Ingresa los 9 dígitos de tu teléfono móvil.");
+            setFieldState(phone, valid, valid ? "" : "Ingresa los 9 dígitos de tu teléfono móvil.");
+        };
+
+        const normalizeRut = value => {
+            const normalized = value.replace(/[.\-\s]/g, "").toUpperCase();
+            if (!/^\d{7,8}[0-9K]$/.test(normalized)) {
+                return null;
+            }
+
+            const body = normalized.slice(0, -1);
+            let sum = 0;
+            let factor = 2;
+            for (let index = body.length - 1; index >= 0; index--) {
+                sum += Number(body[index]) * factor;
+                factor = factor === 7 ? 2 : factor + 1;
+            }
+            const remainder = 11 - (sum % 11);
+            const checkDigit = remainder === 11 ? "0" : remainder === 10 ? "K" : String(remainder);
+            return normalized.endsWith(checkDigit) ? normalized : null;
+        };
+
+        const formatRutWhileTyping = () => {
+            const caret = companyRut.selectionStart ?? companyRut.value.length;
+            const beforeCaretCount = companyRut.value
+                .slice(0, caret)
+                .replace(/[.\-\s]/g, "")
+                .length;
+            let raw = companyRut.value.toUpperCase().replace(/[^0-9K]/g, "");
+            raw = raw.slice(0, 9);
+            let body = raw;
+            let checkDigit = "";
+            if (raw.length === 9) {
+                body = raw.slice(0, 8);
+                checkDigit = raw.slice(-1);
+            } else if (raw.length === 8) {
+                body = raw.slice(0, 7);
+                checkDigit = raw.slice(-1);
+            }
+
+            let formattedBody = body.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            const formatted = checkDigit
+                ? `${formattedBody}-${checkDigit}`
+                : formattedBody;
+            companyRut.value = formatted;
+
+            let newCaret = 0;
+            let counted = 0;
+            while (newCaret < formatted.length && counted < beforeCaretCount) {
+                if (/[0-9K]/.test(formatted[newCaret])) {
+                    counted++;
+                }
+                newCaret++;
+            }
+            companyRut.setSelectionRange(newCaret, newCaret);
+        };
+
+        const validateCompanyRut = () => {
+            formatRutWhileTyping();
+            const normalized = normalizeRut(companyRut.value);
+            const valid = normalized !== null;
+            const message = valid ? "" : "Ingresa un RUT válido, por ejemplo 77.123.456-9.";
+            companyRut.setCustomValidity(message);
+            setFieldState(companyRut, valid, message);
+            companyRutHint.textContent = valid
+                ? `RUT válido · se guardará como ${normalized}`
+                : "";
+            companyRutHint.classList.toggle("is-success", valid);
+
+        };
+
+        const validateBusinessPhone = () => {
+            let digits = companyPhone.value.replace(/\D/g, "");
+            if (digits.length === 11 && digits.startsWith("56")) {
+                digits = digits.slice(2);
+            }
+            digits = digits.slice(0, 9);
+            companyPhone.value = document.activeElement === companyPhone || digits.length !== 9
+                ? digits
+                : `${digits.slice(0, 1)} ${digits.slice(1, 5)} ${digits.slice(5)}`;
+            const valid = digits.length === 9;
+            const message = valid ? "" : "Ingresa los 9 dígitos del teléfono.";
+            companyPhone.setCustomValidity(message);
+            setFieldState(companyPhone, valid, message);
+        };
+
+        const validateCompanyField = input => {
+            switch (input.dataset.liveField) {
+                case "company-rut":
+                    validateCompanyRut();
+                    break;
+                case "chilean-phone":
+                    validateBusinessPhone();
+                    break;
+                case "required-select": {
+                    const valid = input.value !== "";
+                    const message = valid ? "" : "Selecciona una opción.";
+                    input.setCustomValidity(message);
+                    setFieldState(input, valid, message);
+                    break;
+                }
+                case "required-text": {
+                    const value = input.value.trim();
+                    const minimum = Number(input.dataset.minLength || 1);
+                    const valid = value.length >= minimum;
+                    const message = valid
+                        ? ""
+                        : value.length === 0
+                            ? "Este campo es obligatorio."
+                            : `Ingresa al menos ${minimum} caracteres.`;
+                    input.setCustomValidity(message);
+                    setFieldState(input, valid, message);
+                    break;
+                }
+                case "optional-url": {
+                    const value = input.value.trim();
+                    let valid = !value;
+                    if (value) {
+                        const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(value)
+                            ? value
+                            : `https://${value}`;
+                        try {
+                            const url = new URL(candidate);
+                            valid = ["http:", "https:"].includes(url.protocol) &&
+                                (url.hostname.includes(".") || url.hostname === "localhost");
+                        } catch {
+                            valid = false;
+                        }
+                    }
+                    const message = valid ? "" : "Ingresa un sitio web válido, por ejemplo www.empresa.cl.";
+                    input.setCustomValidity(message);
+                    setFieldState(input, valid, message);
+                    break;
+                }
+                case "optional-text":
+                    setFieldState(input, input.value.length <= 2000,
+                        input.value.length <= 2000 ? "" : "La descripción no puede superar los 2.000 caracteres.");
+                    break;
+            }
+        };
+
+        const validateLiveField = input => {
+            input.dataset.touched = "true";
+            switch (input.dataset.liveField) {
+                case "email":
+                    scheduleEmailValidation();
+                    break;
+                case "password":
+                    validatePassword();
+                    break;
+                case "password-confirmation":
+                    validatePasswordMatch();
+                    break;
+                case "person-name":
+                    validateName(input);
+                    break;
+                case "chilean-mobile":
+                    validatePhone();
+                    break;
+                default:
+                    validateCompanyField(input);
+                    break;
+            }
+        };
+
+        const updateProgress = number => {
+            progressItems.forEach((item, index) => {
+                const step = index + 1;
+                item.classList.toggle("is-current", step === number);
+                item.classList.toggle("is-complete", step < number);
+                const marker = item.querySelector(".company-progress-marker");
+                marker.textContent = step < number ? "✓" : String(step);
+                if (step === number) {
+                    item.setAttribute("aria-current", "step");
+                } else {
+                    item.removeAttribute("aria-current");
+                }
+            });
+        };
+
+        const showStep = number => {
+            steps.forEach(step => {
+                step.hidden = Number(step.dataset.step) !== number;
+            });
+            pageTitle.textContent = number === 2 ? "Datos de la empresa" : "Registra tu empresa";
+            pageDescription.textContent = number === 2
+                ? "La municipalidad compara el RUT y la razón social con el SII antes de habilitar tu cuenta."
+                : "Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.";
+            updateProgress(number);
+            document.querySelector(".company-registration-page").scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+
+        const validateControls = controls => {
+            for (const control of controls) {
+                if (control.dataset.liveField) {
+                    validateLiveField(control);
+                } else if (control.required && !control.checkValidity()) {
+                    const feedback = control.closest(".mb-3")?.querySelector(".company-field-error");
+                    if (feedback) {
+                        feedback.textContent = "Este campo es obligatorio.";
                     }
                 }
-                return true;
-            };
-            form.querySelectorAll("[data-next]").forEach(button => button.addEventListener("click", () => {
-                if (validCurrent()) show(button.dataset.next);
-            }));
-            form.querySelectorAll("[data-previous]").forEach(button => button.addEventListener("click", () => show(button.dataset.previous)));
-            show("1");
-        })();
-    </script>
-}
+                if (control.willValidate && !control.checkValidity()) {
+                    control.focus();
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        form.querySelectorAll("[data-next]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const current = steps.find(step => !step.hidden);
+                clearTimeout(emailCheckTimer);
+                button.disabled = true;
+                const emailIsAvailable = await validateEmail();
+                button.disabled = false;
+                const controls = [...current.querySelectorAll("input, select, textarea")]
+                    .filter(control => control !== email);
+                if (emailIsAvailable && validateControls(controls)) {
+                    showStep(Number(button.dataset.next));
+                } else if (!emailIsAvailable) {
+                    email.focus();
+                }
+            });
+        });
+
+        form.querySelectorAll("[data-previous]").forEach(button => {
+            button.addEventListener("click", () => showStep(Number(button.dataset.previous)));
+        });
+
+        form.querySelectorAll("[data-live-field]").forEach(input => {
+            input.addEventListener("input", () => validateLiveField(input));
+            input.addEventListener("blur", () => validateLiveField(input));
+        });
+
+        form.addEventListener("submit", event => {
+            const current = steps.find(step => !step.hidden);
+            const controls = [...current.querySelectorAll("input, select, textarea")];
+            if (!validateControls(controls)) {
+                event.preventDefault();
+            }
+        });
+
+        if (emailFeedback.textContent.includes("ya tiene una cuenta")) {
+            emailFeedback.textContent = "Este correo ya tiene una cuenta.";
+            emailLoginLink.hidden = false;
+            emailFeedbackAction.hidden = false;
+        }
+
+        showStep(startStep);
+    })();
+</script>

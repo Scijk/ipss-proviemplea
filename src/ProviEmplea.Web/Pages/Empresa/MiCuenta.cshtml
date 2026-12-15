@@ -1,0 +1,22 @@
+@page "/empresa/mi-cuenta"
+@model ProviEmplea.Web.Pages.Empresa.MiCuentaModel
+@{
+    ViewData["Title"] = "Mi cuenta";
+}
+
+<section class="content-page">
+    <header class="content-heading">
+        <p class="eyebrow">Cuenta de empresa</p>
+        <h1>Mi cuenta</h1>
+        <p>Estamos preparando las opciones para administrar los datos de acceso y seguridad de tu cuenta.</p>
+    </header>
+
+    <div class="content-card company-coming-soon" role="status">
+        <span class="company-coming-soon-icon" aria-hidden="true">⌛</span>
+        <div>
+            <h2>Estamos trabajando</h2>
+            <p>La administración de la cuenta aún no está disponible.</p>
+            <a asp-page="/Empresa/Inicio">Volver al inicio</a>
+        </div>
+    </div>
+</section>

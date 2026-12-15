@@ -1,9 +1,15 @@
 <!DOCTYPE html>
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var isCompanyRegistration = currentPage == "/Registro/Empresa";
+    var isCompanyConfirmation = currentPage == "/Registro/EmpresaEnviada";
+    var isCompanyPage = isCompanyRegistration || isCompanyConfirmation;
     var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa"
         or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion"
         or "/Registro/EmpresaEnviada" or "/Legal/Terminos" or "/Legal/Privacidad";
+    var isCompanyWorkspace = !isAuthPage &&
+        User.Identity?.IsAuthenticated == true &&
+        User.IsInRole("empresa");
 }
 <html lang="es">
 <head>
@@ -16,8 +22,30 @@
           crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(isAuthPage ? "auth-page" : string.Empty)">
-    @if (!isAuthPage)
+<body class="@(isAuthPage ? "auth-page" : string.Empty) @(isCompanyPage ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace ? "company-workspace-page" : string.Empty)">
+    @if (isCompanyPage)
+    {
+        <header class="company-registration-header">
+            <a class="company-registration-brand" asp-page="/Index">ProviEmplea</a>
+            @if (isCompanyRegistration)
+            {
+                <p>¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a></p>
+            }
+        </header>
+    }
+    else if (isCompanyWorkspace)
+    {
+        <header class="company-workspace-header">
+            <a class="company-workspace-brand" asp-page="/Empresa/Inicio">ProviEmplea</a>
+            <div class="company-workspace-user">
+                <span>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</span>
+                <form method="post" asp-page="/Logout">
+                    <button type="submit">Salir</button>
+                </form>
+            </div>
+        </header>
+    }
+    else if (!isAuthPage)
     {
         <header class="site-header">
             <a class="brand" asp-page="/Index">ProviEmplea</a>
@@ -59,9 +87,37 @@
             </nav>
         </header>
     }
-    <main class="@(isAuthPage ? "auth-main" : string.Empty)">
-        @RenderBody()
-    </main>
+    @if (isCompanyWorkspace)
+    {
+        <div class="company-workspace-layout">
+            <aside class="company-workspace-sidebar">
+                <nav aria-label="Menú de empresa">
+                    <a class="@(currentPage == "/Empresa/Inicio" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Empresa/Inicio" ? "page" : null)"
+                       asp-page="/Empresa/Inicio">Inicio</a>
+                    <a class="@(currentPage == "/Empresa/Perfil" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Empresa/Perfil" ? "page" : null)"
+                       asp-page="/Empresa/Perfil">Perfil de la empresa</a>
+                    <a class="@(currentPage is "/Empresa/Vitrina" or "/Empresa/Talento" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage is "/Empresa/Vitrina" or "/Empresa/Talento" ? "page" : null)"
+                       asp-page="/Empresa/Vitrina">Vitrina de talentos</a>
+                    <a class="@(currentPage == "/Empresa/Solicitudes" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Empresa/Solicitudes" ? "page" : null)"
+                       asp-page="/Empresa/Solicitudes">Solicitudes</a>
+                    <a class="@(currentPage == "/Empresa/MiCuenta" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Empresa/MiCuenta" ? "page" : null)"
+                       asp-page="/Empresa/MiCuenta">Mi cuenta</a>
+                </nav>
+            </aside>
+            <main class="company-workspace-main">@RenderBody()</main>
+        </div>
+    }
+    else
+    {
+        <main class="@(isAuthPage ? "auth-main" : string.Empty)">
+            @RenderBody()
+        </main>
+    }
     @if (!isAuthPage)
     {
         <footer class="site-footer">

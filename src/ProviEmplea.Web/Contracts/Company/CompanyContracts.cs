@@ -96,7 +96,8 @@ public sealed record CompanyValidationResponse(
     string MunicipalityStatus,
     int ResubmissionCount,
     string? Reason,
-    string? Comment);
+    string? Comment,
+    DateTime? ValidatedAt);
 
 public sealed record CompanyReviewResponse(
     Guid CompanyId,
@@ -112,6 +113,8 @@ public sealed record CompanyReviewResponse(
     string? Phone,
     string? Website,
     string? Presentation,
+    int IdRubro,
+    int IdTipoEmpresa,
     string MunicipalityStatus,
     int ResubmissionCount,
     string? Reason,

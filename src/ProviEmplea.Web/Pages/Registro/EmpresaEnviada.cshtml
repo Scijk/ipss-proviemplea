@@ -1,15 +1,64 @@
 @page "/registro/empresa/enviada"
 @model ProviEmplea.Web.Pages.Registro.EmpresaEnviadaModel
 @{
-    ViewData["Title"] = "Solicitud enviada";
+    ViewData["Title"] = "Registro enviado";
+    var companyName = string.IsNullOrWhiteSpace(Model.CompanyName) ? "tu empresa" : Model.CompanyName;
 }
 
-<section class="content-page">
-    <div class="content-card">
-        <p class="eyebrow">Registro de empresa</p>
-        <h1>Tu empresa fue enviada a validación</h1>
-        <p>La solicitud quedó pendiente de revisión municipal. Inicia sesión para consultar su estado y editar el perfil.</p>
-        <p>No se enviarán notificaciones por correo automáticamente en esta etapa.</p>
-        <a class="btn btn-primary" asp-page="/Login">Ir a iniciar sesión</a>
-    </div>
+<section class="company-registration-page company-registration-confirmation">
+    <ol class="company-registration-progress" aria-label="Pasos del registro">
+        <li class="is-complete">
+            <span class="company-progress-marker" aria-hidden="true">✓</span>
+            <span class="company-progress-label">Usuario de contacto</span>
+        </li>
+        <li class="is-complete">
+            <span class="company-progress-marker" aria-hidden="true">✓</span>
+            <span class="company-progress-label">Datos de la empresa</span>
+        </li>
+        <li class="is-current" aria-current="step">
+            <span class="company-progress-marker" aria-hidden="true">3</span>
+            <span class="company-progress-label">Envío a validación</span>
+        </li>
+    </ol>
+
+    <article class="company-registration-card company-confirmation-card" aria-labelledby="confirmation-title">
+        <div class="company-confirmation-content">
+            <div class="company-confirmation-heading">
+                <span class="company-confirmation-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <path d="m7.5 12.5 3 3 6-7"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h1 id="confirmation-title">Recibimos los datos de @companyName</h1>
+                    <p>
+                        Tu empresa quedó <strong class="company-pending-status">Pendiente</strong> de revisión municipal.
+                        El equipo revisará los datos antes de habilitar las funciones de empresa.
+                    </p>
+                </div>
+            </div>
+
+            <div class="company-confirmation-contact">
+                <span>Correo asociado a la solicitud</span>
+                <strong>@(Model.ContactEmail ?? "En construcción")</strong>
+            </div>
+
+            <h2>Qué pasa ahora</h2>
+            <ol class="company-confirmation-list">
+                <li>El equipo municipal revisará el RUT y la razón social de la empresa.</li>
+                <li>Podrás iniciar sesión cuando la empresa quede aprobada.</li>
+                <li>Si la solicitud es rechazada o requiere contacto, sigue las indicaciones que se mostrarán al consultar el estado.</li>
+                <li>La vitrina de talentos y las solicitudes estarán disponibles cuando la empresa sea validada.</li>
+            </ol>
+
+            <div class="company-confirmation-notice" role="note">
+                No enviamos notificaciones automáticas por correo en esta etapa. Mientras la empresa no esté aprobada, no podrás iniciar sesión.
+            </div>
+
+            <div class="company-confirmation-actions">
+                <a class="btn btn-primary" asp-page="/Login">Consultar estado</a>
+                <a class="btn btn-outline-secondary" asp-page="/Index">Volver al inicio</a>
+            </div>
+        </div>
+    </article>
 </section>

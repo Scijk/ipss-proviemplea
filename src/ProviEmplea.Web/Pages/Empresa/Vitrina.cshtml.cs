@@ -1,16 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using ProviEmplea.Web.Contracts.Selection;
 using ProviEmplea.Web.Services;
 
 namespace ProviEmplea.Web.Pages.Empresa;
 
 [Authorize(Roles = "empresa")]
-public sealed class VitrinaModel(RecruitmentService recruitmentService, CompanyService companyService) : PageModel
+public sealed class VitrinaModel(CompanyService companyService) : PageModel
 {
-    public IReadOnlyList<BlindTalentResponse> Profiles { get; private set; } = [];
-
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await companyService.IsValidatedCompanyUserAsync(
@@ -18,7 +15,6 @@ public sealed class VitrinaModel(RecruitmentService recruitmentService, CompanyS
         {
             return Forbid();
         }
-        Profiles = await recruitmentService.GetBlindProfilesAsync(cancellationToken);
         return Page();
     }
 }

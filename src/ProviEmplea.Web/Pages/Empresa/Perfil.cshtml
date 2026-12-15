@@ -1,5 +1,6 @@
 @page "/empresa/perfil"
 @model ProviEmplea.Web.Pages.Empresa.PerfilModel
+@using ProviEmplea.Web.Services
 @{
     ViewData["Title"] = "Perfil de empresa";
 }
@@ -17,7 +18,7 @@
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label class="form-label">RUT de la empresa</label>
-                <input class="form-control" value="@Model.Profile?.RutEmpresa" readonly />
+                <input class="form-control" value="@(Model.Profile is null ? string.Empty : ChileanNationalId.Format(Model.Profile.RutEmpresa))" readonly />
             </div>
             <div class="col-md-6 mb-3">
                 <label asp-for="Input.NombreEmpresa" class="form-label"></label>

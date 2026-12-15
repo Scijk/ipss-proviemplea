@@ -2,7 +2,7 @@
 
 Guía para el equipo que trabajará en la migración de ProviEmplea a .NET 10, ASP.NET Core Razor y Oracle 19c. El sistema legado React/Node.js/MySQL está en otro repositorio y no se necesita para ejecutar el proyecto destino.
 
-> **Estado actual:** incluye autenticación y vistas Razor para talento, registro y validación municipal de empresas, revisión de cuentas y solicitudes. Las páginas públicas se pueden previsualizar en `Development` sin Oracle; las áreas protegidas y las operaciones con datos requieren Oracle/Devart y el esquema aplicado. El catálogo local de 346 comunas se carga con el script `014-seed-communes.sql`. Los scripts SQL siguen siendo bootstrap/incrementales, no migraciones EF Core versionadas.
+> **Estado actual:** incluye autenticación, vistas Razor de talento y registro/revisión municipal de empresas. La empresa no puede iniciar sesión hasta quedar `Validada`; sus credenciales se verifican antes de mostrar el estado, y credenciales incorrectas reciben un mensaje genérico. El espacio autenticado de empresa incluye Inicio y Perfil editable; Vitrina, Solicitudes y Mi cuenta muestran “Estamos trabajando”, aunque existen servicios/endpoints de selección sujetos a autorización server-side. Las páginas públicas se pueden previsualizar en `Development` sin Oracle; las áreas protegidas y las operaciones con datos requieren Oracle/Devart y el esquema aplicado. El catálogo local de comunas se carga con `014-seed-communes.sql`. Los scripts SQL siguen siendo bootstrap/incrementales, no migraciones EF Core versionadas.
 
 ## 1. Instalar .NET 10 SDK
 
@@ -36,7 +36,7 @@ dotnet run --project src\ProviEmplea.Web
 
 Abre la dirección mostrada por el proceso (por defecto `http://localhost:5000`) y revisa inicio, `/login` y `/registro/talento`; esas páginas pueden cargarse sin Oracle. `/registro/empresa` consulta el catálogo `COMUNAS`, por lo que requiere Oracle aunque la lista aún no se haya cargado. Para crear cuentas, iniciar sesión y abrir las áreas protegidas se requiere Oracle configurado, Devart activado y los scripts de esquema aplicados. El envío del registro empresarial requiere además datos en `COMUNAS`.
 
-Tras iniciar sesión, las páginas disponibles incluyen `/talento/perfil`, `/talento/solicitudes`, `/empresa/inicio`, `/empresa/perfil`, `/empresa/vitrina`, `/empresa/solicitudes`, `/admin/talentos`, `/admin/empresas` y `/admin/solicitudes`, según el rol y, para las funciones empresariales, el estado de validación municipal. Las rutas protegidas requieren usuarios y datos persistidos.
+Tras iniciar sesión, las páginas disponibles incluyen `/talento/perfil`, `/talento/solicitudes`, `/empresa/inicio`, `/empresa/perfil`, `/empresa/vitrina`, `/empresa/solicitudes`, `/empresa/mi-cuenta`, `/admin/talentos`, `/admin/empresas` y `/admin/solicitudes`, según el rol. Las rutas protegidas requieren usuarios y datos persistidos. Para empresas, solo se permite iniciar sesión con estado municipal `Validada`; Vitrina y Solicitudes están protegidas además en servidor y sus interfaces Razor son actualmente placeholders. No se envían correos automáticos de estado o corrección.
 
 En `Development`, si falta una clave JWT se genera una nueva en memoria para permitir el arranque local. Cambia en cada ejecución y no es una configuración de producción.
 
@@ -46,8 +46,12 @@ Oracle y los paquetes/licencia Devart son necesarios para probar persistencia y 
 
 1. Construye/inicia Oracle 19c según la sección siguiente. Obtén el service name informado por la base; no asumas que será igual en todas las instalaciones.
 2. Ejecuta los scripts `001-authentication.sql`, `002-talent-selection.sql`, `003-talent-birth-date.sql`, `004-full-model.sql` y `013-company-validation-flow.sql` en ese orden, cada uno una sola vez y con el usuario propietario autorizado. No borres ni vuelvas a ejecutar scripts sobre un esquema con datos.
-3. Ejecuta `src\ProviEmplea.Web\Data\Schema\014-seed-communes.sql`, generado desde `src\ProviEmplea.Web\Properties\RegionComunas.json` (346 comunas); sin este catálogo, el alta de empresa no se puede enviar.
-4. Aplica los scripts `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle; los comandos PowerShell están en [ORACLE-DATABASE-SPEC.md](ORACLE-DATABASE-SPEC.md#grants-dml-y-sinónimos). Si posteriormente agregas tablas, vuelve a ejecutar ambos scripts para que tengan grants y sinónimos. La identidad de ejecución no debe tener permisos DDL; separar el propietario de esquema de la cuenta runtime.
+3. Ejecuta `src\ProviEmplea.Web\Data\Schema\014-seed-communes.sql`, generado desde `src\ProviEmplea.Web\Properties\RegionComunas.json` (346 comunas); sin este catálogo, el alta de empresa no se puede enviar. Usa `UNISTR` para preservar nombres acentuados independientemente de la codificación del cliente SQL.
+4. Si el catálogo fue cargado previamente con caracteres dañados, ejecuta una vez `src\ProviEmplea.Web\Data\Schema\015-repair-commune-unicode.sql` como administrador Oracle. Corrige nombres existentes manteniendo sus IDs y relaciones.
+5. Si los catálogos de rubro/tipo se guardaron con caracteres dañados por la codificación del cliente SQL, ejecuta una vez `src\ProviEmplea.Web\Data\Schema\016-repair-company-catalog-unicode.sql` como `PROVIEMPLEA_DDL`. Restablece los nombres canónicos por ID sin cambiar relaciones.
+6. Aplica los scripts `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle; los comandos PowerShell están en [ORACLE-DATABASE-SPEC.md](ORACLE-DATABASE-SPEC.md#grants-dml-y-sinónimos). Si posteriormente agregas tablas, vuelve a ejecutar ambos scripts para que tengan grants y sinónimos. La identidad de ejecución no debe tener permisos DDL; separar el propietario de esquema de la cuenta runtime.
+
+El RUT se guarda normalizado y las vistas de empresa lo presentan con separadores chilenos; el formato visual no actualiza la base. La pantalla de Perfil e Inicio también usa nombres canónicos de rubro/tipo vinculados a los IDs del catálogo mientras que `016` repara los datos persistidos.
 
 Los certificados se almacenan por defecto en la carpeta `App_Data\Uploads` bajo el content root de la aplicación, fuera de `wwwroot` y excluida de Git. Para usar otra ubicación, configura `FileStorage:RootPath` en User Secrets; la identidad del proceso necesita permisos de lectura/escritura en esa carpeta. Los archivos admitidos actualmente son PDF, Word, JPG y PNG, hasta 5 MB.
 

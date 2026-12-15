@@ -34,6 +34,62 @@
                 <div class="alert alert-success" role="status">@Model.RegistrationNotice</div>
             }
 
+            @if (Model.CompanyStatusNotice is { } companyStatus)
+            {
+                var status = companyStatus.Status;
+                var alertClass = status switch
+                {
+                    "Pendiente" => "alert-warning",
+                    "Rechazada" => "alert-danger",
+                    "Requiere contacto" => "alert-info",
+                    _ => "alert-secondary"
+                };
+                var title = status switch
+                {
+                    "Pendiente" => "Tu empresa aún está en revisión",
+                    "Rechazada" => "Falta corregir los datos de tu empresa",
+                    "Requiere contacto" => "Un profesional se comunicará contigo",
+                    _ => "La empresa aún no está aprobada"
+                };
+                <div class="alert @alertClass company-login-status" role="status">
+                    <h2>@title</h2>
+                    <p>
+                        @if (status == "Pendiente")
+                        {
+                            <text>La solicitud de @companyStatus.CompanyName está pendiente de revisión municipal. No podrás ingresar hasta que sea aprobada.</text>
+                        }
+                        else if (status == "Rechazada")
+                        {
+                            <text>La solicitud de @companyStatus.CompanyName fue rechazada. No podrás ingresar mientras este estado siga vigente.</text>
+                        }
+                        else if (status == "Requiere contacto")
+                        {
+                            <text>No fue posible completar la validación de @companyStatus.CompanyName. El equipo municipal debe contactarte antes de habilitar el acceso.</text>
+                        }
+                        else
+                        {
+                            <text>No es posible iniciar sesión en esta cuenta hasta que la empresa sea aprobada.</text>
+                        }
+                    </p>
+                    @if (companyStatus.UpdatedAt is not null)
+                    {
+                        <p class="company-login-status-date">Última actualización: @companyStatus.UpdatedAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(companyStatus.Reason))
+                    {
+                        <p><strong>Motivo:</strong> @companyStatus.Reason</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(companyStatus.Comment))
+                    {
+                        <p><strong>Detalle:</strong> @companyStatus.Comment</p>
+                    }
+                    @if (status is "Rechazada" or "Requiere contacto")
+                    {
+                        <p class="mb-0">Para conocer cómo continuar, comunícate con el equipo municipal de ProviEmplea.</p>
+                    }
+                </div>
+            }
+
             <form method="post" class="auth-form">
                 <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
                 <div class="mb-3">

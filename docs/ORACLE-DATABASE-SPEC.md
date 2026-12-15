@@ -63,10 +63,12 @@ Aplicar una sola vez, por `PROVIEMPLEA_DDL`, en este orden:
 4. `004-full-model.sql`
 5. `013-company-validation-flow.sql`
 6. `014-seed-communes.sql`
-7. otorgar permisos DML y crear sinónimos para `PROVIEMPLEA`
+7. (solo si `014` se ejecutó anteriormente con una codificación incompatible) `015-repair-commune-unicode.sql`
+8. (solo si las etiquetas de rubro/tipo quedaron dañadas por una ejecución previa de `001`) `016-repair-company-catalog-unicode.sql`
+9. otorgar permisos DML y crear sinónimos para `PROVIEMPLEA`
 
-Los scripts de esquema `001`–`004` y la migración `013` son de ejecución única y no deben ejecutarse sobre un esquema ya migrado. `014` es una carga idempotente. El script de sinónimos `009` reemplaza sinónimos existentes; no elimina tablas ni datos.
-Para una instalación que ya aplicó `001`–`004`, ejecutar `013-company-validation-flow.sql`, luego `014-seed-communes.sql` y volver a ejecutar `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle para exponer los nuevos objetos.
+Los scripts de esquema `001`–`004` y la migración `013` son de ejecución única y no deben ejecutarse sobre un esquema ya migrado. El seed de rubros y tipos en `001`, y `014`, usan literales `UNISTR` para preservar la codificación Unicode. `015` repara una sola vez etiquetas de comuna dañadas por una carga previa incompatible; `016` restaura los nombres canónicos de rubros/tipos por ID. Ambos conservan claves e integridad referencial. El script de sinónimos `009` reemplaza sinónimos existentes; no elimina tablas ni datos.
+Para una instalación que ya aplicó `001`–`004`, ejecutar `013-company-validation-flow.sql`, luego `014-seed-communes.sql`; si ya existían etiquetas dañadas, ejecutar `015-repair-commune-unicode.sql` para comunas y/o `016-repair-company-catalog-unicode.sql` para rubros y tipos. Finalmente volver a ejecutar `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle para exponer los nuevos objetos creados por `013`.
 
 ### Cambios del esquema de validación municipal (`013`)
 
@@ -89,7 +91,9 @@ El 12 de diciembre de 2026 se ejecutaron `013` y `014` en Oracle 19c local. La m
 
 Estados municipales admitidos: `Pendiente`, `Rechazada`, `Requiere contacto` y `Validada`. Una empresa rechazada puede corregir y reenviar una sola vez; si ese segundo envío se rechaza, pasa a `Requiere contacto`. El administrador también puede solicitar contacto directamente. Rechazo y solicitud de contacto exigen motivo y comentario, guardados con actor y fecha. El estado de la cuenta (`USUARIOS.ESTADO_VALIDACION`) se conserva por separado.
 
-El catálogo `COMUNAS` se carga desde `Properties/RegionComunas.json` (16 regiones y 346 comunas, sin duplicados de región/comuna) mediante `014-seed-communes.sql`. Oracle asigna las claves internas; no son códigos CUT oficiales. El formulario no permite enviar registros mientras el catálogo no esté cargado. Los textos legales se muestran como borradores y la aplicación guarda la versión `BORRADOR-1.0` junto con la fecha de aceptación; no se envían correos automáticos.
+El catálogo `COMUNAS` se carga desde `Properties/RegionComunas.json` (16 regiones y 346 comunas, sin duplicados de región/comuna) mediante `014-seed-communes.sql`. Los nombres usan `UNISTR` para conservar tildes independientemente de la codificación del cliente SQL; `015-repair-commune-unicode.sql` repara los datos cargados anteriormente con caracteres de reemplazo. Oracle asigna las claves internas; no son códigos CUT oficiales. El formulario agrupa comunas por región y no permite enviar registros mientras el catálogo no esté cargado. Los textos legales se muestran como borradores y la aplicación guarda la versión `BORRADOR-1.0` junto con la fecha de aceptación; no se envían correos automáticos.
+
+Los catálogos de rubros y tipos de empresa se definen en `001-authentication.sql`. Las etiquetas con caracteres acentuados usan `UNISTR` para que su carga no dependa de la codificación del cliente SQL. `016-repair-company-catalog-unicode.sql` restaura los nombres canónicos por ID para esquemas donde las etiquetas se guardaron dañadas; no cambia IDs ni relaciones. El servicio presenta los nombres canónicos desde esos IDs y el RUT normalizado se formatea únicamente al mostrarlo en las vistas de empresa. No se debe ejecutar `016` repetidamente como rutina de carga si los catálogos están correctos.
 
 ## Alcance del diagrama
 

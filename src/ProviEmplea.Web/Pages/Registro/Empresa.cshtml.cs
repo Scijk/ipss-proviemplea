@@ -16,7 +16,7 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
     public IReadOnlyList<CompanyCatalogOption> Industries { get; private set; } = [];
     public IReadOnlyList<CompanyCatalogOption> CompanyTypes { get; private set; } = [];
     public IReadOnlyList<CommuneCatalogOption> Communes { get; private set; } = [];
-    public bool ShowAllSteps { get; private set; }
+    public int CurrentStep { get; private set; } = 1;
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
         await LoadCatalogsAsync(cancellationToken);
@@ -25,7 +25,17 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
     {
         if (!ModelState.IsValid)
         {
-            ShowAllSteps = true;
+            SetCurrentStepFromValidationErrors();
+            await LoadCatalogsAsync(cancellationToken);
+            return Page();
+        }
+
+        if (ChileanNationalId.NormalizeAndValidate(Input.RutEmpresa) is null)
+        {
+            ModelState.AddModelError(
+                "Input.RutEmpresa",
+                "Ingresa un RUT válido, por ejemplo 77.123.456-9.");
+            CurrentStep = 2;
             await LoadCatalogsAsync(cancellationToken);
             return Page();
         }
@@ -46,11 +56,11 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
                     NombresContacto = Input.NombresContacto,
                     ApellidosContacto = Input.ApellidosContacto,
                     CargoContacto = Input.CargoContacto,
-                    TelefonoContacto = Input.TelefonoContacto,
+                    TelefonoContacto = $"+56{Input.TelefonoContacto.Replace(" ", string.Empty)}",
                     Direccion = Input.Direccion,
                     IdComuna = Input.IdComuna,
-                    TelefonoEmpresa = Input.TelefonoEmpresa,
-                    SitioWeb = Input.SitioWeb,
+                    TelefonoEmpresa = $"+56{Input.TelefonoEmpresa.Replace(" ", string.Empty)}",
+                    SitioWeb = NormalizeWebsiteUrl(Input.SitioWeb),
                     Descripcion = Input.Descripcion,
                     AceptaTerminos = Input.AceptaTerminos
                 },
@@ -59,20 +69,47 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
         catch (InvalidRegistrationReferenceException exception)
         {
             ModelState.AddModelError(string.Empty, exception.Message);
-            ShowAllSteps = true;
+            CurrentStep = 2;
             await LoadCatalogsAsync(cancellationToken);
             return Page();
         }
 
         if (registered is null)
         {
-            ModelState.AddModelError(string.Empty, "El correo o RUT de empresa ya está registrado.");
-            ShowAllSteps = true;
+            if (await authService.IsEmailRegisteredAsync(Input.Correo, cancellationToken))
+            {
+                ModelState.AddModelError("Input.Correo", "Este correo ya tiene una cuenta. Inicia sesión o usa otro correo.");
+                CurrentStep = 1;
+            }
+            else
+            {
+                ModelState.AddModelError(
+                    "Input.RutEmpresa",
+                    "Este RUT ya está registrado. Escribe a la municipalidad para solicitar ayuda.");
+                CurrentStep = 2;
+            }
             await LoadCatalogsAsync(cancellationToken);
             return Page();
         }
 
+        TempData[nameof(EmpresaEnviadaModel.CompanyName)] = Input.NombreEmpresa.Trim();
+        TempData[nameof(EmpresaEnviadaModel.ContactEmail)] = Input.Correo.Trim();
         return RedirectToPage("/Registro/EmpresaEnviada");
+    }
+
+    public async Task<IActionResult> OnPostEmailAvailabilityAsync(
+        [FromForm] string email,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(email) ||
+            email.Length > 255 ||
+            !new EmailAddressAttribute().IsValid(email))
+        {
+            return BadRequest();
+        }
+
+        var available = !await authService.IsEmailRegisteredAsync(email, cancellationToken);
+        return new JsonResult(new { available });
     }
 
     private async Task LoadCatalogsAsync(CancellationToken cancellationToken)
@@ -81,6 +118,40 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
         Industries = catalogs.Industries;
         CompanyTypes = catalogs.Types;
         Communes = catalogs.Communes;
+    }
+
+    private static string? NormalizeWebsiteUrl(string? website)
+    {
+        if (string.IsNullOrWhiteSpace(website))
+        {
+            return null;
+        }
+
+        var trimmed = website.Trim();
+        return System.Text.RegularExpressions.Regex.IsMatch(
+            trimmed, @"^[a-z][a-z\d+.-]*://", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            ? trimmed
+            : $"https://{trimmed}";
+    }
+
+    private void SetCurrentStepFromValidationErrors()
+    {
+        var stepOneFields = new[]
+        {
+            nameof(Input.Correo), nameof(Input.Password), nameof(Input.ConfirmarPassword),
+            nameof(Input.NombresContacto), nameof(Input.ApellidosContacto), nameof(Input.CargoContacto),
+            nameof(Input.TelefonoContacto), nameof(Input.AceptaTerminos)
+        };
+        var stepOneHasErrors = stepOneFields.Any(field =>
+            ModelState.Any(entry => entry.Key.EndsWith(field, StringComparison.OrdinalIgnoreCase) &&
+                                    entry.Value?.Errors.Count > 0));
+        if (stepOneHasErrors)
+        {
+            CurrentStep = 1;
+            return;
+        }
+
+        CurrentStep = 2;
     }
 
     public sealed class RegistrationInput
@@ -100,12 +171,12 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
         public string ConfirmarPassword { get; set; } = string.Empty;
 
         [Required, MinLength(2), MaxLength(100)]
-        [RegularExpression(@"^[\p{L}\s'-]+$", ErrorMessage = "Usa solo letras, espacios, apóstrofes o guiones.")]
+        [RegularExpression(@"^[\p{L}\s-]+$", ErrorMessage = "Usa solo letras, espacios y guiones.")]
         [Display(Name = "Nombres")]
         public string NombresContacto { get; set; } = string.Empty;
 
         [Required, MinLength(2), MaxLength(100)]
-        [RegularExpression(@"^[\p{L}\s'-]+$", ErrorMessage = "Usa solo letras, espacios, apóstrofes o guiones.")]
+        [RegularExpression(@"^[\p{L}\s-]+$", ErrorMessage = "Usa solo letras, espacios y guiones.")]
         [Display(Name = "Apellidos")]
         public string ApellidosContacto { get; set; } = string.Empty;
 
@@ -114,7 +185,7 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
         public string CargoContacto { get; set; } = string.Empty;
 
         [Required]
-        [RegularExpression(@"^\+?[0-9\s().-]{8,20}$", ErrorMessage = "Ingresa un número de teléfono válido.")]
+        [RegularExpression(@"^[0-9]( ?[0-9]{4}){2}$", ErrorMessage = "Ingresa un teléfono móvil chileno de 9 dígitos.")]
         [Display(Name = "Teléfono")]
         public string TelefonoContacto { get; set; } = string.Empty;
 
@@ -146,11 +217,11 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
         public int IdComuna { get; set; }
 
         [Required]
-        [RegularExpression(@"^\+?[0-9\s().-]{8,20}$", ErrorMessage = "Ingresa un número de teléfono válido.")]
+        [RegularExpression(@"^[0-9]( ?[0-9]{4}){2}$", ErrorMessage = "Ingresa un teléfono chileno de 9 dígitos.")]
         [Display(Name = "Teléfono de la empresa")]
         public string TelefonoEmpresa { get; set; } = string.Empty;
 
-        [Url(ErrorMessage = "Ingresa una dirección web completa, por ejemplo https://www.empresa.cl")]
+        [WebsiteAddress]
         [MaxLength(255)]
         [Display(Name = "Sitio web")]
         public string? SitioWeb { get; set; }
@@ -158,5 +229,29 @@ public sealed class EmpresaModel(AuthService authService, CompanyService company
         [MaxLength(2000)]
         [Display(Name = "Descripción")]
         public string? Descripcion { get; set; }
+    }
+}
+
+public sealed class WebsiteAddressAttribute : ValidationAttribute
+{
+    public WebsiteAddressAttribute() =>
+        ErrorMessage = "Ingresa un sitio web válido, por ejemplo www.empresa.cl.";
+
+    public override bool IsValid(object? value)
+    {
+        if (value is null || string.IsNullOrWhiteSpace(value.ToString()))
+        {
+            return true;
+        }
+
+        var address = value.ToString()!.Trim();
+        var candidate = System.Text.RegularExpressions.Regex.IsMatch(
+            address, @"^[a-z][a-z\d+.-]*://", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            ? address
+            : $"https://{address}";
+
+        return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+               (uri.Host.Contains('.') || uri.IsLoopback);
     }
 }

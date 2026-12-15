@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using ProviEmplea.Web.Configuration;
 using ProviEmplea.Web.Contracts.Auth;
+using ProviEmplea.Web.Data.Entities;
 using ProviEmplea.Web.Services;
 
 namespace ProviEmplea.Web.Pages;
@@ -21,6 +22,11 @@ public sealed class LoginModel(
     [TempData]
     public string? RegistrationNotice { get; set; }
 
+    [TempData]
+    public string? CompanyApprovalNotice { get; set; }
+
+    public CompanyLoginStatus? CompanyStatusNotice { get; private set; }
+
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -28,13 +34,33 @@ public sealed class LoginModel(
             return Page();
         }
 
-        var user = await authService.LoginAsync(Input, cancellationToken);
-        if (user is null)
+        var attempt = await authService.LoginAsync(Input, cancellationToken);
+        if (attempt is null)
         {
             ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
             return Page();
         }
 
+        if (!attempt.CanAccess)
+        {
+            AuthCookie.Delete(HttpContext);
+            CompanyStatusNotice = attempt.CompanyStatus;
+            if (CompanyStatusNotice is null)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "No fue posible verificar el estado de la empresa. Contacta al equipo municipal de ProviEmplea.");
+            }
+            return Page();
+        }
+
+        var user = attempt.User;
+        if (user.IdRol == 3 && attempt.CompanyStatus is { Status: "Validada" } companyStatus)
+        {
+            CompanyApprovalNotice = companyStatus.UpdatedAt is { } validatedAt
+                ? $"Tu empresa fue validada el {validatedAt.ToLocalTime():dd/MM/yyyy}."
+                : "Tu empresa fue validada. Ya puedes usar las funciones disponibles para empresas.";
+        }
         var token = await authService.CreateTokenAsync(user, cancellationToken);
         AuthCookie.Append(HttpContext, token, jwtSettings.Value.ExpiresMinutes, environment.IsDevelopment());
 
