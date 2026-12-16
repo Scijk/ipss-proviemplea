@@ -44,11 +44,19 @@ public sealed class AuthController(AuthService authService, CompanyService compa
                 null));
         }
 
-        var token = await authService.CreateTokenAsync(user, cancellationToken);
+        if (!user.CanAccess)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse<object>(
+                false,
+                "La empresa aún no está aprobada y no puede iniciar sesión.",
+                user.CompanyStatus));
+        }
+
+        var token = await authService.CreateTokenAsync(user.User, cancellationToken);
         return Ok(new ApiResponse<LoginData>(
             true,
             "Login exitoso",
-            new LoginData(token, user)));
+            new LoginData(token, user.User)));
     }
 
     [HttpPost("register/talento")]

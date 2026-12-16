@@ -19,6 +19,9 @@ public sealed class InicioModel(CompanyService companyService) : PageModel
     [TempData]
     public string? Error { get; set; }
 
+    [TempData]
+    public string? CompanyApprovalNotice { get; set; }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         Validation = await companyService.GetValidationStatusAsync(CurrentUserId, cancellationToken);

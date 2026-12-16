@@ -13,6 +13,18 @@ public sealed record LoginData(
     [property: JsonPropertyName("token")] string Token,
     [property: JsonPropertyName("usuario")] AuthenticatedUser Usuario);
 
+public sealed record LoginAttempt(
+    AuthenticatedUser User,
+    bool CanAccess,
+    CompanyLoginStatus? CompanyStatus);
+
+public sealed record CompanyLoginStatus(
+    [property: JsonPropertyName("estado")] string Status,
+    [property: JsonPropertyName("empresa")] string CompanyName,
+    [property: JsonPropertyName("motivo")] string? Reason,
+    [property: JsonPropertyName("comentario")] string? Comment,
+    [property: JsonPropertyName("fecha_actualizacion")] DateTime? UpdatedAt);
+
 public sealed record RegisteredUser(
     [property: JsonPropertyName("id_usuario")] Guid IdUsuario,
     [property: JsonPropertyName("correo")] string Correo,

@@ -1,5 +1,6 @@
 @page "/empresa/inicio"
 @model ProviEmplea.Web.Pages.Empresa.InicioModel
+@using ProviEmplea.Web.Services
 @{
     ViewData["Title"] = "Estado de validación";
 }
@@ -7,6 +8,13 @@
 <section class="content-page">
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.CompanyApprovalNotice))
+    {
+        <div class="alert alert-success company-approved-notice" role="status">
+            <strong>@Model.CompanyApprovalNotice</strong>
+            <span>El perfil de la empresa está disponible para editar.</span>
+        </div>
+    }
     @if (Model.Validation is not null && Model.Profile is not null)
     {
         var status = Model.Validation.MunicipalityStatus;
@@ -15,7 +23,7 @@
             <h1>Hola, @Model.Profile.NombresContacto</h1>
             @if (status == "Validada")
             {
-                <p>Tu empresa está validada. Ya puedes usar la vitrina y crear solicitudes.</p>
+                <p>Tu empresa está aprobada. ¿Por dónde quieres empezar?</p>
             }
             else if (status == "Pendiente")
             {
@@ -57,23 +65,31 @@
 
         @if (status == "Validada")
         {
-            <div class="row g-3 mb-4">
-                <div class="col-md-6"><div class="content-card"><h2>Vitrina de talentos</h2><p>Explora perfiles locales disponibles.</p><a asp-page="/Empresa/Vitrina">Ir a la vitrina</a></div></div>
-                <div class="col-md-6"><div class="content-card"><h2>Solicitudes</h2><p>Crea solicitudes y revisa su estado.</p><a asp-page="/Empresa/Solicitudes">Ver solicitudes</a></div></div>
+            <div class="company-dashboard-links">
+                <a class="content-card company-dashboard-link" asp-page="/Empresa/Vitrina">
+                    <span class="company-dashboard-link-title">Vitrina de talentos</span>
+                    <span>Explora perfiles de vecinos y vecinas que buscan empleo.</span>
+                    <strong>Conocer más <span aria-hidden="true">→</span></strong>
+                </a>
+                <a class="content-card company-dashboard-link" asp-page="/Empresa/Solicitudes">
+                    <span class="company-dashboard-link-title">Solicitudes</span>
+                    <span>Próximamente podrás crear solicitudes y revisar su estado.</span>
+                    <strong>Conocer más <span aria-hidden="true">→</span></strong>
+                </a>
             </div>
         }
 
         <section class="content-card">
-            <div class="d-flex justify-content-between align-items-center">
+            <div class="company-profile-card-heading">
                 <h2>Perfil de la empresa</h2>
                 <a class="btn btn-outline-primary" asp-page="/Empresa/Perfil">Editar perfil</a>
             </div>
             <dl class="profile-facts">
-                <div><dt>RUT</dt><dd>@Model.Profile.RutEmpresa</dd></div>
+                <div><dt>RUT</dt><dd>@ChileanNationalId.Format(Model.Profile.RutEmpresa)</dd></div>
                 <div><dt>Razón social</dt><dd>@Model.Profile.NombreEmpresa</dd></div>
                 <div><dt>Rubro</dt><dd>@Model.Profile.Rubro</dd></div>
                 <div><dt>Tipo</dt><dd>@Model.Profile.TipoEmpresa</dd></div>
-                <div><dt>Dirección</dt><dd>@Model.Profile.Direccion @(Model.Profile.Comuna is null ? "" : $", {Model.Profile.Comuna}")</dd></div>
+                <div><dt>Dirección</dt><dd>@Model.Profile.Direccion@(Model.Profile.Comuna is null ? "" : $", {Model.Profile.Comuna}")</dd></div>
                 <div><dt>Teléfono</dt><dd>@(Model.Profile.TelefonoEmpresa ?? "No informado")</dd></div>
             </dl>
         </section>

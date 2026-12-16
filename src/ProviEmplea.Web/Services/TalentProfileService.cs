@@ -298,4 +298,22 @@ public static partial class ChileanNationalId
 
         return normalized[^1] == expectedCheckDigit ? normalized : null;
     }
+
+    public static string Format(string value)
+    {
+        var normalized = Separators().Replace(value, string.Empty).ToUpperInvariant();
+        if (!Regex.IsMatch(normalized, @"^\d{7,8}[0-9K]$", RegexOptions.CultureInvariant))
+        {
+            return value;
+        }
+
+        var body = normalized[..^1];
+        var groups = new List<string>();
+        for (var end = body.Length; end > 0; end -= 3)
+        {
+            groups.Add(body[Math.Max(0, end - 3)..end]);
+        }
+        groups.Reverse();
+        return $"{string.Join(".", groups)}-{normalized[^1]}";
+    }
 }

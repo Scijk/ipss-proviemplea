@@ -19,9 +19,9 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
         new(1, "Contratación directa"), new(2, "EST"), new(3, "Outsourcing")
     ];
 
-    public Task<CompanyProfileResponse?> GetProfileAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<CompanyProfileResponse?> GetProfileAsync(Guid userId, CancellationToken cancellationToken)
     {
-        return db.CompanyUsers
+        var profile = await db.CompanyUsers
             .AsNoTracking()
             .Where(membership => membership.UserId == userId &&
                                  membership.User.DeletedAt == null &&
@@ -49,6 +49,17 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
                 membership.Position,
                 membership.Company.MunicipalityStatus))
             .SingleOrDefaultAsync(cancellationToken);
+        if (profile is null)
+        {
+            return null;
+        }
+
+        return profile with
+        {
+            Rubro = RegistrationIndustries.SingleOrDefault(item => item.Id == profile.IdRubro)?.Name ?? profile.Rubro,
+            TipoEmpresa = RegistrationCompanyTypes.SingleOrDefault(item => item.Id == profile.IdTipoEmpresa)?.Name
+                ?? profile.TipoEmpresa
+        };
     }
 
     public async Task<CompanyProfileResponse?> UpdateProfileAsync(
@@ -120,14 +131,19 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
                 membership.Company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
                     .Select(item => item.Reason).FirstOrDefault(),
                 membership.Company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
-                    .Select(item => item.Comment).FirstOrDefault()))
+                    .Select(item => item.Comment).FirstOrDefault(),
+                membership.Company.ValidationHistory
+                    .Where(item => item.Status == CompanyValidationStatus.Validated)
+                    .OrderByDescending(item => item.CreatedAt)
+                    .Select(item => (DateTime?)item.CreatedAt)
+                    .FirstOrDefault()))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<CompanyReviewResponse>> GetPendingReviewsAsync(
         CancellationToken cancellationToken)
     {
-        return await db.Companies.AsNoTracking()
+        var companies = await db.Companies.AsNoTracking()
             .Where(company => company.DeletedAt == null &&
                               company.MunicipalityStatus != CompanyValidationStatus.Validated)
             .OrderBy(company => company.CreatedAt)
@@ -145,6 +161,8 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
                 company.Phone,
                 company.Website,
                 company.Presentation,
+                company.IndustryId,
+                company.CompanyTypeId,
                 company.MunicipalityStatus,
                 company.ResubmissionCount,
                 company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
@@ -152,6 +170,13 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
                 company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
                     .Select(item => item.Comment).FirstOrDefault()))
             .ToListAsync(cancellationToken);
+        return companies.Select(company => company with
+        {
+            Industry = RegistrationIndustries.SingleOrDefault(item => item.Id == company.IdRubro)?.Name
+                ?? company.Industry,
+            CompanyType = RegistrationCompanyTypes.SingleOrDefault(item => item.Id == company.IdTipoEmpresa)?.Name
+                ?? company.CompanyType
+        }).ToList();
     }
 
     public async Task<(bool Updated, string? Error, string? Status)> ReviewCompanyAsync(

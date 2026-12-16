@@ -21,7 +21,7 @@ public sealed class AuthService(
     private const string PendingStatus = "Pendiente";
     private const string ApprovedStatus = "Aprobado";
 
-    public async Task<AuthenticatedUser?> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public async Task<LoginAttempt?> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var email = NormalizeEmail(request.Correo);
         var user = await db.Users
@@ -34,14 +34,36 @@ public sealed class AuthService(
             return null;
         }
 
-        var municipalityStatus = user.RoleId == CompanyRoleId
-            ? await db.CompanyUsers
-                .Where(membership => membership.UserId == user.Id)
-                .Select(membership => membership.Company.MunicipalityStatus)
-                .SingleOrDefaultAsync(cancellationToken)
-            : null;
-        return new AuthenticatedUser(
-            user.Id, user.Email, user.RoleId, user.ValidationStatus, municipalityStatus);
+        CompanyLoginStatus? companyStatus = null;
+        if (user.RoleId == CompanyRoleId)
+        {
+            companyStatus = await db.CompanyUsers
+                .AsNoTracking()
+                .Where(membership => membership.UserId == user.Id &&
+                                     membership.Company.DeletedAt == null)
+                .Select(membership => new CompanyLoginStatus(
+                    membership.Company.MunicipalityStatus,
+                    membership.Company.Name,
+                    membership.Company.ValidationHistory
+                        .OrderByDescending(history => history.CreatedAt)
+                        .Select(history => history.Reason)
+                        .FirstOrDefault(),
+                    membership.Company.ValidationHistory
+                        .OrderByDescending(history => history.CreatedAt)
+                        .Select(history => history.Comment)
+                        .FirstOrDefault(),
+                    membership.Company.ValidationHistory
+                        .OrderByDescending(history => history.CreatedAt)
+                        .Select(history => (DateTime?)history.CreatedAt)
+                        .FirstOrDefault()))
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        var authenticatedUser = new AuthenticatedUser(
+            user.Id, user.Email, user.RoleId, user.ValidationStatus, companyStatus?.Status);
+        var canAccess = user.RoleId != CompanyRoleId ||
+                        companyStatus?.Status == CompanyValidationStatus.Validated;
+        return new LoginAttempt(authenticatedUser, canAccess, companyStatus);
     }
 
     public async Task<string> CreateTokenAsync(AuthenticatedUser user, CancellationToken cancellationToken)
@@ -261,6 +283,14 @@ public sealed class AuthService(
         await transaction.CommitAsync(cancellationToken);
         return new RegisteredUser(
             user.Id, user.Email, user.ValidationStatus, CompanyValidationStatus.Pending);
+    }
+
+    public Task<bool> IsEmailRegisteredAsync(string email, CancellationToken cancellationToken)
+    {
+        var normalizedEmail = NormalizeEmail(email);
+        return db.Users.AnyAsync(
+            user => user.Email == normalizedEmail,
+            cancellationToken);
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

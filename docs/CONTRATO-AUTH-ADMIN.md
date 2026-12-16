@@ -2,16 +2,16 @@
 
 Primer corte implementado en ASP.NET Core. El API queda bajo `/api/v1`, consume y responde JSON, y conserva los nombres de campos principales del API legado. La referencia de origen y sus diferencias pendientes están en [MIGRATION-INVENTORY.md](MIGRATION-INVENTORY.md).
 
-La interfaz Razor incluye `/login`, `/registro/talento`, `/registro/empresa`, `/empresa/inicio`, `/empresa/perfil`, `/admin/empresas` y las áreas de talento/selección. Las funciones de vitrina y solicitudes empresariales requieren rol Empresa y estado municipal `Validada`.
+La interfaz Razor incluye `/login`, `/registro/talento`, `/registro/empresa`, `/empresa/inicio`, `/empresa/perfil`, `/admin/empresas` y las áreas de talento/selección. Las funciones de empresa requieren rol Empresa y, para selección, estado municipal `Validada`. En Razor, el espacio de empresa tiene Inicio y edición del Perfil; Vitrina, Solicitudes y Mi cuenta muestran una pantalla temporal “Estamos trabajando”. Los servicios/endpoints de selección existen, pero no se deben confundir con esas pantallas todavía no disponibles.
 
 ## Endpoints
 
 | Método y ruta | Acceso | Respuesta satisfactoria |
 |---|---|---|
-| `POST /api/v1/auth/login` | Público; 10 intentos por minuto/IP | `200` con JWT y usuario; `401` con credenciales inválidas. |
+| `POST /api/v1/auth/login` | Público; 10 intentos por minuto/IP | `200` con JWT y usuario para una cuenta habilitada; `401` con mensaje genérico para credenciales inválidas; `403` para credenciales correctas de una empresa aún no validada, con el estado municipal en `data` y sin emitir JWT. |
 | `POST /api/v1/auth/register/talento` | Público | `201`; queda en estado `Pendiente`. Correo duplicado: `409`. |
 | `GET /api/v1/auth/register/empresa/catalogos` | Público | `200` con rubros, tipos de empresa y catálogo de comunas. |
-| `POST /api/v1/auth/register/empresa` | Público | `201`; crea usuario, empresa, asociación e historial inicial en una transacción. Correo/RUT duplicado: `409`; referencias inválidas: `400`. Requiere datos de contacto y empresa, comuna válida y aceptación de términos. La cuenta puede iniciar sesión, pero queda pendiente de validación municipal. |
+| `POST /api/v1/auth/register/empresa` | Público | `201`; crea usuario, empresa, asociación e historial inicial en una transacción. Correo/RUT duplicado: `409`; referencias inválidas: `400`. Requiere datos de contacto y empresa, comuna válida y aceptación de términos. La cuenta queda pendiente y no puede iniciar sesión hasta ser validada. |
 | `GET /api/v1/admin/usuarios` | JWT, rol `admin` | `200`, respuesta paginada; filtros `rol` y `estado_validacion`, parámetros `page` (1+) y `limit` (1-100). |
 | `PATCH /api/v1/admin/usuarios/{id}/validar` | JWT, rol `admin` | `200`; permite `Pendiente`, `Aprobado` o `Rechazado`; usuario inexistente: `404`. |
 | `/api/v1/talento/perfil`, `/experiencia`, `/certificado-residencia` | JWT, rol `talento` | Consulta y actualización del perfil y experiencia; el certificado solo es descargable por su propietario o Admin. |
@@ -49,17 +49,21 @@ El rubro, tipo, comuna y contacto son obligatorios; no se asignan catálogos por
 
 - Una cuenta de talento pendiente puede completar nombre, RUT, teléfono y experiencia, y cargar un certificado de residencia PDF/Word/JPG/PNG de hasta 5 MB. Se almacena fuera de `wwwroot`; la aprobación se rechaza mientras falten el perfil o el certificado.
 - La empresa nueva queda `Pendiente`; el acceso de la cuenta se guarda de forma independiente. Admin puede validar, rechazar o solicitar contacto. El primer rechazo permite una corrección y un reenvío; el rechazo posterior conduce a `Requiere contacto`. Las decisiones quedan en `HISTORIAL_VALIDACION_EMPRESA`.
+- Para autenticación de empresa, primero se validan correo y contraseña. Si son incorrectos, el mensaje no revela si existe una empresa. Si son correctos pero el estado municipal no es `Validada`, Razor informa `Pendiente`, `Rechazada` o `Requiere contacto` y no crea cookie de sesión; el API responde `403` con estado, empresa y último motivo/comentario disponibles, sin token. Cuando la empresa está `Validada`, el primer ingreso puede mostrar la fecha de validación registrada en el historial.
+- La pantalla de rechazo deriva a contacto municipal. El reenvío disponible actualmente requiere el flujo autenticado; no se ha integrado correo transaccional ni enlace seguro por email, por lo que las pantallas no afirman que se haya enviado una notificación.
+- Tras autenticarse, la navegación empresa muestra Inicio, Perfil de la empresa, Vitrina de talentos, Solicitudes y Mi cuenta. Vitrina, Solicitudes y Mi cuenta son placeholders Razor (“Estamos trabajando”); el perfil sí permite editar la información. Los endpoints/servicios de selección deben mantenerse sujetos a autorización y validación municipal independientemente de lo que muestre el menú.
+- El RUT se persiste normalizado y se formatea como `12.345.678-5` solo para presentación en Perfil e Inicio. La vista obtiene los nombres de Rubro y Tipo desde los IDs canónicos del catálogo de aplicación, evitando que etiquetas dañadas de Oracle se presenten en esas dos pantallas; la base de datos puede repararse con `016-repair-company-catalog-unicode.sql`.
 - El CV ciego expone un ID opaco y experiencias estructuradas (lugar de trabajo, cargo y fechas). No expone identidad ni campos de texto libre como resumen o descripción, porque podrían incluir datos identificatorios.
 - Las solicitudes siguen provisionalmente los estados `Solicitado`, `Contactado`, `Entrevista`, `Seleccionado`, `No seleccionado` y `Cerrado`. Admin/OMIL administra las transiciones; empresa y talento consultan solo sus solicitudes.
-- El esquema adicional de validación está en [013-company-validation-flow.sql](../src/ProviEmplea.Web/Data/Schema/013-company-validation-flow.sql) y el catálogo en [014-seed-communes.sql](../src/ProviEmplea.Web/Data/Schema/014-seed-communes.sql). Son scripts incrementales de ejecución única salvo la carga idempotente del catálogo; aún no son migraciones EF versionadas.
+- El esquema adicional de validación está en [013-company-validation-flow.sql](../src/ProviEmplea.Web/Data/Schema/013-company-validation-flow.sql) y el catálogo de comunas en [014-seed-communes.sql](../src/ProviEmplea.Web/Data/Schema/014-seed-communes.sql). `015-repair-commune-unicode.sql` repara datos de comunas existentes y `016-repair-company-catalog-unicode.sql` restablece rubros/tipos por ID; aplicar estos scripts de reparación solo si los datos de la instalación están dañados. Son scripts incrementales/bootstrap, no migraciones EF versionadas.
 
 ## Autenticación
 
-- Los tokens nuevos usan HMAC-SHA256, issuer y audience requeridos, vencimiento configurable y claims de usuario/rol; Empresa incluye además el estado municipal al iniciar sesión.
+- Los tokens nuevos usan HMAC-SHA256, issuer y audience requeridos, vencimiento configurable y claims de usuario/rol; los tokens emitidos a empresas validadas incluyen también el estado municipal. Las empresas no validadas no reciben token.
 - En desarrollo el contrato OpenAPI JSON se publica en `/openapi/v1.json`; no se configuran formatters XML.
 - Los IDs de rol se conservan: Admin `1`, Talento `2`, Empresa `3`. Los nombres de rol (`admin`, `talento`, `empresa`) se emiten como claims para autorización.
 - El token legado no necesariamente contiene issuer/audience; no se acepta automáticamente. Consumidores y despliegue deben coordinar un cambio de token.
-- El endpoint de API devuelve el bearer token en JSON para clientes REST autorizados. No almacenar tokens de navegador en `localStorage`/`sessionStorage`; la autenticación Razor deberá usar el mecanismo seguro descrito en el spec (cookie `HttpOnly`, `Secure`, `SameSite` y antifalsificación).
+- El endpoint de API devuelve el bearer token en JSON para clientes REST autorizados. No almacenar tokens de navegador en `localStorage`/`sessionStorage`; Razor guarda el token en cookie `HttpOnly`, `Secure` fuera de Development, `SameSite=Strict`, y protege formularios con antifalsificación.
 - Refresh/revocación y coexistencia durante la transición no están implementados; definirlos antes de aprobar el contrato externo para producción.
 - Las contraseñas nuevas usan bcrypt con costo 10, compatible en formato con bcryptjs; debe comprobarse con hashes ficticios generados por el legado antes de habilitar migración de cuentas.
 
