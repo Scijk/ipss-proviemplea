@@ -6,7 +6,7 @@ using ProviEmplea.Web.Services;
 
 namespace ProviEmplea.Web.Pages.Admin;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,asesor")]
 public sealed class SolicitudesModel(RecruitmentService recruitmentService) : PageModel
 {
     public IReadOnlyList<AdminRecruitmentRequestResponse> Requests { get; private set; } = [];

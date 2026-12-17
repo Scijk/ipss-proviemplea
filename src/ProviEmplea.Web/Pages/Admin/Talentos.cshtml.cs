@@ -5,7 +5,7 @@ using ProviEmplea.Web.Services;
 
 namespace ProviEmplea.Web.Pages.Admin;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,asesor")]
 public sealed class TalentosModel(
     TalentProfileService profileService,
     AdminUserService adminUserService) : PageModel
@@ -23,8 +23,19 @@ public sealed class TalentosModel(
         PendingTalents = await profileService.GetPendingReviewsAsync(cancellationToken);
     }
 
-    public async Task<IActionResult> OnPostApproveAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostApproveAsync(
+        Guid userId,
+        bool nameAndRutMatch,
+        bool addressInProvidencia,
+        bool proofIsValid,
+        CancellationToken cancellationToken)
     {
+        if (!nameAndRutMatch || !addressInProvidencia || !proofIsValid)
+        {
+            Error = "Confirma las tres verificaciones antes de aprobar el talento.";
+            return RedirectToPage("/Admin/DetalleTalento", new { userId });
+        }
+
         try
         {
             var updated = await adminUserService.UpdateValidationStatusAsync(

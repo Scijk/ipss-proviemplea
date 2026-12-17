@@ -1,0 +1,105 @@
+@page "/admin/talentos/{userId:guid}"
+@model ProviEmplea.Web.Pages.Admin.DetalleTalentoModel
+@{
+    ViewData["Title"] = "Revisión de talento";
+    var talent = Model.Talent!;
+    var inlineDocument = talent.ProofExtension is "pdf" or "jpg" or "jpeg" or "png";
+}
+
+<section class="admin-review-detail">
+    <a class="admin-back-link" asp-page="/Admin/Bandeja" asp-route-tipo="talentos">← Volver a la bandeja</a>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
+
+    <header class="admin-detail-heading">
+        <div>
+            <h1>@(talent.FullName ?? "Perfil incompleto")</h1>
+            <div class="admin-detail-badges">
+                <span class="admin-detail-badge">Talento</span>
+                <span class="admin-detail-badge admin-detail-badge-pending">Pendiente</span>
+                <span class="admin-detail-badge">Envío 1 de 2</span>
+                <span class="admin-detail-badge admin-detail-badge-neutral">Enviado @talent.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy")</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-detail-grid">
+        <div class="admin-detail-column">
+            <section class="admin-detail-card">
+                <h2>Datos de identidad</h2>
+                <dl class="admin-identity-grid">
+                    <div><dt>RUT</dt><dd>@(talent.NationalId is null ? "Pendiente" : ProviEmplea.Web.Services.ChileanNationalId.Format(talent.NationalId))</dd></div>
+                    <div><dt>Fecha de nacimiento</dt><dd>@(talent.BirthDate?.ToString("dd/MM/yyyy") ?? "No informada")</dd></div>
+                    <div><dt>Nombre</dt><dd>@(talent.FullName ?? "Pendiente")</dd></div>
+                    <div><dt>Dirección declarada</dt><dd>@(string.IsNullOrWhiteSpace(talent.Address) ? "No informada" : talent.Address)</dd></div>
+                    <div><dt>Comuna</dt><dd>@(talent.ResidenceCommune ?? "No informada")</dd></div>
+                    <div><dt>Correo</dt><dd>@talent.Email</dd></div>
+                    <div><dt>Teléfono</dt><dd>@(talent.Phone ?? "Pendiente")</dd></div>
+                </dl>
+            </section>
+
+            <section class="admin-detail-card">
+                <h2>Verificación</h2>
+                <div class="admin-checklist">
+                    <label><input form="approve-talent" type="checkbox" name="nameAndRutMatch" value="true" required /> El nombre y el RUT coinciden con el certificado</label>
+                    <label><input form="approve-talent" type="checkbox" name="addressInProvidencia" value="true" required /> El domicilio del certificado está en Providencia</label>
+                    <label><input form="approve-talent" type="checkbox" name="proofIsValid" value="true" required /> El certificado está vigente</label>
+                </div>
+                <p class="admin-detail-muted">Estas confirmaciones se revisan al aprobar, pero no se almacenan como bitácora en esta versión.</p>
+            </section>
+        </div>
+
+        <section class="admin-detail-card admin-document-card">
+            <header>
+                <h2>Certificado de residencia</h2>
+                @if (talent.HasProofOfResidence)
+                {
+                    <div>
+                        @if (inlineDocument)
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener"
+                               href="/api/v1/admin/talentos/@talent.UserId/certificado?inline=true">Abrir en pestaña nueva</a>
+                        }
+                        <a class="btn btn-outline-secondary btn-sm"
+                           href="/api/v1/admin/talentos/@talent.UserId/certificado">Descargar</a>
+                    </div>
+                }
+            </header>
+            @if (!talent.HasProofOfResidence)
+            {
+                <div class="admin-document-empty">No se ha cargado un certificado de residencia.</div>
+            }
+            else if (talent.ProofExtension is "pdf" or "jpg" or "jpeg" or "png")
+            {
+                <iframe class="admin-document-preview"
+                        title="Certificado de residencia"
+                        src="/api/v1/admin/talentos/@talent.UserId/certificado?inline=true"></iframe>
+                <small class="admin-detail-muted">Cargado @(talent.ProofUploadedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "sin fecha disponible")</small>
+            }
+            else
+            {
+                <div class="admin-document-empty">
+                    <strong>Documento @talent.ProofExtension?.ToUpperInvariant()</strong>
+                    <span>El formato no admite vista previa; descarga el archivo para revisarlo.</span>
+                </div>
+            }
+        </section>
+    </div>
+
+    <footer class="admin-decision-bar">
+        <p>Al aprobar, la cuenta queda habilitada. La decisión actualiza el estado de validación.</p>
+        <div class="admin-decision-actions">
+            <button class="btn btn-outline-danger" type="button" disabled title="El rechazo con motivo e historial aún no está implementado">Rechazar · próximamente</button>
+            <form id="approve-talent" method="post" asp-page-handler="Approve">
+                <input type="hidden" name="userId" value="@talent.UserId" />
+                <button class="btn btn-success" type="submit"
+                        disabled="@(string.IsNullOrWhiteSpace(talent.FullName) || string.IsNullOrWhiteSpace(talent.NationalId) || string.IsNullOrWhiteSpace(talent.Phone) || !talent.HasProofOfResidence)">
+                    Aprobar
+                </button>
+            </form>
+        </div>
+    </footer>
+</section>

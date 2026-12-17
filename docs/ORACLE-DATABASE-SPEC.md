@@ -6,16 +6,20 @@
 - El contenedor inició con SID `ORCLCDB`, puerto `1521` y estado `OPEN`.
 - Esta imagen es una distribución de terceros. Sirve para pruebas locales, pero no está aprobada como distribución institucional ni reemplaza una imagen oficial construida con binarios licenciados.
 - Objetivo institucional: Oracle Database 19c con imagen oficial construida desde medios autorizados.
-- Validación realizada: 34 tablas visibles en el propietario, 3 roles, 6 estados de seguimiento y 13 tablas principales del modelo completo.
+- Validación realizada: 34 tablas visibles en el propietario, 4 roles (admin, talento, empresa y asesor), 6 estados de seguimiento y 13 tablas principales del modelo completo.
 - Validación realizada: la cuenta runtime puede leer e insertar/actualizar/eliminar con rollback; una creación de tabla DDL fue rechazada con `ORA-01031`.
 
 ## Distribución Docker
 
-Usar `docker-compose.oracle.yml` solo para desarrollo local:
+Usar `setup-local.ps1` desde PowerShell para iniciar o detectar el contenedor y aplicar el esquema local en orden:
 
 ```powershell
-Copy-Item .env.oracle.example .env
-docker compose --env-file .env -f docker-compose.oracle.yml up -d
+.\setup-local.ps1
+```
+
+El instalador genera `.env` con una contraseña aleatoria solo si necesita crear el contenedor; el archivo está excluido de Git. Para inspección manual del contenedor:
+
+```powershell
 docker logs -f ipss-oracle19c
 docker exec ipss-oracle19c bash -lc 'export ORACLE_SID=ORCLCDB; export ORACLE_HOME=/opt/oracle/product/19c/dbhome_1; export PATH=$ORACLE_HOME/bin:$PATH; sqlplus / as sysdba'
 ```
@@ -65,10 +69,26 @@ Aplicar una sola vez, por `PROVIEMPLEA_DDL`, en este orden:
 6. `014-seed-communes.sql`
 7. (solo si `014` se ejecutó anteriormente con una codificación incompatible) `015-repair-commune-unicode.sql`
 8. (solo si las etiquetas de rubro/tipo quedaron dañadas por una ejecución previa de `001`) `016-repair-company-catalog-unicode.sql`
-9. otorgar permisos DML y crear sinónimos para `PROVIEMPLEA`
+9. `018-employee-advisor-role.sql` para agregar el rol `asesor` con ID 4
+10. otorgar permisos DML y crear sinónimos para `PROVIEMPLEA`
 
 Los scripts de esquema `001`–`004` y la migración `013` son de ejecución única y no deben ejecutarse sobre un esquema ya migrado. El seed de rubros y tipos en `001`, y `014`, usan literales `UNISTR` para preservar la codificación Unicode. `015` repara una sola vez etiquetas de comuna dañadas por una carga previa incompatible; `016` restaura los nombres canónicos de rubros/tipos por ID. Ambos conservan claves e integridad referencial. El script de sinónimos `009` reemplaza sinónimos existentes; no elimina tablas ni datos.
 Para una instalación que ya aplicó `001`–`004`, ejecutar `013-company-validation-flow.sql`, luego `014-seed-communes.sql`; si ya existían etiquetas dañadas, ejecutar `015-repair-commune-unicode.sql` para comunas y/o `016-repair-company-catalog-unicode.sql` para rubros y tipos. Finalmente volver a ejecutar `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle para exponer los nuevos objetos creados por `013`.
+
+### Cuentas ficticias para desarrollo local
+
+Después de aplicar `018-employee-advisor-role.sql`, los scripts locales `017-local-test-accounts.sql` y `019-local-advisor-account.sql` se ejecutan como `PROVIEMPLEA_DDL`. Son idempotentes para sus IDs ficticios y no crean objetos ni modifican otras cuentas. Dejan un Administrador y un Asesor vinculados a `FUNCIONARIOS`, un talento aprobado con experiencia para la vitrina, un talento pendiente sin comprobante, una empresa `Validada`, otra `Pendiente` y una solicitud de estado `Solicitado` entre la empresa y el talento aprobados. La comuna se resuelve por nombre y región, no por ID generado.
+
+Las cuentas usan el correo indicado en `docs/GUIA-ENTORNO-LOCAL.md` y la contraseña común `PruebaLocal2026!`. Son datos/credenciales ficticios exclusivamente locales; nunca ejecutar los seeds ni usar esas credenciales en producción. Reejecutarlos restablece los campos de los fixtures. `010-local-registration-validation.sql` permite inspeccionarlos y `012-local-registration-cleanup.sql` los elimina; revisar los deletes antes de ejecutar el cleanup. `011-local-admin-smoke-test.sql` queda como seed local mínimo del mismo Admin.
+
+### Roles de funcionarios
+
+| Rol | Acceso |
+|---|---|
+| `admin` (ID 1) | Bandeja y decisiones de validación, seguimiento de solicitudes, administración de funcionarios y resumen administrativo. |
+| `asesor` (ID 4) | Bandeja, detalles y decisiones de validación, seguimiento de solicitudes. No puede acceder al resumen ni administrar funcionarios. |
+
+El backend aplica los permisos por rol también a las páginas y endpoints; ocultar enlaces no es el control de acceso. `018-employee-advisor-role.sql` es una migración DML reejecutable, no cambia tablas. La creación de funcionarios mediante invitaciones y la edición/desactivación de sus cuentas todavía requieren implementación.
 
 ### Cambios del esquema de validación municipal (`013`)
 

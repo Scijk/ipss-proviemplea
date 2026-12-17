@@ -76,9 +76,10 @@ public sealed class LoginModel(
 
         return user.IdRol switch
         {
-            1 => RedirectToPage("/Admin/Talentos"),
+            1 => RedirectToPage("/Admin/Index"),
             2 => RedirectToPage("/Talento/Perfil"),
             3 => RedirectToPage("/Empresa/Inicio"),
+            4 => RedirectToPage("/Admin/Bandeja"),
             _ => RedirectToPage("/Index")
         };
     }

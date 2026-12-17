@@ -215,6 +215,19 @@ app.Use(async (context, next) =>
 
     await next();
 });
+app.Use(async (context, next) =>
+{
+    await next();
+
+    if (context.Response.StatusCode == StatusCodes.Status401Unauthorized &&
+        !context.Request.Path.StartsWithSegments("/api") &&
+        !context.Request.Path.StartsWithSegments("/openapi") &&
+        !context.Response.HasStarted)
+    {
+        context.Response.Clear();
+        context.Response.Redirect("/");
+    }
+});
 app.UseAuthorization();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));

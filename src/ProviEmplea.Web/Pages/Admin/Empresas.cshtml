@@ -4,14 +4,16 @@
     ViewData["Title"] = "Validación de empresas";
 }
 
-<section class="content-page">
+<section class="content-page admin-page">
     <header class="content-heading">
-        <p class="eyebrow">Administración OMIL</p>
+        <p class="eyebrow">Departamento de Empleo</p>
         <h1>Validación de empresas</h1>
-        <p>Revisa los antecedentes y registra la decisión municipal. Rechazar o solicitar contacto requiere motivo y comentario.</p>
+        <p>Selecciona una solicitud para revisar los datos, el historial disponible y registrar una decisión.</p>
     </header>
-    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
-    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
+
+    <div class="alert alert-warning" role="note">
+        Las verificaciones y evidencias del SII todavía no se registran en el sistema. La aprobación actual no está condicionada a ese checklist.
+    </div>
 
     @if (Model.Companies.Count == 0)
     {
@@ -19,58 +21,20 @@
     }
     else
     {
-        <div class="review-list">
+        <div class="admin-queue-list">
             @foreach (var company in Model.Companies)
             {
-                <article class="content-card review-card">
-                    <h2>@company.Name <small class="text-muted">· @company.MunicipalityStatus</small></h2>
-                    <dl class="profile-facts">
-                        <div><dt>RUT</dt><dd>@company.TaxId</dd></div>
-                        <div><dt>Correo</dt><dd>@company.Email</dd></div>
-                        <div><dt>Contacto</dt><dd>@company.ContactName · @company.ContactPhone</dd></div>
-                        <div><dt>Rubro / tipo</dt><dd>@company.Industry · @company.CompanyType</dd></div>
-                        <div><dt>Dirección</dt><dd>@company.Address, @company.Commune</dd></div>
-                        <div><dt>Teléfono / sitio web</dt><dd>@company.Phone · @(company.Website ?? "No informado")</dd></div>
-                        <div><dt>Descripción</dt><dd>@(company.Presentation ?? "No informada")</dd></div>
-                    </dl>
-                    @if (company.MunicipalityStatus is "Rechazada" or "Requiere contacto")
-                    {
-                        <div class="alert alert-secondary">
-                            <strong>Decisión anterior:</strong> @company.MunicipalityStatus
-                            @if (!string.IsNullOrWhiteSpace(company.Reason)) { <div>Motivo: @company.Reason</div> }
-                            @if (!string.IsNullOrWhiteSpace(company.Comment)) { <div>Comentario: @company.Comment</div> }
-                        </div>
-                    }
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <form method="post" asp-page-handler="Validate">
-                            <input type="hidden" name="companyId" value="@company.CompanyId" />
-                            <button class="btn btn-success" type="submit">Validar empresa</button>
-                        </form>
+                <article class="content-card admin-queue-card">
+                    <div>
+                        <h2>@company.Name</h2>
+                        <p>RUT @company.TaxId · @company.Email</p>
+                        <dl class="admin-queue-facts">
+                            <div><dt>Estado</dt><dd>@company.MunicipalityStatus</dd></div>
+                            <div><dt>Envío</dt><dd>@(company.ResubmissionCount + 1) de 2</dd></div>
+                            <div><dt>Rubro</dt><dd>@company.Industry</dd></div>
+                        </dl>
                     </div>
-                    <div class="row g-3">
-                        <div class="col-lg-6">
-                            <form method="post" asp-page-handler="Reject" class="border rounded p-3">
-                                <input type="hidden" name="companyId" value="@company.CompanyId" />
-                                <h3 class="h5">Rechazar</h3>
-                                <label class="form-label" for="reason-reject-@company.CompanyId">Motivo</label>
-                                <input class="form-control mb-2" id="reason-reject-@company.CompanyId" name="reason" maxlength="500" required />
-                                <label class="form-label" for="comment-reject-@company.CompanyId">Comentario</label>
-                                <textarea class="form-control mb-2" id="comment-reject-@company.CompanyId" name="comment" maxlength="2000" required></textarea>
-                                <button class="btn btn-danger" type="submit">Rechazar</button>
-                            </form>
-                        </div>
-                        <div class="col-lg-6">
-                            <form method="post" asp-page-handler="Contact" class="border rounded p-3">
-                                <input type="hidden" name="companyId" value="@company.CompanyId" />
-                                <h3 class="h5">Solicitar contacto</h3>
-                                <label class="form-label" for="reason-contact-@company.CompanyId">Motivo</label>
-                                <input class="form-control mb-2" id="reason-contact-@company.CompanyId" name="reason" maxlength="500" required />
-                                <label class="form-label" for="comment-contact-@company.CompanyId">Comentario</label>
-                                <textarea class="form-control mb-2" id="comment-contact-@company.CompanyId" name="comment" maxlength="2000" required></textarea>
-                                <button class="btn btn-info" type="submit">Requiere contacto</button>
-                            </form>
-                        </div>
-                    </div>
+                    <a class="btn btn-primary btn-sm" asp-page="/Admin/DetalleEmpresa" asp-route-companyId="@company.CompanyId">Abrir revisión</a>
                 </article>
             }
         </div>

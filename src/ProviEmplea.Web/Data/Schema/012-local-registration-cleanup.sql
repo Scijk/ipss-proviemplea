@@ -1,38 +1,49 @@
+-- Limpieza local de cuentas ficticias. Nunca ejecutar en producción.
+-- Los archivos físicos cargados por las cuentas deben eliminarse aparte de App_Data/Uploads.
+
 DELETE FROM PROVIEMPLEA_DDL.TALENTO_IDENTIDAD
 WHERE ID_TALENTO IN (
     SELECT t.ID_TALENTO
     FROM PROVIEMPLEA_DDL.TALENTOS t
     JOIN PROVIEMPLEA_DDL.USUARIOS u ON u.ID_USUARIO = t.ID_USUARIO
-    WHERE u.CORREO = 'prueba.talento@example.cl'
+    WHERE u.CORREO IN (
+        'prueba.talento@example.cl',
+        'prueba.talento.pendiente@example.cl'
+    )
 );
 
 DELETE FROM PROVIEMPLEA_DDL.TALENTOS
 WHERE ID_USUARIO IN (
     SELECT ID_USUARIO
     FROM PROVIEMPLEA_DDL.USUARIOS
-    WHERE CORREO = 'prueba.talento@example.cl'
+    WHERE CORREO IN (
+        'prueba.talento@example.cl',
+        'prueba.talento.pendiente@example.cl'
+    )
 );
-
-DELETE FROM PROVIEMPLEA_DDL.USUARIOS
-WHERE CORREO = 'prueba.talento@example.cl';
 
 DELETE FROM PROVIEMPLEA_DDL.USUARIOS_EMPRESA
 WHERE ID_USUARIO IN (
     SELECT ID_USUARIO
     FROM PROVIEMPLEA_DDL.USUARIOS
-    WHERE CORREO = 'prueba.empresa@example.cl'
+    WHERE CORREO IN (
+        'prueba.empresa@example.cl',
+        'prueba.empresa.pendiente@example.cl'
+    )
 );
 
 DELETE FROM PROVIEMPLEA_DDL.EMPRESAS
-WHERE RUT_EMPRESA = '760864285';
-
-DELETE FROM PROVIEMPLEA_DDL.USUARIOS
-WHERE CORREO = 'prueba.empresa@example.cl';
+WHERE RUT_EMPRESA IN ('760864285', '760864287', '760864295');
 
 DELETE FROM PROVIEMPLEA_DDL.USUARIOS
 WHERE CORREO IN (
     'prueba.admin@example.cl',
-    'prueba.admin2@example.cl'
+    'prueba.admin2@example.cl',
+    'prueba.asesor@example.cl',
+    'prueba.talento@example.cl',
+    'prueba.talento.pendiente@example.cl',
+    'prueba.empresa@example.cl',
+    'prueba.empresa.pendiente@example.cl'
 );
 
 COMMIT;

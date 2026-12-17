@@ -60,6 +60,7 @@ El rubro, tipo, comuna y contacto son obligatorios; no se asignan catálogos por
 ## Autenticación
 
 - Los tokens nuevos usan HMAC-SHA256, issuer y audience requeridos, vencimiento configurable y claims de usuario/rol; los tokens emitidos a empresas validadas incluyen también el estado municipal. Las empresas no validadas no reciben token.
+- Si una navegación a una página web protegida no tiene sesión válida (incluido un token de navegador expirado o inválido), la respuesta `401` redirige a `/`. Los endpoints `/api` conservan `401` para consumidores REST.
 - En desarrollo el contrato OpenAPI JSON se publica en `/openapi/v1.json`; no se configuran formatters XML.
 - Los IDs de rol se conservan: Admin `1`, Talento `2`, Empresa `3`. Los nombres de rol (`admin`, `talento`, `empresa`) se emiten como claims para autorización.
 - El token legado no necesariamente contiene issuer/audience; no se acepta automáticamente. Consumidores y despliegue deben coordinar un cambio de token.

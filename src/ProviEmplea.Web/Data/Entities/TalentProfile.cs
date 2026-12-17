@@ -14,6 +14,7 @@ public sealed class TalentProfile
     public DateTime? DeletedAt { get; set; }
 
     public User User { get; set; } = null!;
+    public TalentIdentity? Identity { get; set; }
     public ICollection<WorkExperience> WorkExperiences { get; } = new List<WorkExperience>();
     public ICollection<TalentDocument> Documents { get; } = new List<TalentDocument>();
 }

@@ -4,36 +4,81 @@
     ViewData["Title"] = "Registro de empresa";
 }
 
-<section class="company-registration-page">
-    <header class="company-registration-heading">
-        <h1 id="company-registration-title">Registra tu empresa</h1>
-        <p id="company-registration-description">Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.</p>
-    </header>
-
-    <ol class="company-registration-progress" aria-label="Pasos del registro">
-        <li class="@(Model.CurrentStep == 1 ? "is-current" : Model.CurrentStep > 1 ? "is-complete" : string.Empty)"
-            aria-current="@(Model.CurrentStep == 1 ? "step" : null)">
-            <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 1 ? "✓" : "1")</span>
-            <span class="company-progress-label">Usuario de contacto</span>
-        </li>
-        <li class="@(Model.CurrentStep == 2 ? "is-current" : Model.CurrentStep > 2 ? "is-complete" : string.Empty)"
-            aria-current="@(Model.CurrentStep == 2 ? "step" : null)">
-            <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 2 ? "✓" : "2")</span>
-            <span class="company-progress-label">Datos de la empresa</span>
-        </li>
-        <li class="@(Model.CurrentStep == 3 ? "is-current" : string.Empty)"
-            aria-current="@(Model.CurrentStep == 3 ? "step" : null)">
-            <span class="company-progress-marker" aria-hidden="true">3</span>
-            <span class="company-progress-label">Envío a validación</span>
-        </li>
-    </ol>
-
-    @if (Model.Communes.Count == 0)
-    {
-        <div class="company-registration-warning" role="status">
-            El registro estará disponible cuando se cargue el catálogo de comunas de Chile.
+<section class="auth-shell company-registration-shell">
+    <aside class="auth-aside company-registration-aside">
+        <a class="auth-aside-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+            <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+        </a>
+        <div class="company-registration-aside-content">
+            <h1>Conecta tu empresa con <span>el talento de Providencia</span></h1>
+            <p>Registra tu empresa y envíala a validación municipal para comenzar a usar ProviEmplea.</p>
+            <ol class="rt-aside-steps company-registration-aside-steps" aria-label="Etapas del registro">
+                <li class="@(Model.CurrentStep == 1 ? "is-current" : "is-done")">
+                    <span class="rt-aside-dot" aria-hidden="true">
+                        @if (Model.CurrentStep == 1) { <text>1</text> }
+                        else { <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> }
+                    </span>
+                    <div>
+                        <strong>Usuario de contacto</strong>
+                        <small>@(Model.CurrentStep == 1 ? "Crea las credenciales de acceso y agrega los datos de contacto." : "Datos de contacto ingresados.")</small>
+                    </div>
+                </li>
+                <li class="@(Model.CurrentStep == 2 ? "is-current" : string.Empty)">
+                    <span class="rt-aside-dot" aria-hidden="true">2</span>
+                    <div>
+                        <strong>Datos de la empresa</strong>
+                        <small>Completa la información para la revisión municipal.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="rt-aside-dot" aria-hidden="true">3</span>
+                    <div>
+                        <strong>Envío a validación</strong>
+                        <small>La solicitud quedará pendiente de revisión.</small>
+                    </div>
+                </li>
+            </ol>
         </div>
-    }
+        <img class="auth-municipal-logo" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
+    </aside>
+
+    <div class="auth-panel company-registration-panel">
+        <div class="auth-card company-registration-card-wrap">
+            <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+                <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+            </a>
+
+            <div class="company-registration-page">
+                <header class="company-registration-heading">
+                    <h1 id="company-registration-title">Registra tu empresa</h1>
+                    <p id="company-registration-description">Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.</p>
+                    <p class="company-registration-login">¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a></p>
+                </header>
+
+                <ol class="company-registration-progress" aria-label="Pasos del registro">
+                    <li class="@(Model.CurrentStep == 1 ? "is-current" : Model.CurrentStep > 1 ? "is-complete" : string.Empty)"
+                        aria-current="@(Model.CurrentStep == 1 ? "step" : null)">
+                        <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 1 ? "✓" : "1")</span>
+                        <span class="company-progress-label">Usuario de contacto</span>
+                    </li>
+                    <li class="@(Model.CurrentStep == 2 ? "is-current" : Model.CurrentStep > 2 ? "is-complete" : string.Empty)"
+                        aria-current="@(Model.CurrentStep == 2 ? "step" : null)">
+                        <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 2 ? "✓" : "2")</span>
+                        <span class="company-progress-label">Datos de la empresa</span>
+                    </li>
+                    <li class="@(Model.CurrentStep == 3 ? "is-current" : string.Empty)"
+                        aria-current="@(Model.CurrentStep == 3 ? "step" : null)">
+                        <span class="company-progress-marker" aria-hidden="true">3</span>
+                        <span class="company-progress-label">Envío a validación</span>
+                    </li>
+                </ol>
+
+                @if (Model.Communes.Count == 0)
+                {
+                    <div class="company-registration-warning" role="status">
+                        El registro estará disponible cuando se cargue el catálogo de comunas de Chile.
+                    </div>
+                }
 
     <form method="post" class="company-registration-card" id="company-registration" novalidate>
         <div asp-validation-summary="ModelOnly" class="company-validation-summary" role="alert"></div>
@@ -206,6 +251,9 @@
             </footer>
         </section>
     </form>
+            </div>
+        </div>
+    </div>
 </section>
 
 <script>
@@ -213,6 +261,7 @@
         const form = document.getElementById("company-registration");
         const steps = [...form.querySelectorAll("[data-step]")];
         const progressItems = [...document.querySelectorAll(".company-registration-progress li")];
+        const asideProgressItems = [...document.querySelectorAll(".company-registration-aside-steps li")];
         const startStep = @Model.CurrentStep;
         const pageTitle = document.getElementById("company-registration-title");
         const pageDescription = document.getElementById("company-registration-description");
@@ -575,6 +624,14 @@
                 } else {
                     item.removeAttribute("aria-current");
                 }
+            });
+            asideProgressItems.forEach((item, index) => {
+                const step = index + 1;
+                const isCurrent = step === number;
+                const isComplete = step < number;
+                item.classList.toggle("is-current", isCurrent);
+                item.classList.toggle("is-done", isComplete);
+                item.querySelector(".rt-aside-dot").textContent = isComplete ? "✓" : String(step);
             });
         };
 

@@ -37,7 +37,7 @@ public sealed class CrearUsuarioModel(AdminUserService adminUserService) : PageM
         }
 
         Notice = "Administrador creado correctamente.";
-        return RedirectToPage("/Admin/Talentos");
+        return RedirectToPage("/Admin/Funcionarios");
     }
 
     public sealed class AdminInput

@@ -8,7 +8,7 @@
     <header class="content-heading">
         <p class="eyebrow">Administración OMIL</p>
         <h1>Validación de talentos</h1>
-        <p>Revisa los datos mínimos y el certificado antes de aprobar el acceso a la vitrina de CV ciego.</p>
+        <p>Selecciona un caso para revisar los datos de identidad y el certificado de residencia.</p>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(Model.Notice))
@@ -26,19 +26,20 @@
     }
     else
     {
-        <div class="review-list">
+        <div class="admin-queue-list">
             @foreach (var talent in Model.PendingTalents)
             {
-                <article class="content-card review-card">
-                    <div class="review-details">
+                <article class="content-card admin-queue-card">
+                    <div>
                         <h2>@(talent.FullName ?? "Perfil incompleto")</h2>
-                        <dl>
-                            <div><dt>Correo</dt><dd>@talent.Email</dd></div>
+                        <p>@talent.Email</p>
+                        <dl class="admin-queue-facts">
                             <div><dt>RUT</dt><dd>@(talent.NationalId ?? "Pendiente")</dd></div>
-                            <div><dt>Teléfono</dt><dd>@(talent.Phone ?? "Pendiente")</dd></div>
+                            <div><dt>Enviado</dt><dd>@talent.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy")</dd></div>
+                            <div><dt>Respaldo</dt><dd>@(talent.HasProofOfResidence ? "Cargado" : "Pendiente")</dd></div>
                         </dl>
                     </div>
-                    <div class="review-actions">
+                    <div class="admin-queue-actions">
                         @if (talent.HasProofOfResidence)
                         {
                             <a class="btn btn-outline-primary btn-sm"
@@ -46,18 +47,7 @@
                                 Descargar certificado
                             </a>
                         }
-                        else
-                        {
-                            <span class="text-danger small">Certificado pendiente</span>
-                        }
-                        <form method="post" asp-page-handler="Approve">
-                            <input type="hidden" name="userId" value="@talent.UserId" />
-                            <button class="btn btn-primary btn-sm"
-                                    type="submit"
-                                    disabled="@(string.IsNullOrWhiteSpace(talent.FullName) || string.IsNullOrWhiteSpace(talent.NationalId) || string.IsNullOrWhiteSpace(talent.Phone) || !talent.HasProofOfResidence)">
-                                Aprobar cuenta
-                            </button>
-                        </form>
+                        <a class="btn btn-primary btn-sm" asp-page="/Admin/DetalleTalento" asp-route-userId="@talent.UserId">Abrir revisión</a>
                     </div>
                 </article>
             }

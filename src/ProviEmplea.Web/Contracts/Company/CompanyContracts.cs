@@ -118,4 +118,5 @@ public sealed record CompanyReviewResponse(
     string MunicipalityStatus,
     int ResubmissionCount,
     string? Reason,
-    string? Comment);
+    string? Comment,
+    DateTime SubmittedAt);
