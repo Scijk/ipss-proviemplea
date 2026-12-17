@@ -7,7 +7,7 @@ namespace ProviEmplea.Web.Controllers;
 
 [ApiController]
 [Produces("application/json")]
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,asesor")]
 [Route("api/v1/admin/talentos")]
 public sealed class AdminTalentReviewController(
     TalentProfileService profileService,
@@ -24,14 +24,33 @@ public sealed class AdminTalentReviewController(
     }
 
     [HttpGet("{userId:guid}/certificado")]
-    public async Task<IActionResult> DownloadProof(Guid userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> DownloadProof(
+        Guid userId,
+        [FromQuery] bool inline,
+        CancellationToken cancellationToken)
     {
         var document = await documentService.GetProofDocumentForAdminAsync(userId, cancellationToken);
-        return document is null
-            ? NotFound(new ApiResponse<object>(false, "No se encontró el certificado de residencia."))
-            : PhysicalFile(
-                document.FullPath!,
-                "application/octet-stream",
-                "certificado-residencia." + document.Extension);
+        if (document is null)
+        {
+            return NotFound(new ApiResponse<object>(false, "No se encontró el certificado de residencia."));
+        }
+
+        if (inline && document.Extension is "pdf" or "jpg" or "jpeg" or "png")
+        {
+            var contentType = document.Extension switch
+            {
+                "pdf" => "application/pdf",
+                "jpg" or "jpeg" => "image/jpeg",
+                "png" => "image/png",
+                _ => "application/octet-stream"
+            };
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return PhysicalFile(document.FullPath!, contentType);
+        }
+
+        return PhysicalFile(
+            document.FullPath!,
+            "application/octet-stream",
+            "certificado-residencia." + document.Extension);
     }
 }

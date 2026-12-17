@@ -1,15 +1,19 @@
 @page "/admin/usuarios/nuevo"
 @model ProviEmplea.Web.Pages.Admin.CrearUsuarioModel
 @{
-    ViewData["Title"] = "Crear administrador";
+    ViewData["Title"] = "Crear cuenta administradora";
 }
 
 <section class="content-page">
     <header class="content-heading">
         <p class="eyebrow">Administración OMIL</p>
-        <h1>Crear administrador</h1>
-        <p>Crea una cuenta con acceso a la validación y seguimiento municipal.</p>
+        <h1>Crear cuenta administradora</h1>
+        <p>Registra una cuenta con acceso a la validación y seguimiento municipal.</p>
     </header>
+
+    <div class="alert alert-info" role="note">
+        Esta versión crea la cuenta directamente y solicita definir la contraseña aquí. El envío de invitación para que la persona la cree por sí misma aún no está disponible.
+    </div>
 
     <div class="content-card">
         <form method="post" class="auth-form">
@@ -29,7 +33,7 @@
                 <input asp-for="Input.ConfirmarPassword" class="form-control" type="password" autocomplete="new-password" />
                 <span asp-validation-for="Input.ConfirmarPassword" class="field-error"></span>
             </div>
-            <button type="submit" class="btn btn-primary">Crear administrador</button>
+            <button type="submit" class="btn btn-primary">Crear cuenta administradora</button>
         </form>
     </div>
 </section>

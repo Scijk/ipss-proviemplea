@@ -72,6 +72,16 @@ public sealed class AuthService(
             .Where(candidate => candidate.Id == user.IdRol)
             .Select(candidate => candidate.Name)
             .SingleAsync(cancellationToken);
+        var staffProfile = await db.StaffProfiles
+            .AsNoTracking()
+            .Where(profile => profile.UserId == user.IdUsuario && profile.Active)
+            .Select(profile => new { profile.Nombres, profile.Apellidos })
+            .SingleOrDefaultAsync(cancellationToken);
+        var staffName = staffProfile is null
+            ? null
+            : string.Join(" ", new[] { staffProfile.Nombres, staffProfile.Apellidos }
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name!.Trim()));
         var settings = jwtSettings.Value;
         var now = DateTime.UtcNow;
         var claims = new List<Claim>
@@ -87,6 +97,10 @@ public sealed class AuthService(
         if (user.EstadoValidacionMunicipal is not null)
         {
             claims.Add(new Claim("estado_validacion_municipal", user.EstadoValidacionMunicipal));
+        }
+        if (!string.IsNullOrWhiteSpace(staffName))
+        {
+            claims.Add(new Claim("nombre_funcionario", staffName));
         }
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey)),

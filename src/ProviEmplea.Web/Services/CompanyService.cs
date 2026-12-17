@@ -168,7 +168,8 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
                 company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
                     .Select(item => item.Reason).FirstOrDefault(),
                 company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
-                    .Select(item => item.Comment).FirstOrDefault()))
+                    .Select(item => item.Comment).FirstOrDefault(),
+                company.CreatedAt))
             .ToListAsync(cancellationToken);
         return companies.Select(company => company with
         {
@@ -177,6 +178,32 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
             CompanyType = RegistrationCompanyTypes.SingleOrDefault(item => item.Id == company.IdTipoEmpresa)?.Name
                 ?? company.CompanyType
         }).ToList();
+    }
+
+    public async Task<CompanyReviewDetails?> GetPendingReviewDetailsAsync(
+        Guid companyId,
+        CancellationToken cancellationToken)
+    {
+        var company = (await GetPendingReviewsAsync(cancellationToken))
+            .SingleOrDefault(item => item.CompanyId == companyId);
+        if (company is null)
+        {
+            return null;
+        }
+
+        var history = await db.CompanyValidationHistory
+            .AsNoTracking()
+            .Where(item => item.CompanyId == companyId)
+            .OrderByDescending(item => item.CreatedAt)
+            .Select(item => new CompanyReviewHistoryItem(
+                item.Status,
+                item.Reason,
+                item.Comment,
+                item.CreatedAt,
+                item.AdminUser == null ? null : item.AdminUser.Email))
+            .ToListAsync(cancellationToken);
+
+        return new CompanyReviewDetails(company, history);
     }
 
     public async Task<(bool Updated, string? Error, string? Status)> ReviewCompanyAsync(
@@ -281,3 +308,12 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
 
 public sealed record CompanyCatalogOption(int Id, string Name);
 public sealed record CommuneCatalogOption(int Id, string Name, string RegionName);
+public sealed record CompanyReviewDetails(
+    CompanyReviewResponse Company,
+    IReadOnlyList<CompanyReviewHistoryItem> History);
+public sealed record CompanyReviewHistoryItem(
+    string Status,
+    string? Reason,
+    string? Comment,
+    DateTime CreatedAt,
+    string? ProfessionalEmail);

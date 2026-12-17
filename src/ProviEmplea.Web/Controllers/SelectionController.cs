@@ -87,7 +87,7 @@ public sealed class SelectionController(
     }
 
     [HttpGet("admin/solicitudes")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,asesor")]
     public async Task<IActionResult> GetAllRequests(CancellationToken cancellationToken)
     {
         var requests = await recruitmentService.GetAllRequestsAsync(cancellationToken);
@@ -98,7 +98,7 @@ public sealed class SelectionController(
     }
 
     [HttpPatch("admin/solicitudes/{id:guid}")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,asesor")]
     public async Task<IActionResult> UpdateRequest(
         Guid id,
         [FromBody] UpdateRecruitmentRequest request,

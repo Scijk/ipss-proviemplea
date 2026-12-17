@@ -6,7 +6,7 @@ services:
       - "1521:1521"
     environment:
       ORACLE_SID: ORCLCDB
-      ORACLE_PWD: ${ORACLE_PWD:-ProviLocal123!}
+      ORACLE_PWD: "${ORACLE_PWD:?Ejecuta setup-local.ps1 para generar .env con una contraseña segura}"
       ORACLE_CHARACTERSET: AL32UTF8
     volumes:
       - oracle19c-data:/opt/oracle/oradata

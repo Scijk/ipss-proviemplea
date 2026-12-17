@@ -3,13 +3,19 @@
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
     var isCompanyRegistration = currentPage == "/Registro/Empresa";
     var isCompanyConfirmation = currentPage == "/Registro/EmpresaEnviada";
-    var isCompanyPage = isCompanyRegistration || isCompanyConfirmation;
+    var isCompanyPage = isCompanyConfirmation;
     var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa"
         or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion"
         or "/Registro/EmpresaEnviada" or "/Legal/Terminos" or "/Legal/Privacidad";
     var isCompanyWorkspace = !isAuthPage &&
         User.Identity?.IsAuthenticated == true &&
         User.IsInRole("empresa");
+    var isAdminWorkspace = !isAuthPage &&
+        User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("asesor"));
+    var isAdminUser = User.IsInRole("admin");
+    var isAdminQueuePage = currentPage == "/Admin/Bandeja";
+    var isAdminReviewDetailPage = currentPage is "/Admin/DetalleTalento" or "/Admin/DetalleEmpresa";
 }
 <html lang="es">
 <head>
@@ -22,7 +28,7 @@
           crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(isAuthPage ? "auth-page" : string.Empty) @(isCompanyPage ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace ? "company-workspace-page" : string.Empty)">
+<body class="@(isAuthPage ? "auth-page" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
     @if (isCompanyPage)
     {
         <header class="company-registration-header">
@@ -41,6 +47,25 @@
                 <span>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</span>
                 <form method="post" asp-page="/Logout">
                     <button type="submit">Salir</button>
+                </form>
+            </div>
+        </header>
+    }
+    else if (isAdminWorkspace)
+    {
+        <header class="admin-workspace-header">
+            @if (isAdminUser)
+            {
+                <a class="admin-workspace-brand" asp-page="/Admin/Index">ProviEmplea <span>Administración</span></a>
+            }
+            else
+            {
+                <a class="admin-workspace-brand" asp-page="/Admin/Bandeja">ProviEmplea <span>Municipalidad</span></a>
+            }
+            <div class="admin-workspace-user">
+                <span>@(User.FindFirst("nombre_funcionario")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) · @(isAdminUser ? "Administrador" : "Asesor")</span>
+                <form method="post" asp-page="/Logout">
+                    <button type="submit">Cerrar sesión</button>
                 </form>
             </div>
         </header>
@@ -66,13 +91,6 @@
                             <a asp-page="/Empresa/Vitrina">Vitrina</a>
                             <a asp-page="/Empresa/Solicitudes">Solicitudes</a>
                         }
-                    }
-                    else if (User.IsInRole("admin"))
-                    {
-                        <a asp-page="/Admin/Talentos">Validación</a>
-                        <a asp-page="/Admin/Empresas">Empresas</a>
-                        <a asp-page="/Admin/Solicitudes">Seguimiento</a>
-                        <a asp-page="/Admin/CrearUsuario">Nuevo administrador</a>
                     }
                     <span class="nav-user">@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</span>
                     <form method="post" asp-page="/Logout">
@@ -111,6 +129,46 @@
             </aside>
             <main class="company-workspace-main">@RenderBody()</main>
         </div>
+    }
+    else if (isAdminWorkspace)
+    {
+        @if (isAdminQueuePage)
+        {
+            <main class="admin-inbox-shell">@RenderBody()</main>
+        }
+        else if (isAdminReviewDetailPage)
+        {
+            <main class="admin-review-shell">@RenderBody()</main>
+        }
+        else
+        {
+            <div class="admin-workspace-layout">
+                <aside class="admin-workspace-sidebar">
+                    <nav aria-label="Menú de administración">
+                        @if (isAdminUser)
+                        {
+                            <a class="@(currentPage == "/Admin/Index" ? "is-active" : string.Empty)"
+                               aria-current="@(currentPage == "/Admin/Index" ? "page" : null)"
+                               asp-page="/Admin/Index">Resumen</a>
+                        }
+                        <a class="@(currentPage == "/Admin/Bandeja" ? "is-active" : string.Empty)"
+                           asp-page="/Admin/Bandeja">Bandeja de validación</a>
+                        <a class="@(currentPage == "/Admin/Talentos" ? "is-active" : string.Empty)"
+                           asp-page="/Admin/Talentos">Validar talentos</a>
+                        <a class="@(currentPage == "/Admin/Empresas" ? "is-active" : string.Empty)"
+                           asp-page="/Admin/Empresas">Validar empresas</a>
+                        <a class="@(currentPage == "/Admin/Solicitudes" ? "is-active" : string.Empty)"
+                           asp-page="/Admin/Solicitudes">Solicitudes</a>
+                        @if (isAdminUser)
+                        {
+                            <a class="@(currentPage == "/Admin/Funcionarios" ? "is-active" : string.Empty)"
+                               asp-page="/Admin/Funcionarios">Funcionarios</a>
+                        }
+                    </nav>
+                </aside>
+                <main class="admin-workspace-main">@RenderBody()</main>
+            </div>
+        }
     }
     else
     {

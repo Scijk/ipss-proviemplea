@@ -222,8 +222,62 @@ public sealed class TalentProfileService(ProviEmpleaDbContext db)
                 user.TalentProfile != null &&
                 user.TalentProfile.Documents.Any(document =>
                     document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
-                    document.DeletedAt == null)))
+                    document.DeletedAt == null),
+                user.CreatedAt))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PendingTalentDetails?> GetPendingReviewDetailsAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        return await db.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId &&
+                           user.RoleId == 2 &&
+                           user.ValidationStatus == "Pendiente" &&
+                           user.DeletedAt == null)
+            .Select(user => new PendingTalentDetails(
+                user.Id,
+                user.Email,
+                user.CreatedAt,
+                user.TalentProfile == null ? null : user.TalentProfile.FullName,
+                user.TalentProfile == null ? null : user.TalentProfile.NationalId,
+                user.TalentProfile == null ? null : user.TalentProfile.Phone,
+                user.TalentProfile == null
+                    ? null
+                    : user.TalentProfile.Identity == null
+                        ? null
+                        : user.TalentProfile.Identity.BirthDate ?? user.TalentProfile.BirthDate,
+                user.TalentProfile == null || user.TalentProfile.Identity == null
+                    ? null
+                    : user.TalentProfile.Identity.Address,
+                user.TalentProfile == null || user.TalentProfile.Identity == null
+                    ? null
+                    : user.TalentProfile.Identity.ResidenceCommune,
+                user.TalentProfile != null &&
+                user.TalentProfile.Documents.Any(document =>
+                    document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
+                    document.DeletedAt == null),
+                user.TalentProfile == null
+                    ? null
+                    : user.TalentProfile.Documents
+                        .Where(document =>
+                            document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
+                            document.DeletedAt == null)
+                        .OrderByDescending(document => document.UploadedAt)
+                        .Select(document => document.Extension)
+                        .FirstOrDefault(),
+                user.TalentProfile == null
+                    ? (DateTime?)null
+                    : user.TalentProfile.Documents
+                        .Where(document =>
+                            document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
+                            document.DeletedAt == null)
+                        .OrderByDescending(document => document.UploadedAt)
+                        .Select(document => (DateTime?)document.UploadedAt)
+                        .FirstOrDefault()))
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Guid?> GetLatestProofDocumentIdAsync(Guid userId, CancellationToken cancellationToken)
@@ -263,7 +317,22 @@ public sealed record PendingTalentReview(
     string? FullName,
     string? NationalId,
     string? Phone,
-    bool HasProofOfResidence);
+    bool HasProofOfResidence,
+    DateTime SubmittedAt);
+
+public sealed record PendingTalentDetails(
+    Guid UserId,
+    string Email,
+    DateTime SubmittedAt,
+    string? FullName,
+    string? NationalId,
+    string? Phone,
+    DateTime? BirthDate,
+    string? Address,
+    string? ResidenceCommune,
+    bool HasProofOfResidence,
+    string? ProofExtension,
+    DateTime? ProofUploadedAt);
 
 public static partial class ChileanNationalId
 {

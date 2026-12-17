@@ -13,6 +13,7 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
 
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Funcionario> StaffProfiles => Set<Funcionario>();
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<CompanyUser> CompanyUsers => Set<CompanyUser>();
     public DbSet<Commune> Communes => Set<Commune>();
@@ -38,7 +39,8 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.HasData(
                 new Role { Id = 1, Name = "admin" },
                 new Role { Id = 2, Name = "talento" },
-                new Role { Id = 3, Name = "empresa" });
+                new Role { Id = 3, Name = "empresa" },
+                new Role { Id = 4, Name = "asesor" });
         });
 
         modelBuilder.Entity<User>(entity =>
@@ -61,6 +63,25 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
                 .WithMany(role => role.Users)
                 .HasForeignKey(user => user.RoleId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Funcionario>(entity =>
+        {
+            entity.ToTable("FUNCIONARIOS");
+            entity.HasKey(staff => staff.UserId);
+            entity.Property(staff => staff.UserId)
+                .HasColumnName("ID_USUARIO")
+                .HasConversion(GuidStringConverter)
+                .HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(staff => staff.Rut).HasColumnName("RUT").HasMaxLength(12).IsRequired();
+            entity.Property(staff => staff.Nombres).HasColumnName("NOMBRES").HasMaxLength(100);
+            entity.Property(staff => staff.Apellidos).HasColumnName("APELLIDOS").HasMaxLength(100);
+            entity.Property(staff => staff.Active).HasColumnName("ACTIVO").HasConversion<int>();
+            entity.HasIndex(staff => staff.Rut).IsUnique();
+            entity.HasOne(staff => staff.User)
+                .WithOne(user => user.StaffProfile)
+                .HasForeignKey<Funcionario>(staff => staff.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Industry>(entity =>
@@ -240,7 +261,7 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.Property(identity => identity.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");
             entity.HasIndex(identity => identity.DocumentNumber).IsUnique();
             entity.HasOne(identity => identity.TalentProfile)
-                .WithOne()
+                .WithOne(profile => profile.Identity)
                 .HasForeignKey<TalentIdentity>(identity => identity.TalentProfileId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

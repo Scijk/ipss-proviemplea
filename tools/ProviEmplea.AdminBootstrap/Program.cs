@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Devart.Data.Oracle;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using ProviEmplea.Web.Data;
 using ProviEmplea.Web.Data.Entities;
@@ -24,6 +25,12 @@ if (!string.IsNullOrWhiteSpace(licenseKey))
     OracleConnection.LoadLicenseKey(licenseKey);
 }
 
+if (Console.IsInputRedirected || Console.IsOutputRedirected)
+{
+    Console.Error.WriteLine("Ejecuta esta herramienta desde una terminal interactiva.");
+    return 1;
+}
+
 Console.Write("Correo del administrador inicial: ");
 var emailInput = Console.ReadLine()?.Trim();
 if (string.IsNullOrWhiteSpace(emailInput) ||
@@ -36,6 +43,14 @@ if (string.IsNullOrWhiteSpace(emailInput) ||
 
 Console.Write("Contraseña inicial (no se mostrará): ");
 var password = ReadSecret();
+Console.Write("Confirma la contraseña (no se mostrará): ");
+var passwordConfirmation = ReadSecret();
+if (password != passwordConfirmation)
+{
+    Console.Error.WriteLine("Las contraseñas no coinciden.");
+    return 1;
+}
+
 if (password.Length is < 12 or > 128 ||
     !password.Any(char.IsUpper) ||
     !password.Any(char.IsLower) ||
@@ -56,6 +71,18 @@ if (!await db.Database.CanConnectAsync())
     return 1;
 }
 
+await using var transaction = await db.Database.BeginTransactionAsync();
+await using var lockCommand = db.Database.GetDbConnection().CreateCommand();
+lockCommand.CommandText = "SELECT ID_ROL FROM ROLES WHERE ID_ROL = 1 FOR UPDATE";
+lockCommand.Transaction = db.Database.CurrentTransaction?.GetDbTransaction()
+    ?? throw new InvalidOperationException("The Oracle transaction was not created.");
+var adminRoleId = await lockCommand.ExecuteScalarAsync();
+if (adminRoleId is null || adminRoleId == DBNull.Value)
+{
+    Console.Error.WriteLine("No existe el rol admin. Ejecuta primero el bootstrap del esquema Oracle.");
+    return 1;
+}
+
 if (await db.Users.AnyAsync(user => user.RoleId == 1 && user.DeletedAt == null))
 {
     Console.Error.WriteLine("Ya existe un administrador activo. No se creó otro.");
@@ -69,12 +96,6 @@ if (await db.Users.AnyAsync(user => user.Email == normalizedEmail))
     return 1;
 }
 
-if (!await db.Roles.AnyAsync(role => role.Id == 1))
-{
-    Console.Error.WriteLine("No existe el rol admin. Ejecuta primero el bootstrap del esquema Oracle.");
-    return 1;
-}
-
 db.Users.Add(new User
 {
     Id = Guid.NewGuid(),
@@ -84,6 +105,7 @@ db.Users.Add(new User
     ValidationStatus = "Aprobado"
 });
 await db.SaveChangesAsync();
+await transaction.CommitAsync();
 
 Console.WriteLine($"Administrador inicial creado: {normalizedEmail}");
 return 0;

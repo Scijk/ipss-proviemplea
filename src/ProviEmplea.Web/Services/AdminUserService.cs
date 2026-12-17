@@ -48,7 +48,9 @@ public sealed class AdminUserService(
         if (!string.IsNullOrWhiteSpace(role))
         {
             var normalizedRole = role.Trim().ToLowerInvariant();
-            query = query.Where(item => item.dbRole.Name == normalizedRole);
+            query = normalizedRole == "funcionario"
+                ? query.Where(item => item.dbRole.Name == "admin" || item.dbRole.Name == "asesor")
+                : query.Where(item => item.dbRole.Name == normalizedRole);
         }
 
         if (!string.IsNullOrWhiteSpace(validationStatus))
@@ -71,6 +73,41 @@ public sealed class AdminUserService(
             .ToListAsync(cancellationToken);
 
         return (users, total);
+    }
+
+    public async Task<IReadOnlyList<AdminStaffSummary>> GetStaffAsync(
+        CancellationToken cancellationToken)
+    {
+        var staff = await db.Users
+            .AsNoTracking()
+            .Where(user => user.DeletedAt == null &&
+                           (user.Role.Name == "admin" || user.Role.Name == "asesor"))
+            .OrderBy(user => user.Role.Name)
+            .ThenBy(user => user.Email)
+            .Select(user => new
+            {
+                user.Id,
+                user.Email,
+                RoleName = user.Role.Name,
+                IsInactive = user.StaffProfile != null && !user.StaffProfile.Active,
+                user.ValidationStatus,
+                user.CreatedAt,
+                Rut = user.StaffProfile == null ? null : user.StaffProfile.Rut,
+                FirstNames = user.StaffProfile == null ? null : user.StaffProfile.Nombres,
+                LastNames = user.StaffProfile == null ? null : user.StaffProfile.Apellidos
+            })
+            .ToListAsync(cancellationToken);
+
+        return staff.Select(user => new AdminStaffSummary(
+            user.Id,
+            user.Email,
+            user.RoleName,
+            user.IsInactive ? "Inactivo" : user.ValidationStatus,
+            user.CreatedAt,
+            user.Rut,
+            string.Join(" ", new[] { user.FirstNames, user.LastNames }
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name!.Trim())))).ToList();
     }
 
     public async Task<bool> UpdateValidationStatusAsync(

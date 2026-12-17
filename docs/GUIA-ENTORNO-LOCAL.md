@@ -2,7 +2,7 @@
 
 Guía para el equipo que trabajará en la migración de ProviEmplea a .NET 10, ASP.NET Core Razor y Oracle 19c. El sistema legado React/Node.js/MySQL está en otro repositorio y no se necesita para ejecutar el proyecto destino.
 
-> **Estado actual:** incluye autenticación, vistas Razor de talento y registro/revisión municipal de empresas. La empresa no puede iniciar sesión hasta quedar `Validada`; sus credenciales se verifican antes de mostrar el estado, y credenciales incorrectas reciben un mensaje genérico. El espacio autenticado de empresa incluye Inicio y Perfil editable; Vitrina, Solicitudes y Mi cuenta muestran “Estamos trabajando”, aunque existen servicios/endpoints de selección sujetos a autorización server-side. Las páginas públicas se pueden previsualizar en `Development` sin Oracle; las áreas protegidas y las operaciones con datos requieren Oracle/Devart y el esquema aplicado. El catálogo local de comunas se carga con `014-seed-communes.sql`. Los scripts SQL siguen siendo bootstrap/incrementales, no migraciones EF Core versionadas.
+> **Estado actual:** incluye autenticación, vistas Razor de talento y empresa, y revisión municipal de empresas y talentos por funcionarios. Administrador y Asesor tienen permisos separados: ambos revisan casos y solicitudes; solo Administrador administra funcionarios y accede al resumen. La empresa no puede iniciar sesión hasta quedar `Validada`; sus credenciales se verifican antes de mostrar el estado, y credenciales incorrectas reciben un mensaje genérico. El espacio autenticado de empresa incluye Inicio y Perfil editable; Vitrina, Solicitudes y Mi cuenta muestran “Estamos trabajando”, aunque existen servicios/endpoints de selección sujetos a autorización server-side. Las páginas públicas se pueden previsualizar en `Development` sin Oracle; las áreas protegidas y las operaciones con datos requieren Oracle/Devart y el esquema aplicado. El catálogo local de comunas se carga con `014-seed-communes.sql`. Los scripts SQL siguen siendo bootstrap/incrementales, no migraciones EF Core versionadas.
 
 ## 1. Instalar .NET 10 SDK
 
@@ -36,20 +36,44 @@ dotnet run --project src\ProviEmplea.Web
 
 Abre la dirección mostrada por el proceso (por defecto `http://localhost:5000`) y revisa inicio, `/login` y `/registro/talento`; esas páginas pueden cargarse sin Oracle. `/registro/empresa` consulta el catálogo `COMUNAS`, por lo que requiere Oracle aunque la lista aún no se haya cargado. Para crear cuentas, iniciar sesión y abrir las áreas protegidas se requiere Oracle configurado, Devart activado y los scripts de esquema aplicados. El envío del registro empresarial requiere además datos en `COMUNAS`.
 
-Tras iniciar sesión, las páginas disponibles incluyen `/talento/perfil`, `/talento/solicitudes`, `/empresa/inicio`, `/empresa/perfil`, `/empresa/vitrina`, `/empresa/solicitudes`, `/empresa/mi-cuenta`, `/admin/talentos`, `/admin/empresas` y `/admin/solicitudes`, según el rol. Las rutas protegidas requieren usuarios y datos persistidos. Para empresas, solo se permite iniciar sesión con estado municipal `Validada`; Vitrina y Solicitudes están protegidas además en servidor y sus interfaces Razor son actualmente placeholders. No se envían correos automáticos de estado o corrección.
+Tras iniciar sesión, las páginas disponibles dependen del rol. Administrador accede a `/admin`, `/admin/funcionarios` y `/admin/bandeja`; Asesor accede a `/admin/bandeja`, `/admin/talentos`, `/admin/empresas` y `/admin/solicitudes`, sin permisos para el resumen, el directorio ni la API de administración de usuarios. Ambos roles pueden abrir `/admin/talentos/{userId}` y `/admin/empresas/{companyId}` para revisar casos. Las cuentas locales se detallan en la sección **Cuentas de prueba locales**. Talento y empresa conservan las áreas indicadas en sus perfiles; las rutas protegidas requieren usuarios y datos persistidos. Para empresas, solo se permite iniciar sesión con estado municipal `Validada`; Vitrina y Solicitudes están protegidas además en servidor y sus interfaces Razor son actualmente placeholders. No se envían correos automáticos de estado o corrección.
 
 En `Development`, si falta una clave JWT se genera una nueva en memoria para permitir el arranque local. Cambia en cada ejecución y no es una configuración de producción.
 
-## 4. Crear el esquema inicial de autenticación
+## 4. Preparar Oracle local y el esquema
+
+Abre una **terminal de PowerShell** (Windows PowerShell o PowerShell 7; no el Símbolo del sistema/CMD) y sitúate en la carpeta raíz del repositorio. Desde allí, ejecuta:
+
+```powershell
+.\setup-local.ps1
+```
+
+El instalador verifica Docker y la salud de Oracle, inicia el contenedor `ipss-oracle19c` si hace falta y genera `.env` con una contraseña aleatoria si el contenedor aún no existe. Detecta el esquema vacío o completo; crea los usuarios `PROVIEMPLEA_DDL` (propietario) y `PROVIEMPLEA` (runtime) cuando faltan, aplica los scripts en orden, actualiza grants/sinónimos y carga las cuentas ficticias. Las contraseñas aleatorias de los usuarios Oracle y la cadena de conexión se guardan en User Secrets del proyecto Web, no se muestran. La cuenta runtime recibe permisos DML, no permisos DDL.
+
+Opciones disponibles:
+
+```powershell
+.\setup-local.ps1 -SkipTestAccounts
+.\setup-local.ps1 -RepairCommunes
+.\setup-local.ps1 -RepairCompanyCatalog
+```
+
+`-SkipTestAccounts` omite el seed local de cuentas ficticias. Las opciones de reparación son explícitas porque corrigen etiquetas persistidas; no se ejecutan automáticamente. Si el esquema está incompleto, el instalador se detiene sin volver a ejecutar scripts de creación: revisa el estado de Oracle antes de continuar. Los scripts SQL siguen disponibles para instalaciones manuales y auditoría.
+
+La imagen `doctorkirk/oracle-19c` y el contenedor local son únicamente para desarrollo y pruebas, no una distribución institucional de Oracle. Confirma los derechos de uso antes de utilizarla; para producción sigue el proceso aprobado y los medios oficiales de Oracle.
+
+### Instalación manual (alternativa)
 
 Oracle y los paquetes/licencia Devart son necesarios para probar persistencia y operaciones de datos; no se requieren para previsualizar las páginas públicas en `Development`.
 
-1. Construye/inicia Oracle 19c según la sección siguiente. Obtén el service name informado por la base; no asumas que será igual en todas las instalaciones.
-2. Ejecuta los scripts `001-authentication.sql`, `002-talent-selection.sql`, `003-talent-birth-date.sql`, `004-full-model.sql` y `013-company-validation-flow.sql` en ese orden, cada uno una sola vez y con el usuario propietario autorizado. No borres ni vuelvas a ejecutar scripts sobre un esquema con datos.
+1. Inicia Oracle 19c según la sección siguiente. Obtén el service name informado por la base; no asumas que será igual en todas las instalaciones.
+2. Ejecuta los scripts `001-authentication.sql`, `002-talent-selection.sql`, `003-talent-birth-date.sql`, `004-full-model.sql` y `013-company-validation-flow.sql` en ese orden, cada uno una sola vez y con el usuario propietario autorizado. No vuelvas a ejecutar estos scripts de creación sobre un esquema con datos.
 3. Ejecuta `src\ProviEmplea.Web\Data\Schema\014-seed-communes.sql`, generado desde `src\ProviEmplea.Web\Properties\RegionComunas.json` (346 comunas); sin este catálogo, el alta de empresa no se puede enviar. Usa `UNISTR` para preservar nombres acentuados independientemente de la codificación del cliente SQL.
 4. Si el catálogo fue cargado previamente con caracteres dañados, ejecuta una vez `src\ProviEmplea.Web\Data\Schema\015-repair-commune-unicode.sql` como administrador Oracle. Corrige nombres existentes manteniendo sus IDs y relaciones.
 5. Si los catálogos de rubro/tipo se guardaron con caracteres dañados por la codificación del cliente SQL, ejecuta una vez `src\ProviEmplea.Web\Data\Schema\016-repair-company-catalog-unicode.sql` como `PROVIEMPLEA_DDL`. Restablece los nombres canónicos por ID sin cambiar relaciones.
 6. Aplica los scripts `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle; los comandos PowerShell están en [ORACLE-DATABASE-SPEC.md](ORACLE-DATABASE-SPEC.md#grants-dml-y-sinónimos). Si posteriormente agregas tablas, vuelve a ejecutar ambos scripts para que tengan grants y sinónimos. La identidad de ejecución no debe tener permisos DDL; separar el propietario de esquema de la cuenta runtime.
+7. Ejecuta `018-employee-advisor-role.sql` como `PROVIEMPLEA_DDL` para registrar el rol `asesor`. Es reejecutable y usa el ID 4 reservado para ese rol.
+8. Solo para la base local, ejecuta `017-local-test-accounts.sql` y luego `019-local-advisor-account.sql` como `PROVIEMPLEA_DDL`. En SQL Developer, abre cada archivo y usa **Run Script (F5)** conectado al propietario del esquema. Ambos son reejecutables y crean los perfiles y la solicitud ficticios para validar las pantallas. No ejecutarlos en producción.
 
 El RUT se guarda normalizado y las vistas de empresa lo presentan con separadores chilenos; el formato visual no actualiza la base. La pantalla de Perfil e Inicio también usa nombres canónicos de rubro/tipo vinculados a los IDs del catálogo mientras que `016` repara los datos persistidos.
 
@@ -97,15 +121,29 @@ Remove-Variable key, bytes, rng
 
 No uses valores de ejemplo en producción ni compartas la salida de `dotnet user-secrets list`; puede contener credenciales. Para otros integrantes, cada desarrollador configura sus propios secretos locales.
 
-## 6. Crear el administrador inicial
+## 6. Cuentas de prueba locales
 
-El esquema no inserta una cuenta Admin ni incluye credenciales por defecto. Después de guardar la conexión Oracle en User Secrets, ejecuta la herramienta de bootstrap. Solicitará el correo y la contraseña en la terminal, sin mostrar la contraseña:
+Los seeds `017-local-test-accounts.sql` y `019-local-advisor-account.sql` crean estas cuentas ficticias usando la misma contraseña local:
+
+| Uso | Correo | Estado |
+|---|---|---|
+| Funcionario Administrador | `prueba.admin@example.cl` | Activo; puede administrar funcionarios y revisar casos |
+| Funcionario Asesor | `prueba.asesor@example.cl` | Activo; puede revisar casos, sin acceso a administración de funcionarios |
+| Talento para vitrina y solicitudes | `prueba.talento@example.cl` | Aprobado |
+| Talento para revisar/aprobar | `prueba.talento.pendiente@example.cl` | Pendiente; carga un comprobante real desde la cuenta antes de aprobar |
+| Empresa para ingreso y solicitudes | `prueba.empresa@example.cl` | Validada |
+| Empresa para revisión municipal | `prueba.empresa.pendiente@example.cl` | Pendiente; no puede iniciar sesión hasta validarla |
+
+Contraseña común: `PruebaLocal2026!`. Es una credencial pública de prueba, exclusiva para desarrollo local; no usarla en producción ni en otros ambientes. Los scripts pueden ejecutarse nuevamente para restaurar los datos base de estas cuentas. Para eliminar solo los fixtures, revisa `012-local-registration-cleanup.sql` antes de ejecutarlo; las cargas de archivos de prueba deben borrarse aparte de `App_Data\Uploads`.
+Se carga además una solicitud inicial `Solicitado` entre la empresa validada y el talento aprobado para revisar ambas vistas. El talento pendiente no incluye certificado; debe iniciar sesión, cargar un comprobante local válido y luego aprobarse desde Admin.
+
+Para una cuenta Admin distinta, usa la herramienta local de bootstrap desde una terminal interactiva:
 
 ```powershell
-dotnet run --project tools\ProviEmplea.AdminBootstrap
+dotnet run --project tools\ProviEmplea.AdminBootstrap --configuration Release
 ```
 
-La contraseña inicial debe tener entre 12 y 128 caracteres e incluir mayúscula, minúscula, número y símbolo. La herramienta solo crea la primera cuenta Admin activa y se niega a crear otra si ya existe una.
+La herramienta lee la conexión desde User Secrets, oculta y confirma la contraseña (12-128 caracteres, mayúscula, minúscula, número y símbolo), y solo crea la primera cuenta Admin activa. No pases secretos como argumentos ni los compartas por chat.
 
 ## 7. Restaurar, compilar y ejecutar el proyecto
 
@@ -142,7 +180,7 @@ Confirma la solicitud de Windows y reinicia la aplicación. Este certificado es 
 
 ## 8. Instalar Docker Desktop y habilitar Linux containers
 
-Docker se usará para Oracle local. La imagen de Oracle descrita por el spec se construye localmente con medios de instalación autorizados; no basta con instalar Docker.
+Docker se usa para ejecutar Oracle local. La guía emplea la imagen de terceros `doctorkirk/oracle-19c` únicamente para desarrollo; no se debe tratar como distribución institucional ni usar en producción.
 
 1. Revisa los [requisitos de Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
 2. Instala Docker Desktop usando el backend **WSL 2** recomendado y selecciona contenedores Linux.
@@ -196,19 +234,19 @@ En IIS Manager, selecciona la aplicación y usa **Deploy > Import Application** 
 
 La importación local no requiere exponer Web Management Service al exterior. No habilites acceso remoto ni abras el puerto 8172 para esta prueba local.
 
-## 9. Oracle 19c local: preparación cuando estén disponibles los medios
+## 9. Oracle 19c y restricciones de uso
 
-**No descargues ni compartas binarios de Oracle hasta confirmar con el responsable del equipo la edición y los derechos de uso aplicables.** Oracle Database 19c en el flujo especificado requiere construir una imagen a partir de los binarios oficiales; no se debe asumir que existe una imagen pública lista para usar.
+**No descargues ni compartas binarios de Oracle hasta confirmar con el responsable del equipo la edición y los derechos de uso aplicables.**
 
 Cuando el equipo haya aprobado edición, licencia y Release Update (RU):
 
 1. Obtén los binarios de instalación de Oracle 19c desde los canales autorizados de Oracle y verifica que correspondan a la edición/RU acordada.
-2. Sigue las instrucciones vigentes del repositorio oficial [Oracle Database Docker images](https://github.com/oracle/docker-images/tree/main/OracleDatabase/SingleInstance) para preparar los archivos y construir la imagen 19c.
+2. Sigue las instrucciones vigentes del repositorio oficial [Oracle Database Docker images](https://github.com/oracle/docker-images/tree/main/OracleDatabase/SingleInstance) para preparar los archivos y construir una imagen aprobada de Oracle 19c.
 3. Usa contenedores Linux en Docker Desktop. Considera que la inicialización de la base puede tardar varios minutos y requerir recursos relevantes de memoria y disco.
 4. Mantén los ZIP de instalación, imágenes, volúmenes de datos, respaldos y contraseñas fuera de Git y de carpetas compartidas no autorizadas.
 5. Crea para la aplicación un usuario/esquema dedicado con permisos mínimos. No configures la aplicación para conectarse como `SYS` o `SYSTEM`.
 
-El repositorio destino aún no trae Docker Compose ni healthcheck para Oracle. Hasta agregarlos, no hay un comando `docker compose up` específico del proyecto.
+El archivo `docker-compose.oracle.yml` define el servicio local, volumen persistente y healthcheck. El instalador lo usa solo cuando el contenedor no existe; no elimina ni recrea un contenedor o volumen existentes.
 
 ## 10. Devart y paquetes NuGet
 

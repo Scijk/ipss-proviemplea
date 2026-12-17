@@ -12,6 +12,7 @@ public sealed class User
     public DateTime? DeletedAt { get; set; }
 
     public Role Role { get; set; } = null!;
+    public Funcionario? StaffProfile { get; set; }
     public CompanyUser? CompanyMembership { get; set; }
     public TalentProfile? TalentProfile { get; set; }
 }
