@@ -4,13 +4,13 @@
 **Repositorios revisados:** prototipo `proviemplea-greudy` y destino `ipss-proviemplea`  
 **Propósito:** apoyar la decisión sobre qué conservar como referencia, qué corregir y qué construir para completar la migración institucional.
 
-> **Actualización:** este análisis conserva evidencia y conclusiones de la revisión inicial del 21 de noviembre de 2026. La implementación del destino avanzó después de esa revisión; no usar las frases históricas de “no implementado” como estado actual. Consultar [ESTADO-MIGRACION.md](ESTADO-MIGRACION.md) para el estado vigente al 26 de noviembre de 2026.
+> **Actualización:** este análisis conserva evidencia y conclusiones de la revisión inicial del 21 de noviembre de 2026. La implementación del destino avanzó después de esa revisión; no usar las frases históricas de “no implementado” como estado actual. Consultar [ESTADO-PROYECTO.md](ESTADO-PROYECTO.md) para el estado vigente al 26 de noviembre de 2026.
 
 ## Resumen ejecutivo
 
 La migración es **viable y puede continuar**, pero debe tratarse como una reconstrucción por módulos con validación de reglas de negocio, no como una conversión mecánica del código o del esquema. El prototipo demuestra flujos y una primera experiencia de usuario; la evidencia revisada no permite considerarlo un producto listo para producción ni una especificación completa del comportamiento municipal.
 
-En la fecha de esta revisión inicial, el destino solo contenía una primera vertical ASP.NET Core 10 de acceso, registro y validación. Desde entonces se implementaron perfil mínimo de talento y experiencia, certificado de residencia, perfil de empresa, vitrina CV ciego, solicitudes y seguimiento Admin/OMIL, junto con el segundo script SQL y sus páginas Razor/API. Esta implementación inicial compila, pero no cuenta aún con pruebas automatizadas de extremo a extremo ni validación contra Oracle real; las brechas funcionales restantes se detallan en [ESTADO-MIGRACION.md](ESTADO-MIGRACION.md).
+En la fecha de esta revisión inicial, el destino solo contenía una primera vertical ASP.NET Core 10 de acceso, registro y validación. Desde entonces se implementaron perfil mínimo de talento y experiencia, certificado de residencia, perfil de empresa, vitrina CV ciego, solicitudes y seguimiento Admin/OMIL, junto con el segundo script SQL y sus páginas Razor/API. Esta implementación inicial compila, pero no cuenta aún con pruebas automatizadas de extremo a extremo ni validación contra Oracle real; las brechas funcionales restantes se detallan en [ESTADO-PROYECTO.md](ESTADO-PROYECTO.md).
 
 La revisión del prototipo confirma diferencias que afectan decisiones funcionales y técnicas:
 

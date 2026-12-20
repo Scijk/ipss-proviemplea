@@ -2,7 +2,7 @@
 
 Fuente inspeccionada: `D:\Desarrollo\Repos\proviemplea-greudy`. Este documento registra la base observable para la migración; no implica que esas funciones estén implementadas en el destino.
 
-> **Estado del destino actualizado:** las funciones implementadas y pendientes ya no se describen íntegramente en esta matriz de origen. Consultar [ESTADO-MIGRACION.md](ESTADO-MIGRACION.md) para el avance vigente del repositorio destino y usar las tablas siguientes como referencia de paridad del prototipo.
+> **Estado del destino actualizado:** las funciones implementadas y pendientes ya no se describen íntegramente en esta matriz de origen. Consultar [ESTADO-PROYECTO.md](ESTADO-PROYECTO.md) para el avance vigente del repositorio destino y usar las tablas siguientes como referencia de paridad del prototipo.
 
 ## Flujos prioritarios y trazabilidad
 

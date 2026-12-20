@@ -1,0 +1,94 @@
+# Estado del proyecto
+
+**Actualizado:** 20 de diciembre de 2026
+**Base:** estado del repositorio y del spec. La referencia histórica del prototipo original está en [MIGRATION-INVENTORY.md](MIGRATION-INVENTORY.md).
+
+## Resumen
+
+ProviEmplea cuenta con una vertical funcional de autenticación, talento, registro y validación municipal de empresas, vitrina CV ciego y seguimiento de solicitudes. Compila con .NET 10 sin advertencias ni vulnerabilidades de dependencias conocidas. Oracle 19c local y el instalador se probaron en diciembre de 2026; siguen pendientes pruebas automatizadas de flujo extremo a extremo.
+
+## Implementado
+
+- **Inicio público (landing):** `Pages/Index.cshtml` con layout propio `_LandingLayout` y `wwwroot/css/landing.css`: presentación, cómo funciona, CV ciego, beneficios, preguntas frecuentes y llamado a la acción. No incluye cifras ni alianzas de empresas inventadas.
+- **Perfil de talento ampliado:** competencias e idiomas adicionales ingresados por texto (se incorporan a los catálogos compartidos, con reutilización sin distinguir mayúsculas y máximo 10 por envío); indicador Ley 21.015 como casilla; visualización, vista previa y descarga del certificado de residencia guardado; RUT formateado en tiempo real (`rut-format.js`) y mostrado con formato en todas las pantallas.
+- **Espacio de trabajo del talento:** encabezado y panel lateral fijo ("Mi perfil", "Solicitudes") homologados con los de empresa y Admin.
+- **Codificación Unicode:** el instalador fuerza `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`, los seeds usan `UNISTR` y `023-repair-catalog-unicode.sql` repara valores con el carácter de reemplazo U+FFFD.
+- **Compatibilidad EF Core/Devart:** los booleanos `NUMBER(1)` (`Funcionario.Active`, `TalentProfile.DisabilityProgramOptIn`) usan un `ValueConverter<bool,int>` explícito.
+- **Instalador robusto:** compatible con Windows PowerShell 5.1 y 7 (la entrada SQL se envía como bytes UTF-8), contraseñas aleatorias de 24 caracteres (Oracle 19c rechaza más de 30 con `ORA-00972`), servicio Oracle único `ORCLCDB` y verificación de integridad de fixtures tras los seeds.
+- **Fixtures locales corregidos:** el Asesor usa su propio identificador (`a5a5a5a5-…`) en `019`, que además repara bases ya inicializadas.
+- **Seguridad de dependencias:** `Microsoft.Bcl.Cryptography` fijada en `10.0.16` (GHSA-jhxf-6qff-p2jg) y `JwtBearer`/`OpenApi` en `10.0.16`.
+
+- Login y registro de talento/empresa en Razor y API JSON, autenticación JWT y navegación por rol.
+- Registro de empresa en tres pasos, con datos de persona de contacto, empresa, comuna y aceptación versionada de términos; las altas quedan pendientes de validación municipal.
+- Pantalla de estado empresarial y edición de perfil; reenvío permitido una sola vez tras el primer rechazo.
+- Login empresarial bloqueado server-side hasta `Validada`; los mensajes de estado solo se muestran tras verificar las credenciales y los errores de credenciales mantienen respuesta genérica.
+- Primer ingreso aprobado con aviso de validación; RUT formateado únicamente en vistas y rubros/tipos presentados con etiquetas canónicas por ID.
+- Navegación empresarial para Inicio, Perfil, Vitrina, Solicitudes y Mi cuenta. Vitrina y detalle muestran perfiles ciegos con educación, perfeccionamiento, experiencia, competencias, idiomas y preferencias laborales; las empresas validadas pueden solicitar intermediación.
+- Revisión Admin de empresas con acciones validar, rechazar y solicitar contacto, auditoría de decisiones y restricciones server-side de vitrina/solicitudes hasta la validación.
+- Catálogo de comunas de 16 regiones/346 comunas en `Properties/RegionComunas.json` y script idempotente para cargarlo en Oracle.
+- Scripts `015-repair-commune-unicode.sql` y `016-repair-company-catalog-unicode.sql` para reparar etiquetas existentes dañadas; los scripts de reparación no alteran IDs ni relaciones.
+- Perfil laboral de talento con alta/edición/baja lógica de educación, perfeccionamiento, competencias e idiomas, preferencias de jornada/modalidad y actualización de experiencia laboral. El indicador Ley 21.015 solo es visible para el titular y personal municipal autorizado.
+- Carga del certificado de residencia (PDF, Word, JPG o PNG, hasta 5 MB) a almacenamiento local fuera de `wwwroot`; acceso restringido al titular o Admin.
+- Perfil de empresa y contacto.
+- Vitrina y detalle Razor de CV ciego; perfiles aprobados con experiencia, filtros de educación/competencia/idioma y solicitudes de intermediación sin duplicados activos.
+- Solicitudes empresa-talento con vistas de seguimiento para talento, empresa y Admin/Asesor; el historial público solo muestra eventos de estado, y las notas internas se restringen a OMIL.
+- Grafo confirmado: `Solicitado → Contactado/Cerrado`; `Contactado → Entrevista/No seleccionado/Cerrado`; `Entrevista → Seleccionado/No seleccionado/Cerrado`; estados finales solo pueden pasar a `Cerrado`.
+- Migración reejecutable `021-talent-profile-parity.sql` para el perfil laboral y `022-recruitment-request-history.sql` para eventos/nota interna; el instalador local las aplica en orden.
+- Revisión Admin de talentos pendientes y descarga del certificado.
+- Toma exclusiva de casos de talento y empresa por Admin/Asesor; pestaña de casos propios, liberación por el responsable o por Admin, bloqueo de decisiones si otro funcionario tiene el caso y bitácora de asignación/cierre.
+- Scripts bootstrap Oracle `001-authentication.sql` y `002-talent-selection.sql`, en ese orden.
+- Guía local, contrato API, README y exclusión de archivos subidos en Git actualizados.
+
+## Pendiente frente al prototipo y el spec
+
+| Área | Pendiente |
+|---|---|
+| Perfil laboral de talento | Revisar con usuarios municipales si se requieren documentos o campos adicionales fuera del alcance acordado. |
+| Administración | Gestión de usuarios asociados a una empresa y configuración de roles/atribuciones de revisores. |
+| Solicitudes | Automatizar pruebas de permisos/estados y validar los scripts y consultas contra Oracle local; la historia y las notas internas ya están conectadas. |
+| Catálogos | Implementar los catálogos que requieran los formularios de talento y definir su administración. |
+| Pruebas y privacidad | Añadir pruebas automatizadas unitarias, API e integración para autorización por recurso, CV ciego, estados, RUT y archivos. Las descripciones libres se excluyen del CV ciego; validar el resto de rutas y serializaciones. |
+| Oracle y esquema | Probar operaciones adicionales de `020-review-case-assignment.sql` y ampliar pruebas de concurrencia en Oracle. Sustituir bootstrap de ejecución única por migraciones EF versionadas revisables. |
+| Carga de datos históricos | Acordar si hay datos/archivos autorizados del sistema anterior que cargar; preparar herramienta repetible, reconciliación y rollback. |
+| Catálogos compartidos | Definir moderación de las competencias e idiomas que agregan los talentos por texto libre. |
+| Homologación visual | Registro de empresa y otras pantallas aún conservan estilos propios distintos al registro de talento; falta unificarlos. |
+| Landing | Incorporar cifras, empresas socias y galería solo cuando existan datos reales aprobados. |
+| Instalador | Probar `setup-local.ps1` también en PowerShell 7 y sobre un contenedor desechable desde cero. |
+| Plataforma y despliegue | Preparar Docker Compose cuando estén disponibles medios Oracle autorizados; validar IIS/Web Deploy, configuración, permisos y recuperación. |
+| Paridad visual/funcional | Completar trazabilidad de pantallas, endpoints, validaciones y permisos del prototipo y validar con responsables funcionales. |
+
+Mensajería, dashboards, estadísticas y exportaciones generales siguen fuera del primer alcance según el spec, salvo que se acuerde una dependencia.
+
+## Decisiones implementadas que requieren cierre antes de producción
+
+- El estado de validación municipal de `EMPRESAS` está separado del estado de acceso de `USUARIOS`. Se preservan las empresas existentes como validadas; las nuevas quedan pendientes.
+- Un primer rechazo permite un reenvío; si el segundo envío se rechaza, pasa a `Requiere contacto`. El Admin también puede solicitar contacto directamente. Rechazo/contacto exige motivo y comentario.
+- Admin y Asesor pueden tomar casos; solo quien lo tomó o un Admin puede liberarlo. No hay liberación automática ni reasignación administrativa; el caso vuelve a la cola al liberarse o cerrarse por decisión.
+- El archivo de comunas disponible contiene 346 comunas, pero se requiere confirmar que corresponde a la versión institucional aprobada y mantenerlo actualizado.
+- Términos y privacidad se muestran como borradores; deben ser aprobados por asesoría legal antes de producción. No se envían correos automáticos ni existe enlace seguro de corrección por correo.
+- Rechazado y Suspendido no forman parte del flujo actual de talento.
+- El grafo de estados de solicitudes está acordado; solo Admin/Asesor puede actualizar estados y notas internas. El historial de notas no se expone a talento ni empresa.
+- El CV ciego no incluye resumen ni descripciones de texto libre para reducir el riesgo de exposición accidental de datos identificatorios.
+
+## Validación realizada
+
+- `dotnet build ProviEmplea.slnx --no-restore`: correcto, cero advertencias y cero errores.
+- `dotnet build src\ProviEmplea.Web\ProviEmplea.Web.csproj -c Release --no-restore -o artifacts\recruitment-parity-build`: correcto, cero advertencias y cero errores después de completar perfil, vitrina y seguimiento.
+- `git diff --check`: sin errores de formato.
+- Catálogo JSON: 16 regiones, 346 comunas, 346 pares región/comuna únicos y sin nombres vacíos.
+- Oracle 19c Docker local fue validado en diciembre de 2026; `013` y `014` se aplicaron, se verificaron grants/sinónimos y se comprobó la lectura de las 346 comunas desde la aplicación.
+- `020-review-case-assignment.sql` aplicado en Oracle local con grants/sinónimos; `/health/ready` respondió `ready`. Smoke tests autenticados comprobaron que Asesor toma casos de talento y empresa, aparecen en “Mis casos tomados”, el titular puede liberar y Administrador puede liberar una toma ajena.
+
+- 20 de diciembre de 2026: `setup-local.ps1` ejecutado de punta a punta en Windows PowerShell 5.1 sobre el esquema existente; `019` aplicado dos veces (idempotente) y fixtures coherentes (empresa validada con rol `empresa`, asesor separado); 300 contraseñas generadas cumplen longitud 24 y composición; `dotnet list package --vulnerable --include-transitive` sin hallazgos; escaneo sin caracteres U+FFFD en los catálogos.
+- Hallazgos de QA inicial (QA-001 a QA-005) corregidos y verificados según lo anterior.
+
+No se ejecutaron pruebas automatizadas de aplicación ni suites completas de integración. El build local pasa; las pruebas integrales de login, aprobación y flujos de selección requieren automatización adicional.
+
+## Documentación relacionada
+
+- [Guía del entorno local](GUIA-ENTORNO-LOCAL.md)
+- [Contrato inicial API](CONTRATO-AUTH-ADMIN.md)
+- [Inventario del prototipo](MIGRATION-INVENTORY.md)
+- [Análisis de solución](ANALISIS-SOLUCION-PROPUESTA.md)
+- [Spec original de la migración (referencia histórica)](../MIGRATION-SPEC.md)
+- [Spec de base de datos Oracle](ORACLE-DATABASE-SPEC.md)

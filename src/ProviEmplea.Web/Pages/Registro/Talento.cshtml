@@ -39,7 +39,7 @@
                     </div>
                     <div>
                         <label asp-for="Input.Rut" class="form-label"></label>
-                        <input asp-for="Input.Rut" class="form-control" inputmode="text" placeholder="12.345.678-9" aria-describedby="rut-hint" />
+                        <input asp-for="Input.Rut" class="form-control" inputmode="text" placeholder="12.345.678-9" maxlength="12" data-rut-input aria-describedby="rut-hint" />
                         <small id="rut-hint" class="rt-hint">Con guion y dígito verificador.</small>
                         <span asp-validation-for="Input.Rut" class="field-error"></span>
                     </div>

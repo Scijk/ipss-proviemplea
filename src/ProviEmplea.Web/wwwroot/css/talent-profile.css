@@ -1,0 +1,64 @@
+/* Perfil de talento: certificado guardado y opciones "Otra competencia" / "Otro idioma". */
+.proof-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #cfe3d8;
+    border-radius: 8px;
+    background: #f2faf5;
+}
+
+.proof-card-info {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+    font-size: 0.85rem;
+}
+
+.proof-card-info span {
+    color: #5b6b82;
+    font-size: 0.78rem;
+}
+
+.proof-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.other-option .form-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.other-option [hidden] {
+    display: none;
+}
+
+/* Selector de archivo: misma altura que el resto de campos y contenido centrado verticalmente. */
+.auth-form input[type="file"].form-control {
+    height: 48px;
+    padding: 0 0.75rem 0 0;
+    overflow: hidden;
+    line-height: 46px;
+}
+.auth-form input[type="file"].form-control::file-selector-button {
+    height: 100%;
+    margin: 0 0.75rem 0 0;
+    padding: 0 1rem;
+    border: 0;
+    border-right: 1px solid #dbe3eb;
+    border-radius: 0;
+    line-height: inherit;
+}
+
+/* Panel lateral fijo en el espacio de trabajo del talento */
+@media (min-width: 761px) {
+    .company-workspace-layout { align-items: start; }
+    .company-workspace-sidebar { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; }
+}

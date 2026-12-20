@@ -2,68 +2,74 @@
 @model ProviEmplea.Web.Pages.Admin.FuncionariosModel
 @{
     ViewData["Title"] = "Cuentas de funcionarios";
+    ViewData["AdminInboxSection"] = "staff";
+    ViewData["AdminInboxCount"] = Model.PendingCasesCount;
+    ViewData["AdminMyCasesCount"] = Model.MyCasesCount;
 }
 
 <section class="content-page admin-page">
-    <header class="content-heading admin-page-heading">
-        <div>
-            <p class="eyebrow">Administración de funcionarios</p>
-            <h1>Cuentas del equipo</h1>
-            <p>Directorio de las cuentas Administrador y Asesor del Departamento de Empleo.</p>
-        </div>
-        <a class="btn btn-primary" asp-page="/Admin/CrearUsuario">Crear administrador</a>
-    </header>
+    <div class="admin-inbox-layout">
+        <partial name="_AdminInboxMenu" />
+        <div class="admin-inbox-content">
+            <header class="admin-inbox-heading admin-staff-heading">
+                <div>
+                    <h2>Administrar funcionarios</h2>
+                    <p>Directorio de las cuentas Administrador y Asesor del Departamento de Empleo.</p>
+                </div>
+                <a class="btn btn-primary" asp-page="/Admin/CrearUsuario">Crear administrador</a>
+            </header>
 
-    <div class="alert alert-info" role="note">
-        Los roles Administrador y Asesor ya tienen permisos distintos. El alta disponible crea directamente una cuenta Administrador con contraseña definida por quien la registra; invitaciones, edición y baja/reactivación aún no están disponibles.
-    </div>
-
-    @if (Model.Staff.Count == 0)
-    {
-        <div class="content-card empty-state">No se encontraron cuentas de funcionarios.</div>
-    }
-    else
-    {
-        <div class="content-card admin-table-card">
-            <div class="table-responsive">
-                <table class="table align-middle admin-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">RUT</th>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Correo</th>
-                            <th scope="col">Rol</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col">Creada</th>
-                            <th scope="col">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var employee in Model.Staff)
-                        {
-                            <tr>
-                                <td data-label="RUT">@(employee.Rut ?? "No registrado")</td>
-                                <td data-label="Nombre">@(string.IsNullOrWhiteSpace(employee.FullName) ? "No registrado" : employee.FullName)</td>
-                                <td data-label="Correo">@employee.Email</td>
-                                <td data-label="Rol">@employee.Role</td>
-                                <td data-label="Estado"><span class="admin-status-badge">@employee.Status</span></td>
-                                <td data-label="Creada">@employee.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                                <td data-label="Acciones"><span class="text-muted">Sin acciones disponibles</span></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+            <div class="alert alert-info" role="note">
+                El alta disponible crea directamente una cuenta Administrador. Invitaciones, edición y baja/reactivación aún no están implementadas.
             </div>
-        </div>
-    }
 
-    <section class="content-card admin-pending-features">
-        <h2>Administración de funcionarios</h2>
-        <ul>
-            <li>Los roles Administrador y Asesor están diferenciados; solo Administrador puede administrar estas cuentas.</li>
-            <li>Datos de funcionario: RUT, nombre y cargo, con validación del dominio institucional.</li>
-            <li>Invitación de un solo uso, vencimiento, creación de contraseña y reenvío.</li>
-            <li>Desactivación/reactivación con conservación del historial y liberación de casos asignados.</li>
-        </ul>
-    </section>
+            @if (Model.Staff.Count == 0)
+            {
+                <div class="content-card empty-state">No se encontraron cuentas de funcionarios.</div>
+            }
+            else
+            {
+                <div class="content-card admin-table-card">
+                    <div class="table-responsive">
+                        <table class="table align-middle admin-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">RUT</th>
+                                    <th scope="col">Nombre</th>
+                                    <th scope="col">Correo</th>
+                                    <th scope="col">Rol</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col">Creada</th>
+                                    <th scope="col">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var employee in Model.Staff)
+                                {
+                                    <tr>
+                                        <td data-label="RUT">@(employee.Rut is null ? "No registrado" : ProviEmplea.Web.Services.ChileanNationalId.Format(employee.Rut))</td>
+                                        <td data-label="Nombre">@(string.IsNullOrWhiteSpace(employee.FullName) ? "No registrado" : employee.FullName)</td>
+                                        <td data-label="Correo">@employee.Email</td>
+                                        <td data-label="Rol">@employee.Role</td>
+                                        <td data-label="Estado"><span class="admin-status-badge">@employee.Status</span></td>
+                                        <td data-label="Creada">@employee.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                        <td data-label="Acciones"><span class="text-muted">Sin acciones disponibles</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            <section class="content-card admin-pending-features">
+                <h2>Administración de funcionarios</h2>
+                <ul>
+                    <li>Los roles Administrador y Asesor están diferenciados; solo Administrador puede administrar estas cuentas.</li>
+                    <li>Invitación de un solo uso, vencimiento, creación de contraseña y reenvío.</li>
+                    <li>Desactivación/reactivación con conservación del historial y liberación de casos asignados.</li>
+                </ul>
+            </section>
+        </div>
+    </div>
 </section>

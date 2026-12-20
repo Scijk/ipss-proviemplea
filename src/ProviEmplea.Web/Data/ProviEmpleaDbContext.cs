@@ -11,6 +11,10 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
         value => value.ToString("D"),
         value => Guid.Parse(value));
 
+    private static readonly ValueConverter<bool, int> BoolIntConverter = new(
+        value => value ? 1 : 0,
+        value => value != 0);
+
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Funcionario> StaffProfiles => Set<Funcionario>();
@@ -18,13 +22,21 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
     public DbSet<CompanyUser> CompanyUsers => Set<CompanyUser>();
     public DbSet<Commune> Communes => Set<Commune>();
     public DbSet<CompanyValidationHistory> CompanyValidationHistory => Set<CompanyValidationHistory>();
+    public DbSet<ReviewAssignmentHistory> ReviewAssignmentHistory => Set<ReviewAssignmentHistory>();
     public DbSet<Industry> Industries => Set<Industry>();
     public DbSet<CompanyType> CompanyTypes => Set<CompanyType>();
     public DbSet<TalentProfile> TalentProfiles => Set<TalentProfile>();
     public DbSet<WorkExperience> WorkExperiences => Set<WorkExperience>();
     public DbSet<TalentDocument> TalentDocuments => Set<TalentDocument>();
+    public DbSet<TalentEducation> TalentEducations => Set<TalentEducation>();
+    public DbSet<TalentTraining> TalentTrainings => Set<TalentTraining>();
+    public DbSet<TechnicalCompetency> TechnicalCompetencies => Set<TechnicalCompetency>();
+    public DbSet<TalentCompetency> TalentCompetencies => Set<TalentCompetency>();
+    public DbSet<Language> Languages => Set<Language>();
+    public DbSet<TalentLanguage> TalentLanguages => Set<TalentLanguage>();
     public DbSet<RecruitmentStatus> RecruitmentStatuses => Set<RecruitmentStatus>();
     public DbSet<RecruitmentRequest> RecruitmentRequests => Set<RecruitmentRequest>();
+    public DbSet<RecruitmentRequestHistory> RecruitmentRequestHistories => Set<RecruitmentRequestHistory>();
     public DbSet<TalentIdentity> TalentIdentities => Set<TalentIdentity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -55,6 +67,12 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.Property(user => user.Email).HasColumnName("CORREO").HasMaxLength(255).IsRequired();
             entity.Property(user => user.PasswordHash).HasColumnName("PASSWORD_HASH").HasMaxLength(255).IsRequired();
             entity.Property(user => user.ValidationStatus).HasColumnName("ESTADO_VALIDACION").HasMaxLength(50).IsRequired();
+            entity.Property(user => user.AssignedStaffUserId).HasColumnName("ID_FUNCIONARIO_ASIGNADO")
+                .HasConversion(new ValueConverter<Guid?, string?>(
+                    value => value.HasValue ? value.Value.ToString("D") : null,
+                    value => value == null ? null : Guid.Parse(value)))
+                .HasColumnType("VARCHAR2(36 CHAR)").IsConcurrencyToken();
+            entity.Property(user => user.AssignedAt).HasColumnName("FECHA_ASIGNACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(user => user.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(user => user.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(user => user.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");
@@ -62,6 +80,10 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.HasOne(user => user.Role)
                 .WithMany(role => role.Users)
                 .HasForeignKey(user => user.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(user => user.AssignedStaffUser)
+                .WithMany()
+                .HasForeignKey(user => user.AssignedStaffUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -76,7 +98,7 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.Property(staff => staff.Rut).HasColumnName("RUT").HasMaxLength(12).IsRequired();
             entity.Property(staff => staff.Nombres).HasColumnName("NOMBRES").HasMaxLength(100);
             entity.Property(staff => staff.Apellidos).HasColumnName("APELLIDOS").HasMaxLength(100);
-            entity.Property(staff => staff.Active).HasColumnName("ACTIVO").HasConversion<int>();
+            entity.Property(staff => staff.Active).HasColumnName("ACTIVO").HasConversion(BoolIntConverter).HasColumnType("NUMBER(1)");
             entity.HasIndex(staff => staff.Rut).IsUnique();
             entity.HasOne(staff => staff.User)
                 .WithOne(user => user.StaffProfile)
@@ -130,6 +152,12 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.Property(company => company.IndustryId).HasColumnName("ID_RUBRO");
             entity.Property(company => company.CompanyTypeId).HasColumnName("ID_TIPO_EMPRESA");
             entity.Property(company => company.MunicipalityStatus).HasColumnName("ESTADO_VALIDACION_MUNICIPAL").HasMaxLength(40).IsRequired();
+            entity.Property(company => company.AssignedStaffUserId).HasColumnName("ID_FUNCIONARIO_ASIGNADO")
+                .HasConversion(new ValueConverter<Guid?, string?>(
+                    value => value.HasValue ? value.Value.ToString("D") : null,
+                    value => value == null ? null : Guid.Parse(value)))
+                .HasColumnType("VARCHAR2(36 CHAR)").IsConcurrencyToken();
+            entity.Property(company => company.AssignedAt).HasColumnName("FECHA_ASIGNACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(company => company.Address).HasColumnName("DIRECCION").HasMaxLength(255);
             entity.Property(company => company.CommuneId).HasColumnName("ID_COMUNA");
             entity.Property(company => company.Phone).HasColumnName("TELEFONO_EMPRESA").HasMaxLength(20);
@@ -146,6 +174,10 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.HasOne(company => company.CompanyType).WithMany().HasForeignKey(company => company.CompanyTypeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(company => company.Commune).WithMany(commune => commune.Companies)
                 .HasForeignKey(company => company.CommuneId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(company => company.AssignedStaffUser)
+                .WithMany()
+                .HasForeignKey(company => company.AssignedStaffUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Commune>(entity =>
@@ -211,6 +243,41 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
                 .HasForeignKey(history => history.AdminUserId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<ReviewAssignmentHistory>(entity =>
+        {
+            entity.ToTable("HISTORIAL_ASIGNACION_REVISION");
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.Id).HasColumnName("ID_HISTORIAL")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.CaseType).HasColumnName("TIPO_CASO").HasMaxLength(20).IsRequired();
+            entity.Property(history => history.TalentUserId).HasColumnName("ID_USUARIO_TALENTO")
+                .HasConversion(new ValueConverter<Guid?, string?>(
+                    value => value.HasValue ? value.Value.ToString("D") : null,
+                    value => value == null ? null : Guid.Parse(value)))
+                .HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.CompanyId).HasColumnName("ID_EMPRESA")
+                .HasConversion(new ValueConverter<Guid?, string?>(
+                    value => value.HasValue ? value.Value.ToString("D") : null,
+                    value => value == null ? null : Guid.Parse(value)))
+                .HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.AssignedStaffUserId).HasColumnName("ID_FUNCIONARIO")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.ActorUserId).HasColumnName("ID_ACTOR")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.Action).HasColumnName("ACCION").HasMaxLength(20).IsRequired();
+            entity.Property(history => history.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
+            entity.HasIndex(history => new { history.TalentUserId, history.CreatedAt });
+            entity.HasIndex(history => new { history.CompanyId, history.CreatedAt });
+            entity.HasOne(history => history.TalentUser).WithMany()
+                .HasForeignKey(history => history.TalentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(history => history.Company).WithMany()
+                .HasForeignKey(history => history.CompanyId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(history => history.AssignedStaffUser).WithMany()
+                .HasForeignKey(history => history.AssignedStaffUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(history => history.ActorUser).WithMany()
+                .HasForeignKey(history => history.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<TalentProfile>(entity =>
         {
             entity.ToTable("TALENTOS");
@@ -227,6 +294,12 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
             entity.Property(profile => profile.NationalId).HasColumnName("RUT").HasMaxLength(12).IsRequired();
             entity.Property(profile => profile.Phone).HasColumnName("TELEFONO").HasMaxLength(20).IsRequired();
             entity.Property(profile => profile.Summary).HasColumnName("RESUMEN").HasMaxLength(2000);
+            entity.Property(profile => profile.DesiredWorkSchedule).HasColumnName("JORNADA_DESCANSO").HasMaxLength(30);
+            entity.Property(profile => profile.DesiredWorkModality).HasColumnName("MODALIDAD_DESCANSO").HasMaxLength(30);
+            entity.Property(profile => profile.DisabilityProgramOptIn)
+                .HasColumnName("DISCAPACIDAD_LEY21015")
+                .HasConversion(BoolIntConverter)
+                .HasColumnType("NUMBER(1)");
             entity.Property(profile => profile.BirthDate).HasColumnName("FECHA_NACIMIENTO").HasColumnType("DATE");
             entity.Property(profile => profile.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(profile => profile.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
@@ -288,6 +361,102 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
                 .WithMany(profile => profile.WorkExperiences)
                 .HasForeignKey(experience => experience.TalentProfileId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TalentEducation>(entity =>
+        {
+            entity.ToTable("ANTECEDENTES_EDUCACIONALES");
+            entity.HasKey(education => education.Id);
+            entity.Property(education => education.Id).HasColumnName("ID_EDUCACION")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(education => education.TalentProfileId).HasColumnName("ID_TALENTO")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(education => education.EducationLevel).HasColumnName("NIVEL_EDUCACIONAL")
+                .HasMaxLength(100).IsRequired();
+            entity.Property(education => education.Career).HasColumnName("CARRERA").HasMaxLength(150);
+            entity.Property(education => education.Institution).HasColumnName("INSTITUCION").HasMaxLength(150);
+            entity.Property(education => education.CompletionDate).HasColumnName("FECHA_TERMINACION").HasColumnType("DATE");
+            entity.Property(education => education.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
+            entity.Property(education => education.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
+            entity.Property(education => education.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");
+            entity.HasOne(education => education.TalentProfile)
+                .WithMany(profile => profile.Educations)
+                .HasForeignKey(education => education.TalentProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TalentTraining>(entity =>
+        {
+            entity.ToTable("PERFECCIONAMIENTO");
+            entity.HasKey(training => training.Id);
+            entity.Property(training => training.Id).HasColumnName("ID_PERFECCIONAMIENTO")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(training => training.TalentProfileId).HasColumnName("ID_TALENTO")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(training => training.CourseName).HasColumnName("NOMBRE_CURSO").HasMaxLength(200).IsRequired();
+            entity.Property(training => training.Institution).HasColumnName("INSTITUCION").HasMaxLength(150);
+            entity.Property(training => training.CertificationYear).HasColumnName("ANIO_CERTIFICACION");
+            entity.Property(training => training.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
+            entity.Property(training => training.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
+            entity.Property(training => training.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");
+            entity.HasOne(training => training.TalentProfile)
+                .WithMany(profile => profile.Trainings)
+                .HasForeignKey(training => training.TalentProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TechnicalCompetency>(entity =>
+        {
+            entity.ToTable("COMPETENCIAS_TECNICAS");
+            entity.HasKey(competency => competency.Id);
+            entity.Property(competency => competency.Id).HasColumnName("ID_COMPETENCIA").ValueGeneratedNever();
+            entity.Property(competency => competency.Name).HasColumnName("NOMBRE").HasMaxLength(100).IsRequired();
+            entity.Property(competency => competency.Category).HasColumnName("CATEGORIA").HasMaxLength(100);
+            entity.HasIndex(competency => competency.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<TalentCompetency>(entity =>
+        {
+            entity.ToTable("TALENTO_COMPETENCIA");
+            entity.HasKey(item => new { item.TalentProfileId, item.CompetencyId });
+            entity.Property(item => item.TalentProfileId).HasColumnName("ID_TALENTO")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(item => item.CompetencyId).HasColumnName("ID_COMPETENCIA");
+            entity.HasOne(item => item.TalentProfile)
+                .WithMany(profile => profile.Competencies)
+                .HasForeignKey(item => item.TalentProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.Competency)
+                .WithMany(competency => competency.TalentCompetencies)
+                .HasForeignKey(item => item.CompetencyId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Language>(entity =>
+        {
+            entity.ToTable("IDIOMAS");
+            entity.HasKey(language => language.Id);
+            entity.Property(language => language.Id).HasColumnName("ID_IDIOMA").ValueGeneratedNever();
+            entity.Property(language => language.Name).HasColumnName("NOMBRE").HasMaxLength(100).IsRequired();
+            entity.HasIndex(language => language.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<TalentLanguage>(entity =>
+        {
+            entity.ToTable("TALENTO_IDIOMA");
+            entity.HasKey(item => new { item.TalentProfileId, item.LanguageId });
+            entity.Property(item => item.TalentProfileId).HasColumnName("ID_TALENTO")
+                .HasConversion(GuidStringConverter).HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(item => item.LanguageId).HasColumnName("ID_IDIOMA");
+            entity.Property(item => item.ProficiencyLevel).HasColumnName("NIVEL_IDIOMA").HasMaxLength(30);
+            entity.HasOne(item => item.TalentProfile)
+                .WithMany(profile => profile.Languages)
+                .HasForeignKey(item => item.TalentProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.Language)
+                .WithMany(language => language.TalentLanguages)
+                .HasForeignKey(item => item.LanguageId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<TalentDocument>(entity =>
@@ -358,13 +527,53 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
                 .HasForeignKey(request => request.CompanyId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(request => request.TalentProfile)
-                .WithMany()
+                .WithMany(profile => profile.RecruitmentRequests)
                 .HasForeignKey(request => request.TalentProfileId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(request => request.Status)
                 .WithMany(status => status.Requests)
                 .HasForeignKey(request => request.StatusId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RecruitmentRequestHistory>(entity =>
+        {
+            entity.ToTable("HISTORIAL_SOLICITUD_TALENTO");
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.Id)
+                .HasColumnName("ID_HISTORIAL")
+                .HasConversion(GuidStringConverter)
+                .HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.RecruitmentRequestId)
+                .HasColumnName("ID_SOLICITUD")
+                .HasConversion(GuidStringConverter)
+                .HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.PreviousStatusId).HasColumnName("ID_ESTADO_ANTERIOR");
+            entity.Property(history => history.StatusId).HasColumnName("ID_ESTADO_NUEVO");
+            entity.Property(history => history.EventType).HasColumnName("TIPO_EVENTO").HasMaxLength(30).IsRequired();
+            entity.Property(history => history.InternalNote).HasColumnName("NOTA_INTERNA").HasColumnType("CLOB");
+            entity.Property(history => history.ActorUserId)
+                .HasColumnName("ID_ACTOR")
+                .HasConversion(GuidStringConverter)
+                .HasColumnType("VARCHAR2(36 CHAR)");
+            entity.Property(history => history.CreatedAt).HasColumnName("FECHA_EVENTO").HasColumnType("TIMESTAMP(6)");
+            entity.HasIndex(history => new { history.RecruitmentRequestId, history.CreatedAt });
+            entity.HasOne(history => history.RecruitmentRequest)
+                .WithMany(request => request.History)
+                .HasForeignKey(history => history.RecruitmentRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(history => history.Status)
+                .WithMany()
+                .HasForeignKey(history => history.StatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(history => history.PreviousStatus)
+                .WithMany()
+                .HasForeignKey(history => history.PreviousStatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(history => history.ActorUser)
+                .WithMany()
+                .HasForeignKey(history => history.ActorUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 

@@ -151,7 +151,7 @@ USING (
         'Pedro Prueba Pendiente' NOMBRE_COMPLETO,
         '222222226' RUT,
         '+56922222222' TELEFONO,
-        'Perfil ficticio pendiente para probar la revisión municipal.' RESUMEN,
+        UNISTR('Perfil ficticio pendiente para probar la revisi\00F3n municipal.') RESUMEN,
         'TEST-TALENTO-02' CODIGO_TALENTO,
         'Disponible' ESTADO_DISPONIBILIDAD,
         'Pendiente' ESTADO_VALIDACION,

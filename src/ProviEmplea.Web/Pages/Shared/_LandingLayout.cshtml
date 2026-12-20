@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var homePage = User.IsInRole("talento") ? "/Talento/Perfil"
+        : User.IsInRole("empresa") ? "/Empresa/Inicio"
+        : (User.IsInRole("admin") || User.IsInRole("asesor")) ? "/Admin/Bandeja"
+        : "/Login";
+}
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ProviEmplea</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65"
+          crossorigin="anonymous" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+</head>
+<body class="landing-body">
+    <header class="landing-nav">
+        <div class="landing-container landing-nav-inner">
+            <a class="landing-logo" asp-page="/Index" aria-label="ProviEmplea">
+                <img src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+            </a>
+            <nav class="landing-nav-links" aria-label="Secciones">
+                <a href="#como-funciona">Cómo funciona</a>
+                <a href="#beneficios">Beneficios</a>
+                <a href="#faq">Preguntas frecuentes</a>
+            </nav>
+            <div class="landing-nav-actions">
+                @if (isAuthenticated)
+                {
+                    <a class="landing-nav-link" asp-page="@homePage">Ir a mi cuenta</a>
+                    <form method="post" asp-page="/Logout" class="landing-nav-form">
+                        <button type="submit" class="landing-nav-link">Salir</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="landing-nav-link" asp-page="/Login">Iniciar sesión</a>
+                    <a class="landing-btn landing-btn-primary landing-btn-sm" asp-page="/Registro/Talento">Crear perfil</a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content">@RenderBody()</main>
+
+    <footer class="landing-footer">
+        <div class="landing-container landing-footer-grid">
+            <div>
+                <img class="landing-footer-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+                <p>Plataforma digital de empleabilidad de la Municipalidad de Providencia.</p>
+            </div>
+            <div>
+                <h4>Plataforma</h4>
+                <a asp-page="/Login">Iniciar sesión</a>
+                <a asp-page="/Registro/Talento">Registro vecinos</a>
+                <a asp-page="/Registro/Empresa">Registro empresas</a>
+                <a asp-page="/Legal/Terminos">Términos y condiciones</a>
+                <a asp-page="/Legal/Privacidad">Política de privacidad</a>
+            </div>
+            <div>
+                <h4>Contacto OMIL</h4>
+                <p>Av. Pedro de Valdivia 924</p>
+                <p>+56 2 2374 8900</p>
+                <p>empleo@providencia.cl</p>
+            </div>
+            <div>
+                <h4>Municipalidad</h4>
+                <img class="landing-footer-muni" src="~/images/logo-providencia.png" alt="Municipalidad de Providencia" />
+                <p class="landing-footer-copy">© @DateTime.Now.Year Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
+

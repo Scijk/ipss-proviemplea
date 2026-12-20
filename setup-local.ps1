@@ -11,6 +11,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Contrato único: el contenedor incluido (docker-compose.oracle.yml) solo expone ORCLCDB, y
+# SQL*Plus local (/ as sysdba) y la cadena de conexión de la aplicación usan este mismo valor.
+$script:SupportedOracleService = "ORCLCDB"
 $repositoryRoot = $PSScriptRoot
 $schemaDirectory = Join-Path $repositoryRoot "src\ProviEmplea.Web\Data\Schema"
 $webProject = Join-Path $repositoryRoot "src\ProviEmplea.Web\ProviEmplea.Web.csproj"
@@ -25,20 +28,34 @@ function Assert-Command {
     }
 }
 
+# Oracle 19c rechaza en CREATE/ALTER USER ... IDENTIFIED BY valores de más de 30 caracteres
+# (ORA-00972), con o sin comillas. Se generan 24 caracteres ASCII alfanuméricos que siempre
+# incluyen mayúscula, minúscula y dígito, y comienzan con una letra.
+$script:OraclePasswordLength = 24
+
 function New-RandomPassword {
     $alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".ToCharArray()
     $random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-    $bytes = New-Object byte[] 48
+    $buffer = New-Object byte[] 1
     try {
-        $random.GetBytes($bytes)
-        $characters = foreach ($byte in $bytes) {
-            $alphabet[[int]$byte % $alphabet.Length]
+        while ($true) {
+            $characters = New-Object System.Collections.Generic.List[char]
+            while ($characters.Count -lt $script:OraclePasswordLength) {
+                $random.GetBytes($buffer)
+                # Descarta valores que introducirían sesgo en el módulo.
+                if ($buffer[0] -ge 248) { continue }
+                $characters.Add($alphabet[[int]$buffer[0] % $alphabet.Length])
+            }
+            $candidate = -join $characters
+            if ($candidate -cmatch "^[A-Za-z]" -and $candidate -cmatch "[a-z]" -and
+                $candidate -cmatch "[A-Z]" -and $candidate -match "[0-9]") {
+                return $candidate
+            }
         }
-        return -join $characters
     }
     finally {
         $random.Dispose()
-        [Array]::Clear($bytes, 0, $bytes.Length)
+        [Array]::Clear($buffer, 0, $buffer.Length)
     }
 }
 
@@ -136,13 +153,14 @@ function Invoke-OracleSql {
 
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = "docker"
-    $startInfo.Arguments = "exec -i $ContainerName bash -lc `"export ORACLE_SID=ORCLCDB; export ORACLE_HOME=/opt/oracle/product/19c/dbhome_1; export PATH=`$ORACLE_HOME/bin:`$PATH; sqlplus -s / as sysdba`""
+    $startInfo.Arguments = "exec -i $ContainerName bash -lc `"export NLS_LANG=AMERICAN_AMERICA.AL32UTF8; export ORACLE_SID=$script:SupportedOracleService; export ORACLE_HOME=/opt/oracle/product/19c/dbhome_1; export PATH=`$ORACLE_HOME/bin:`$PATH; sqlplus -s / as sysdba`""
     $startInfo.UseShellExecute = $false
     $startInfo.RedirectStandardInput = $true
     $startInfo.RedirectStandardOutput = $true
     $startInfo.RedirectStandardError = $true
     $startInfo.CreateNoWindow = $true
-    $startInfo.StandardInputEncoding = New-Object System.Text.UTF8Encoding($false)
+    # StandardInputEncoding no existe en Windows PowerShell 5.1 (.NET Framework); la entrada se
+    # escribe como bytes UTF-8 sobre BaseStream para que funcione igual en 5.1 y en 7.
     $startInfo.StandardOutputEncoding = [System.Text.Encoding]::UTF8
     $startInfo.StandardErrorEncoding = [System.Text.Encoding]::UTF8
 
@@ -154,11 +172,12 @@ function Invoke-OracleSql {
 
     $stdoutTask = $process.StandardOutput.ReadToEndAsync()
     $stderrTask = $process.StandardError.ReadToEndAsync()
-    $process.StandardInput.WriteLine("WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK;")
-    $process.StandardInput.WriteLine("SET DEFINE OFF")
-    $process.StandardInput.WriteLine($Sql)
-    $process.StandardInput.WriteLine("EXIT")
-    $process.StandardInput.Close()
+    $payload = "WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK;`nSET DEFINE OFF`n$Sql`nEXIT`n" -replace "`r`n", "`n"
+    $payloadBytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($payload)
+    $stdin = $process.StandardInput.BaseStream
+    $stdin.Write($payloadBytes, 0, $payloadBytes.Length)
+    $stdin.Flush()
+    $stdin.Close()
     $process.WaitForExit()
     $stdout = $stdoutTask.GetAwaiter().GetResult()
     $stderr = $stderrTask.GetAwaiter().GetResult()
@@ -298,7 +317,8 @@ function Get-ExpectedSchemaTables {
         "002-talent-selection.sql",
         "003-talent-birth-date.sql",
         "004-full-model.sql",
-        "013-company-validation-flow.sql"
+        "013-company-validation-flow.sql",
+        "020-review-case-assignment.sql"
     )
     $tableNames = foreach ($scriptName in $creationScripts) {
         $path = Join-Path $schemaDirectory $scriptName
@@ -424,9 +444,10 @@ Assert-Command -Name "docker"
 if ($ContainerName -notmatch "^[A-Za-z0-9_.-]+$") {
     throw "ContainerName solo puede contener letras, números, punto, guion y guion bajo."
 }
-if ($OracleServiceName -notmatch "^[A-Za-z0-9_.-]+$") {
-    throw "OracleServiceName solo puede contener letras, números, punto, guion y guion bajo."
+if ($OracleServiceName -ine $script:SupportedOracleService) {
+    throw "El instalador local solo admite el servicio '$($script:SupportedOracleService)' (el del contenedor incluido). Valor recibido: '$OracleServiceName'."
 }
+$OracleServiceName = $script:SupportedOracleService
 if (-not (Test-Path $composeFile) -or -not (Test-Path $webProject)) {
     throw "Ejecuta setup-local.ps1 desde el repositorio ProviEmplea."
 }
@@ -450,7 +471,8 @@ if ($inventory.TABLES_FOUND -eq 0) {
             "003-talent-birth-date.sql",
             "004-full-model.sql",
             "013-company-validation-flow.sql",
-            "014-seed-communes.sql"
+            "014-seed-communes.sql",
+            "020-review-case-assignment.sql"
         )) {
         Invoke-SchemaScript -Name $scriptName -SetDdlSchema
     }
@@ -460,9 +482,26 @@ elseif ($inventory.TABLES_FOUND -eq $expectedTables.Count) {
     Ensure-DatabaseUsers -Inventory $inventory -Secrets $secrets
     Invoke-SchemaScript -Name "014-seed-communes.sql" -SetDdlSchema
 }
+elseif ($inventory.TABLES_FOUND -eq ($expectedTables.Count - 1)) {
+    $previousSchemaTables = @($expectedTables | Where-Object { $_ -ne "HISTORIAL_ASIGNACION_REVISION" })
+    $previousInventory = Get-OracleInventory -ExpectedTables $previousSchemaTables
+    if ($previousInventory.TABLES_FOUND -ne $previousSchemaTables.Count) {
+        throw "Esquema parcial detectado ($($inventory.TABLES_FOUND) de $($expectedTables.Count) tablas requeridas). No se ejecutó ningún script de creación; revisa el estado Oracle antes de continuar."
+    }
+
+    Write-Host "Esquema existente detectado; se aplicará la migración de asignación de casos."
+    Ensure-DatabaseUsers -Inventory $inventory -Secrets $secrets
+    Invoke-SchemaScript -Name "020-review-case-assignment.sql" -SetDdlSchema
+    Invoke-SchemaScript -Name "014-seed-communes.sql" -SetDdlSchema
+}
 else {
     throw "Esquema parcial detectado ($($inventory.TABLES_FOUND) de $($expectedTables.Count) tablas requeridas). No se ejecutó ningún script de creación; revisa el estado Oracle antes de continuar."
 }
+
+Invoke-SchemaScript -Name "021-talent-profile-parity.sql" -SetDdlSchema
+Invoke-SchemaScript -Name "022-recruitment-request-history.sql" -SetDdlSchema
+Invoke-SchemaScript -Name "023-repair-catalog-unicode.sql" -SetDdlSchema
+
 
 if ($RepairCommunes) {
     Invoke-SchemaScript -Name "015-repair-commune-unicode.sql"
@@ -478,6 +517,23 @@ Invoke-SchemaScript -Name "018-employee-advisor-role.sql" -SetDdlSchema
 if (-not $SkipTestAccounts) {
     Invoke-SchemaScript -Name "017-local-test-accounts.sql"
     Invoke-SchemaScript -Name "019-local-advisor-account.sql"
+
+    # Integridad de fixtures: cada membresía empresarial debe pertenecer a un usuario con rol
+    # empresa y ningún funcionario puede tener el rol empresa/talento.
+    $integrity = Invoke-OracleSql -Description "verificación de fixtures locales" -Sql @"
+SET HEADING OFF FEEDBACK OFF PAGESIZE 0
+SELECT 'FIXTURE_ROL_INVALIDO=' || (
+    (SELECT COUNT(*) FROM PROVIEMPLEA_DDL.USUARIOS_EMPRESA ue
+        JOIN PROVIEMPLEA_DDL.USUARIOS u ON u.ID_USUARIO = ue.ID_USUARIO
+        JOIN PROVIEMPLEA_DDL.ROLES r ON r.ID_ROL = u.ID_ROL WHERE LOWER(r.NOMBRE) <> 'empresa') +
+    (SELECT COUNT(*) FROM PROVIEMPLEA_DDL.FUNCIONARIOS f
+        JOIN PROVIEMPLEA_DDL.USUARIOS u ON u.ID_USUARIO = f.ID_USUARIO
+        JOIN PROVIEMPLEA_DDL.ROLES r ON r.ID_ROL = u.ID_ROL WHERE LOWER(r.NOMBRE) IN ('empresa', 'talento'))
+) FROM DUAL;
+"@
+    if ($integrity -notmatch "FIXTURE_ROL_INVALIDO=0\b") {
+        throw "Los fixtures locales son incoherentes (membresía empresarial o funcionario con un rol incompatible). Revisa 017 y 019."
+    }
 }
 
 $finalInventory = Get-OracleInventory -ExpectedTables $expectedTables

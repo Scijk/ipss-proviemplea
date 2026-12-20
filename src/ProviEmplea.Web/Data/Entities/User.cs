@@ -7,6 +7,8 @@ public sealed class User
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public string ValidationStatus { get; set; } = "Pendiente";
+    public Guid? AssignedStaffUserId { get; set; }
+    public DateTime? AssignedAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
@@ -15,4 +17,5 @@ public sealed class User
     public Funcionario? StaffProfile { get; set; }
     public CompanyUser? CompanyMembership { get; set; }
     public TalentProfile? TalentProfile { get; set; }
+    public User? AssignedStaffUser { get; set; }
 }

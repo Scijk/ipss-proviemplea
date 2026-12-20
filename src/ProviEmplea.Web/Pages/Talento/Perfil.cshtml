@@ -40,7 +40,7 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label asp-for="Input.Rut" class="form-label">RUT</label>
-                    <input asp-for="Input.Rut" class="form-control" placeholder="12.345.678-9" autocomplete="off" />
+                    <input asp-for="Input.Rut" class="form-control" placeholder="12.345.678-9" maxlength="12" inputmode="text" autocomplete="off" data-rut-input />
                     <span asp-validation-for="Input.Rut" class="field-error"></span>
                 </div>
                 <div class="col-md-6 mb-3">
@@ -54,14 +54,50 @@
                 <textarea asp-for="Input.Resumen" class="form-control" rows="3" maxlength="2000"></textarea>
                 <span asp-validation-for="Input.Resumen" class="field-error"></span>
             </div>
+            <div class="form-check mb-3">
+                @* Checkbox explícito: asp-for sobre bool? renderiza un campo de texto. El checkbox va antes del hidden para que gane "true". *@
+                <input type="checkbox" class="form-check-input" id="Input_DisabilityProgramOptIn"
+                       name="Input.DisabilityProgramOptIn" value="true"
+                       checked="@(Model.Input.DisabilityProgramOptIn == true)" />
+                <input type="hidden" name="Input.DisabilityProgramOptIn" value="false" />
+                <label for="Input_DisabilityProgramOptIn" class="form-check-label">
+                    Tengo una discapacidad certificada y deseo incluirme en el programa de inclusión laboral Ley 21.015.
+                </label>
+                <small class="form-hint d-block">Este dato solo será visible para ti y el equipo municipal autorizado; no se comparte con empresas.</small>
+            </div>
             <div class="mb-3">
                 <label asp-for="Certificado" class="form-label">Certificado de residencia</label>
-                <input asp-for="Certificado" class="form-control" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
-                <span class="form-hint">PDF, Word, JPG o PNG; máximo 5 MB. Se guarda en almacenamiento privado.</span>
-                @if (Model.Profile?.CertificadoCargado == true)
+                @if (Model.Proof is { } proof)
                 {
-                    <span class="field-success">Ya cargaste un certificado. Si subes otro, quedará registrado como la versión más reciente.</span>
+                    var uploadedAt = DateTime.SpecifyKind(proof.UploadedAt, DateTimeKind.Utc).ToLocalTime();
+                    var sizeText = proof.SizeBytes >= 1024 * 1024
+                        ? $"{proof.SizeBytes / 1024d / 1024d:0.0} MB"
+                        : $"{Math.Max(1, proof.SizeBytes / 1024)} KB";
+                    <div class="proof-card" role="group" aria-label="Certificado de residencia guardado">
+                        <div class="proof-card-info">
+                            <strong>Certificado guardado: certificado-residencia.@proof.Extension</strong>
+                            <span>@proof.Extension.ToUpperInvariant() · @sizeText · Subido el @uploadedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        @if (proof.FileAvailable)
+                        {
+                            <div class="proof-card-actions">
+                                <a class="btn btn-outline-primary btn-sm" asp-page-handler="Certificado" target="_blank" rel="noopener">Ver certificado</a>
+                                <a class="btn btn-outline-secondary btn-sm" asp-page-handler="Certificado" asp-route-descargar="true">Descargar</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="field-error">No encontramos el archivo guardado. Sube nuevamente tu certificado.</span>
+                        }
+                    </div>
+                    <span class="form-hint">Si tu domicilio cambió o este documento ya no está vigente, sube uno nuevo: reemplazará al anterior como la versión más reciente.</span>
                 }
+                else
+                {
+                    <span class="form-hint d-block">Aún no has cargado un certificado de residencia.</span>
+                }
+                <input asp-for="Certificado" class="form-control mt-2" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+                <span class="form-hint">PDF, Word, JPG o PNG; máximo 5 MB. Se guarda en almacenamiento privado.</span>
             </div>
             <button class="btn btn-primary auth-submit" type="submit">Guardar perfil y certificado</button>
         </form>
@@ -92,6 +128,36 @@
                                 <p>@item.Descripcion</p>
                             }
                             <small>@(item.FechaInicio?.ToString("MM/yyyy") ?? "Fecha no indicada") — @(item.FechaFin?.ToString("MM/yyyy") ?? "Actualidad")</small>
+                            <details class="experience-editor mt-2">
+                                <summary>Editar experiencia</summary>
+                                <form method="post" asp-page-handler="Experience" asp-route-id="@item.Id" class="auth-form mt-3">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Lugar de trabajo</label>
+                                            <input name="Experience.Empresa" value="@item.Empresa" class="form-control" maxlength="150" required />
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Cargo</label>
+                                            <input name="Experience.Cargo" value="@item.Cargo" class="form-control" maxlength="100" required />
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Descripción (opcional)</label>
+                                        <textarea name="Experience.Descripcion" class="form-control" rows="3" maxlength="2000">@item.Descripcion</textarea>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Fecha de inicio</label>
+                                            <input name="Experience.FechaInicio" value="@item.FechaInicio?.ToString("yyyy-MM-dd")" class="form-control" type="date" />
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Fecha de término</label>
+                                            <input name="Experience.FechaFin" value="@item.FechaFin?.ToString("yyyy-MM-dd")" class="form-control" type="date" />
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-outline-primary btn-sm" type="submit">Guardar cambios</button>
+                                </form>
+                            </details>
                         </div>
                         <form method="post" asp-page-handler="DeleteExperience" asp-route-id="@item.Id">
                             <button class="btn btn-outline-danger btn-sm" type="submit">Eliminar</button>
@@ -134,4 +200,299 @@
             </form>
         </details>
     </section>
+
+    <section class="content-card">
+        <div class="content-card-heading">
+            <div>
+                <h2>Antecedentes educacionales</h2>
+                <p class="form-intro">Agrega tus estudios y formación académica.</p>
+            </div>
+        </div>
+        @if (Model.Educations.Count == 0)
+        {
+            <p class="empty-state">Todavía no agregas antecedentes educacionales.</p>
+        }
+        else
+        {
+            <div class="experience-list">
+                @foreach (var item in Model.Educations)
+                {
+                    <article class="experience-item">
+                        <div>
+                            <h3>@item.EducationLevel</h3>
+                            @if (!string.IsNullOrWhiteSpace(item.Career))
+                            {
+                                <p>@item.Career</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Institution))
+                            {
+                                <p class="experience-employer">@item.Institution</p>
+                            }
+                            @if (item.CompletionDate.HasValue)
+                            {
+                                <small>Finalizado @item.CompletionDate.Value.ToString("yyyy")</small>
+                            }
+                            <details class="experience-editor mt-2">
+                                <summary>Editar antecedente</summary>
+                                <form method="post" asp-page-handler="Education" asp-route-id="@item.Id" class="auth-form mt-3">
+                                    <div class="mb-3">
+                                        <label class="form-label">Nivel educacional</label>
+                                        <select name="Education.EducationLevel" class="form-select" required>
+                                            @foreach (var level in Model.EducationLevels)
+                                            {
+                                                <option value="@level" selected="@(item.EducationLevel == level)">@level</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Carrera o especialidad</label>
+                                        <input name="Education.Career" value="@item.Career" class="form-control" maxlength="150" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Institución</label>
+                                        <input name="Education.Institution" value="@item.Institution" class="form-control" maxlength="150" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Fecha de término</label>
+                                        <input name="Education.CompletionDate" value="@item.CompletionDate?.ToString("yyyy-MM-dd")" class="form-control" type="date" />
+                                    </div>
+                                    <button class="btn btn-outline-primary btn-sm" type="submit">Guardar cambios</button>
+                                </form>
+                            </details>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteEducation" asp-route-id="@item.Id">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Eliminar</button>
+                        </form>
+                    </article>
+                }
+            </div>
+        }
+        <details class="experience-editor">
+            <summary>Agregar educación</summary>
+            <form method="post" asp-page-handler="Education" class="auth-form mt-3">
+                <div class="mb-3">
+                    <label asp-for="Education.EducationLevel" class="form-label">Nivel educacional</label>
+                    <select asp-for="Education.EducationLevel" class="form-select" required>
+                        <option value="">Selecciona un nivel</option>
+                        @foreach (var level in Model.EducationLevels)
+                        {
+                            <option value="@level">@level</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Education.Career" class="form-label">Carrera o especialidad</label>
+                    <input asp-for="Education.Career" class="form-control" maxlength="150" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Education.Institution" class="form-label">Institución</label>
+                    <input asp-for="Education.Institution" class="form-control" maxlength="150" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Education.CompletionDate" class="form-label">Fecha de término</label>
+                    <input asp-for="Education.CompletionDate" class="form-control" type="date" />
+                </div>
+                <button class="btn btn-primary" type="submit">Agregar antecedente</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="content-card">
+        <div class="content-card-heading">
+            <div>
+                <h2>Perfeccionamiento</h2>
+                <p class="form-intro">Registra cursos y certificaciones complementarias.</p>
+            </div>
+        </div>
+        @if (Model.Trainings.Count == 0)
+        {
+            <p class="empty-state">Todavía no agregas cursos o certificaciones.</p>
+        }
+        else
+        {
+            <div class="experience-list">
+                @foreach (var item in Model.Trainings)
+                {
+                    <article class="experience-item">
+                        <div>
+                            <h3>@item.CourseName</h3>
+                            <p class="experience-employer">@item.Institution</p>
+                            @if (item.CertificationYear.HasValue)
+                            {
+                                <small>Año @item.CertificationYear</small>
+                            }
+                            <details class="experience-editor mt-2">
+                                <summary>Editar curso</summary>
+                                <form method="post" asp-page-handler="Training" asp-route-id="@item.Id" class="auth-form mt-3">
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre del curso</label>
+                                        <input name="Training.CourseName" value="@item.CourseName" class="form-control" maxlength="200" required />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Institución</label>
+                                        <input name="Training.Institution" value="@item.Institution" class="form-control" maxlength="150" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Año de certificación</label>
+                                        <input name="Training.CertificationYear" value="@item.CertificationYear" class="form-control" type="number" min="1000" max="9999" />
+                                    </div>
+                                    <button class="btn btn-outline-primary btn-sm" type="submit">Guardar cambios</button>
+                                </form>
+                            </details>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteTraining" asp-route-id="@item.Id">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Eliminar</button>
+                        </form>
+                    </article>
+                }
+            </div>
+        }
+        <details class="experience-editor">
+            <summary>Agregar curso</summary>
+            <form method="post" asp-page-handler="Training" class="auth-form mt-3">
+                <div class="mb-3">
+                    <label asp-for="Training.CourseName" class="form-label">Nombre del curso</label>
+                    <input asp-for="Training.CourseName" class="form-control" maxlength="200" required />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Training.Institution" class="form-label">Institución</label>
+                    <input asp-for="Training.Institution" class="form-control" maxlength="150" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Training.CertificationYear" class="form-label">Año de certificación</label>
+                    <input asp-for="Training.CertificationYear" class="form-control" type="number" min="1000" max="9999" />
+                </div>
+                <button class="btn btn-primary" type="submit">Agregar curso</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="content-card">
+        <h2>Competencias técnicas</h2>
+        <p class="form-intro">Selecciona las competencias que manejas. Si no aparece la tuya, elige «Otra» y escríbela.</p>
+        <form method="post" asp-page-handler="Competencies">
+            @if (Model.CompetencyCatalog.Count == 0)
+            {
+                <p class="empty-state">No hay competencias disponibles en el catálogo.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    @foreach (var competency in Model.CompetencyCatalog)
+                    {
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" name="SelectedCompetencyIds"
+                                   value="@competency.Id" checked="@Model.SelectedCompetencyIds.Contains(competency.Id)" />
+                            <span class="form-check-label">@competency.Name</span>
+                        </label>
+                    }
+                </div>
+            }
+            @{
+                var showOtherCompetency = !string.IsNullOrWhiteSpace(Model.OtherCompetencies);
+            }
+            <div class="other-option mb-3">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" id="other-competency-toggle"
+                           data-other-toggle="other-competency-field" checked="@showOtherCompetency" />
+                    <span class="form-check-label">Otra</span>
+                </label>
+                <div id="other-competency-field" class="mt-2" hidden="@(!showOtherCompetency)">
+                    <label class="form-label" for="OtherCompetencies">¿Cuál? <span class="text-muted">(separa varias con coma)</span></label>
+                    <input class="form-control" id="OtherCompetencies" name="OtherCompetencies" maxlength="300"
+                           value="@Model.OtherCompetencies" disabled="@(!showOtherCompetency)" placeholder="Ej: Power BI, Manejo de grúa horquilla" />
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar competencias</button>
+        </form>
+    </section>
+
+    <section class="content-card">
+        <h2>Idiomas</h2>
+        <p class="form-intro">Indica el nivel que tienes en cada idioma. Los que dejes sin seleccionar no se guardarán. Si falta alguno, elige «Otro idioma».</p>
+        <form method="post" asp-page-handler="Languages" class="auth-form">
+            @for (var index = 0; index < Model.LanguageCatalog.Count; index++)
+            {
+                var language = Model.LanguageCatalog[index];
+                var selection = Model.LanguageSelections[index];
+                <input type="hidden" name="LanguageSelections[@index].LanguageId" value="@language.Id" />
+                <div class="mb-3">
+                    <label class="form-label" for="language-@language.Id">@language.Name</label>
+                    <select class="form-select" id="language-@language.Id"
+                            name="LanguageSelections[@index].ProficiencyLevel">
+                        <option value="">No indicado</option>
+                        @foreach (var level in Model.LanguageLevels)
+                        {
+                            <option value="@level" selected="@(selection.ProficiencyLevel == level)">@level</option>
+                        }
+                    </select>
+                </div>
+            }
+            @if (Model.LanguageCatalog.Count == 0)
+            {
+                <p class="empty-state">No hay idiomas disponibles en el catálogo.</p>
+            }
+            @{
+                var showOtherLanguage = !string.IsNullOrWhiteSpace(Model.OtherLanguage);
+            }
+            <div class="other-option mb-3">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" id="other-language-toggle"
+                           data-other-toggle="other-language-field" checked="@showOtherLanguage" />
+                    <span class="form-check-label">Otro idioma</span>
+                </label>
+                <div id="other-language-field" class="mt-2" hidden="@(!showOtherLanguage)">
+                    <div class="row">
+                        <div class="col-md-7 mb-2">
+                            <label class="form-label" for="OtherLanguage">¿Cuál?</label>
+                            <input class="form-control" id="OtherLanguage" name="OtherLanguage" maxlength="100"
+                                   value="@Model.OtherLanguage" disabled="@(!showOtherLanguage)" placeholder="Ej: Mapudungun" />
+                        </div>
+                        <div class="col-md-5 mb-2">
+                            <label class="form-label" for="OtherLanguageLevel">Nivel</label>
+                            <select class="form-select" id="OtherLanguageLevel" name="OtherLanguageLevel" disabled="@(!showOtherLanguage)">
+                                <option value="">Selecciona un nivel</option>
+                                @foreach (var level in Model.LanguageLevels)
+                                {
+                                    <option value="@level" selected="@(Model.OtherLanguageLevel == level)">@level</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar idiomas</button>
+        </form>
+    </section>
+
+    <section class="content-card">
+        <h2>Preferencias laborales</h2>
+        <p class="form-intro">Elige la jornada y modalidad de trabajo que buscas.</p>
+        <form method="post" asp-page-handler="Preferences" class="auth-form">
+            <div class="mb-3">
+                <label asp-for="Preferences.DesiredWorkSchedule" class="form-label">Jornada deseada</label>
+                <select asp-for="Preferences.DesiredWorkSchedule" class="form-select">
+                    <option value="">Sin preferencia</option>
+                    @foreach (var choice in Model.WorkSchedules)
+                    {
+                        <option value="@choice.Key">@choice.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Preferences.DesiredWorkModality" class="form-label">Modalidad deseada</label>
+                <select asp-for="Preferences.DesiredWorkModality" class="form-select">
+                    <option value="">Sin preferencia</option>
+                    @foreach (var choice in Model.WorkModalities)
+                    {
+                        <option value="@choice.Key">@choice.Value</option>
+                    }
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar preferencias</button>
+        </form>
+    </section>
 </section>
+
+<link rel="stylesheet" href="~/css/talent-profile.css" asp-append-version="true" />
+<script src="~/js/talent-profile.js" asp-append-version="true"></script>

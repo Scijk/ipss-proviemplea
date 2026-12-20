@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProviEmplea.Web.Contracts;
@@ -57,9 +58,14 @@ public sealed class AdminUsersController(AdminUserService adminUserService) : Co
             updated = await adminUserService.UpdateValidationStatusAsync(
                 id,
                 request.EstadoValidacion,
+                Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
                 cancellationToken);
         }
         catch (TalentApprovalPrerequisiteException exception)
+        {
+            return Conflict(new ApiResponse<object>(false, exception.Message));
+        }
+        catch (TalentReviewAssignmentException exception)
         {
             return Conflict(new ApiResponse<object>(false, exception.Message));
         }

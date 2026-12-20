@@ -16,13 +16,24 @@ public sealed class SelectionController(
 {
     [HttpGet("empresa/vitrina")]
     [Authorize(Roles = "empresa")]
-    public async Task<IActionResult> GetBlindProfiles(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetBlindProfiles(
+        [FromQuery] string? buscar,
+        [FromQuery] string? nivelEducacional,
+        [FromQuery] int? competenciaId,
+        [FromQuery] int? idiomaId,
+        CancellationToken cancellationToken)
     {
         if (!await IsCompanyValidatedAsync(cancellationToken))
         {
             return Forbid();
         }
-        var profiles = await recruitmentService.GetBlindProfilesAsync(cancellationToken);
+        var profiles = await recruitmentService.GetBlindProfilesAsync(
+            CurrentUserId,
+            buscar,
+            nivelEducacional,
+            competenciaId,
+            idiomaId,
+            cancellationToken);
         return Ok(new ApiResponse<IReadOnlyList<BlindTalentResponse>>(true, "Perfiles disponibles.", profiles));
     }
 
@@ -34,7 +45,7 @@ public sealed class SelectionController(
         {
             return Forbid();
         }
-        var profile = await recruitmentService.GetBlindProfileAsync(id, cancellationToken);
+        var profile = await recruitmentService.GetBlindProfileAsync(CurrentUserId, id, cancellationToken);
         return profile is null
             ? NotFound(new ApiResponse<object>(false, "El perfil no está disponible en la vitrina."))
             : Ok(new ApiResponse<BlindTalentResponse>(true, "Perfil CV ciego obtenido.", profile));
@@ -108,6 +119,7 @@ public sealed class SelectionController(
             id,
             request.Estado,
             request.NotasInternas,
+            CurrentUserId,
             cancellationToken);
         if (result.Error == "Solicitud no encontrada.")
         {

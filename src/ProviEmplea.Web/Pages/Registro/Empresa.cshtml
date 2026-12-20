@@ -43,35 +43,36 @@
     </aside>
 
     <div class="auth-panel company-registration-panel">
-        <div class="auth-card company-registration-card-wrap">
+        <div class="auth-card rt-card company-registration-card-wrap">
+            @if (Model.CurrentStep == 1)
+            {
+                <a class="auth-back-link" asp-page="/Login"><span aria-hidden="true">←</span> Volver al login</a>
+            }
             <a class="auth-mobile-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
                 <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
             </a>
 
             <div class="company-registration-page">
-                <header class="company-registration-heading">
-                    <h1 id="company-registration-title">Registra tu empresa</h1>
-                    <p id="company-registration-description">Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.</p>
-                    <p class="company-registration-login">¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a></p>
-                </header>
-
-                <ol class="company-registration-progress" aria-label="Pasos del registro">
-                    <li class="@(Model.CurrentStep == 1 ? "is-current" : Model.CurrentStep > 1 ? "is-complete" : string.Empty)"
+                <ol class="rt-stepper company-registration-progress" aria-label="Pasos del registro">
+                    <li class="@(Model.CurrentStep == 1 ? "is-current" : Model.CurrentStep > 1 ? "is-done" : string.Empty)"
                         aria-current="@(Model.CurrentStep == 1 ? "step" : null)">
-                        <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 1 ? "✓" : "1")</span>
-                        <span class="company-progress-label">Usuario de contacto</span>
+                        <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 1 ? "✓" : "1")</span> Contacto
                     </li>
-                    <li class="@(Model.CurrentStep == 2 ? "is-current" : Model.CurrentStep > 2 ? "is-complete" : string.Empty)"
+                    <li class="rt-stepper-line @(Model.CurrentStep > 1 ? "is-done" : string.Empty)" aria-hidden="true"></li>
+                    <li class="@(Model.CurrentStep == 2 ? "is-current" : Model.CurrentStep > 2 ? "is-done" : string.Empty)"
                         aria-current="@(Model.CurrentStep == 2 ? "step" : null)">
-                        <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 2 ? "✓" : "2")</span>
-                        <span class="company-progress-label">Datos de la empresa</span>
+                        <span class="company-progress-marker" aria-hidden="true">@(Model.CurrentStep > 2 ? "✓" : "2")</span> Empresa
                     </li>
+                    <li class="rt-stepper-line @(Model.CurrentStep > 2 ? "is-done" : string.Empty)" aria-hidden="true"></li>
                     <li class="@(Model.CurrentStep == 3 ? "is-current" : string.Empty)"
                         aria-current="@(Model.CurrentStep == 3 ? "step" : null)">
-                        <span class="company-progress-marker" aria-hidden="true">3</span>
-                        <span class="company-progress-label">Envío a validación</span>
+                        <span class="company-progress-marker" aria-hidden="true">3</span> Validación
                     </li>
                 </ol>
+
+                <p class="rt-eyebrow" id="company-registration-eyebrow">Paso @Model.CurrentStep de 3</p>
+                <h1 id="company-registration-title">Registra tu empresa</h1>
+                <p class="form-intro" id="company-registration-description">Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.</p>
 
                 @if (Model.Communes.Count == 0)
                 {
@@ -80,7 +81,7 @@
                     </div>
                 }
 
-    <form method="post" class="company-registration-card" id="company-registration" novalidate>
+    <form method="post" class="auth-form rt-form company-registration-card" id="company-registration" novalidate>
         <div asp-validation-summary="ModelOnly" class="company-validation-summary" role="alert"></div>
 
         <section class="company-registration-step"
@@ -158,7 +159,7 @@
             </div>
             <footer class="company-step-footer">
                 <span>Los campos con <strong>*</strong> son obligatorios.</span>
-                <button type="button" class="btn btn-primary" data-next="2">Continuar a datos de la empresa</button>
+                <button type="button" class="btn btn-primary auth-submit rt-submit" data-next="2">Continuar a datos de la empresa <span aria-hidden="true">→</span></button>
             </footer>
         </section>
 
@@ -246,8 +247,8 @@
                 </div>
             </div>
             <footer class="company-step-footer company-step-footer-split">
-                <button type="button" class="btn btn-outline-secondary" data-previous="1">Volver</button>
-                <button type="submit" class="btn btn-primary" disabled="@(Model.Communes.Count == 0)">Enviar a validación</button>
+                <button type="button" class="btn btn-outline-secondary company-back-button" data-previous="1">Volver</button>
+                <button type="submit" class="btn btn-primary auth-submit rt-submit" disabled="@(Model.Communes.Count == 0)">Enviar a validación</button>
             </footer>
         </section>
     </form>
@@ -260,7 +261,9 @@
     (() => {
         const form = document.getElementById("company-registration");
         const steps = [...form.querySelectorAll("[data-step]")];
-        const progressItems = [...document.querySelectorAll(".company-registration-progress li")];
+        const progressItems = [...document.querySelectorAll(".company-registration-progress li:not(.rt-stepper-line)")];
+        const progressLines = [...document.querySelectorAll(".company-registration-progress .rt-stepper-line")];
+        const pageEyebrow = document.getElementById("company-registration-eyebrow");
         const asideProgressItems = [...document.querySelectorAll(".company-registration-aside-steps li")];
         const startStep = @Model.CurrentStep;
         const pageTitle = document.getElementById("company-registration-title");
@@ -616,7 +619,7 @@
             progressItems.forEach((item, index) => {
                 const step = index + 1;
                 item.classList.toggle("is-current", step === number);
-                item.classList.toggle("is-complete", step < number);
+                item.classList.toggle("is-done", step < number);
                 const marker = item.querySelector(".company-progress-marker");
                 marker.textContent = step < number ? "✓" : String(step);
                 if (step === number) {
@@ -625,6 +628,10 @@
                     item.removeAttribute("aria-current");
                 }
             });
+            progressLines.forEach((line, index) => line.classList.toggle("is-done", index + 1 < number));
+            if (pageEyebrow) {
+                pageEyebrow.textContent = `Paso ${number} de 3`;
+            }
             asideProgressItems.forEach((item, index) => {
                 const step = index + 1;
                 const isCurrent = step === number;
@@ -644,7 +651,7 @@
                 ? "La municipalidad compara el RUT y la razón social con el SII antes de habilitar tu cuenta."
                 : "Crea el usuario de la persona de contacto. Después ingresarás los datos de la empresa para que la municipalidad los valide.";
             updateProgress(number);
-            document.querySelector(".company-registration-page").scrollIntoView({ behavior: "smooth", block: "start" });
+            document.querySelector(".company-registration-page").scrollIntoView({ block: "start" });
         };
 
         const validateControls = controls => {

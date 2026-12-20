@@ -13,6 +13,44 @@
     {
         <div class="alert alert-danger" role="alert">@Model.Error</div>
     }
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="alert alert-success" role="status">@Model.Notice</div>
+    }
+
+    @if (talent.AssignedStaffUserId is null)
+    {
+        <div class="admin-case-assignment">
+            <p>Este caso está disponible para revisión.</p>
+            <form method="post" asp-page-handler="Take">
+                <input type="hidden" name="userId" value="@talent.UserId" />
+                <button class="btn btn-primary" type="submit">Tomar caso</button>
+            </form>
+        </div>
+    }
+    else if (Model.CanReview)
+    {
+        <div class="admin-case-assignment">
+            <p>Tienes tomado este caso desde @(talent.AssignedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "una fecha no disponible").</p>
+            <form method="post" asp-page-handler="Release">
+                <input type="hidden" name="userId" value="@talent.UserId" />
+                <button class="btn btn-outline-secondary" type="submit">Soltar caso</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="admin-case-assignment" role="status">
+            <p>En revisión por @talent.AssignedStaffEmail.</p>
+            @if (User.IsInRole("admin"))
+            {
+                <form method="post" asp-page-handler="Release">
+                    <input type="hidden" name="userId" value="@talent.UserId" />
+                    <button class="btn btn-outline-danger" type="submit">Liberar caso</button>
+                </form>
+            }
+        </div>
+    }
 
     <header class="admin-detail-heading">
         <div>
@@ -89,17 +127,20 @@
         </section>
     </div>
 
-    <footer class="admin-decision-bar">
-        <p>Al aprobar, la cuenta queda habilitada. La decisión actualiza el estado de validación.</p>
-        <div class="admin-decision-actions">
-            <button class="btn btn-outline-danger" type="button" disabled title="El rechazo con motivo e historial aún no está implementado">Rechazar · próximamente</button>
-            <form id="approve-talent" method="post" asp-page-handler="Approve">
-                <input type="hidden" name="userId" value="@talent.UserId" />
-                <button class="btn btn-success" type="submit"
-                        disabled="@(string.IsNullOrWhiteSpace(talent.FullName) || string.IsNullOrWhiteSpace(talent.NationalId) || string.IsNullOrWhiteSpace(talent.Phone) || !talent.HasProofOfResidence)">
-                    Aprobar
-                </button>
-            </form>
-        </div>
-    </footer>
+    @if (Model.CanReview)
+    {
+        <footer class="admin-decision-bar">
+            <p>Al aprobar, la cuenta queda habilitada. La decisión cierra el caso.</p>
+            <div class="admin-decision-actions">
+                <button class="btn btn-outline-danger" type="button" disabled title="El rechazo con motivo e historial aún no está implementado">Rechazar · próximamente</button>
+                <form id="approve-talent" method="post" asp-page-handler="Approve">
+                    <input type="hidden" name="userId" value="@talent.UserId" />
+                    <button class="btn btn-success" type="submit"
+                            disabled="@(string.IsNullOrWhiteSpace(talent.FullName) || string.IsNullOrWhiteSpace(talent.NationalId) || string.IsNullOrWhiteSpace(talent.Phone) || !talent.HasProofOfResidence)">
+                        Aprobar
+                    </button>
+                </form>
+            </div>
+        </footer>
+    }
 </section>

@@ -27,7 +27,7 @@
                 <article class="content-card admin-queue-card">
                     <div>
                         <h2>@company.Name</h2>
-                        <p>RUT @company.TaxId · @company.Email</p>
+                        <p>RUT @ProviEmplea.Web.Services.ChileanNationalId.Format(company.TaxId) · @company.Email</p>
                         <dl class="admin-queue-facts">
                             <div><dt>Estado</dt><dd>@company.MunicipalityStatus</dd></div>
                             <div><dt>Envío</dt><dd>@(company.ResubmissionCount + 1) de 2</dd></div>

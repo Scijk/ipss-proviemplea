@@ -24,6 +24,9 @@ public sealed class SaveTalentProfileRequest
     [JsonPropertyName("resumen")]
     [MaxLength(2000, ErrorMessage = "El resumen no puede superar los 2000 caracteres.")]
     public string? Resumen { get; init; }
+
+    [JsonPropertyName("discapacidad_ley21015")]
+    public bool? DisabilityProgramOptIn { get; init; }
 }
 
 public sealed record TalentProfileResponse(
@@ -32,7 +35,10 @@ public sealed record TalentProfileResponse(
     [property: JsonPropertyName("telefono")] string Telefono,
     [property: JsonPropertyName("correo")] string Correo,
     [property: JsonPropertyName("resumen")] string? Resumen,
-    [property: JsonPropertyName("certificado_cargado")] bool CertificadoCargado);
+    [property: JsonPropertyName("certificado_cargado")] bool CertificadoCargado,
+    [property: JsonPropertyName("discapacidad_ley21015")] bool DisabilityProgramOptIn,
+    [property: JsonPropertyName("jornada_deseada")] string? DesiredWorkSchedule,
+    [property: JsonPropertyName("modalidad_deseada")] string? DesiredWorkModality);
 
 public sealed class SaveWorkExperienceRequest
 {

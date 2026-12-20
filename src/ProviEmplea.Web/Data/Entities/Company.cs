@@ -8,6 +8,8 @@ public sealed class Company
     public int IndustryId { get; set; }
     public int CompanyTypeId { get; set; }
     public string MunicipalityStatus { get; set; } = CompanyValidationStatus.Validated;
+    public Guid? AssignedStaffUserId { get; set; }
+    public DateTime? AssignedAt { get; set; }
     public string? Address { get; set; }
     public int? CommuneId { get; set; }
     public string? Phone { get; set; }
@@ -23,6 +25,7 @@ public sealed class Company
     public ICollection<CompanyUser> Users { get; } = new List<CompanyUser>();
     public ICollection<RecruitmentRequest> RecruitmentRequests { get; } = new List<RecruitmentRequest>();
     public ICollection<CompanyValidationHistory> ValidationHistory { get; } = new List<CompanyValidationHistory>();
+    public User? AssignedStaffUser { get; set; }
     public Commune Commune { get; set; } = null!;
     public Industry Industry { get; set; } = null!;
     public CompanyType CompanyType { get; set; } = null!;

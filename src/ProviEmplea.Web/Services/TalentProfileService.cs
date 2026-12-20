@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Web.Contracts.Talent;
 using ProviEmplea.Web.Data;
@@ -12,29 +13,33 @@ public sealed class TalentProfileService(ProviEmpleaDbContext db)
     {
         var profile = await db.TalentProfiles
             .AsNoTracking()
+            .Include(item => item.User)
             .Where(item => item.UserId == userId && item.DeletedAt == null)
-            .Select(item => new
-            {
-                item.FullName,
-                item.NationalId,
-                item.Phone,
-                item.Summary,
-                item.User.Email,
-                HasProof = item.Documents.Any(document =>
-                    document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
-                    document.DeletedAt == null)
-            })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return profile is null
-            ? null
-            : new TalentProfileResponse(
+        if (profile is null)
+        {
+            return null;
+        }
+
+        var proofCount = await db.TalentDocuments
+            .AsNoTracking()
+            .CountAsync(
+                document => document.TalentProfileId == profile.Id &&
+                    document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
+                    document.DeletedAt == null,
+                cancellationToken);
+
+        return new TalentProfileResponse(
                 profile.FullName,
                 profile.NationalId,
                 profile.Phone,
-                profile.Email,
+                profile.User.Email,
                 profile.Summary,
-                profile.HasProof);
+                proofCount > 0,
+                profile.DisabilityProgramOptIn,
+                profile.DesiredWorkSchedule,
+                profile.DesiredWorkModality);
     }
 
     public async Task<(TalentProfileResponse? Profile, string? Error)> SaveProfileAsync(
@@ -75,6 +80,10 @@ public sealed class TalentProfileService(ProviEmpleaDbContext db)
         profile.NationalId = normalizedRut;
         profile.Phone = request.Telefono.Trim();
         profile.Summary = string.IsNullOrWhiteSpace(request.Resumen) ? null : request.Resumen.Trim();
+        if (request.DisabilityProgramOptIn.HasValue)
+        {
+            profile.DisabilityProgramOptIn = request.DisabilityProgramOptIn.Value;
+        }
 
         await db.SaveChangesAsync(cancellationToken);
         return (await GetProfileAsync(userId, cancellationToken), null);
@@ -223,7 +232,10 @@ public sealed class TalentProfileService(ProviEmpleaDbContext db)
                 user.TalentProfile.Documents.Any(document =>
                     document.DocumentType == TalentDocumentService.ProofOfResidenceType &&
                     document.DeletedAt == null),
-                user.CreatedAt))
+                user.CreatedAt,
+                user.AssignedStaffUserId,
+                user.AssignedAt,
+                user.AssignedStaffUser == null ? null : user.AssignedStaffUser.Email))
             .ToListAsync(cancellationToken);
     }
 
@@ -276,7 +288,10 @@ public sealed class TalentProfileService(ProviEmpleaDbContext db)
                             document.DeletedAt == null)
                         .OrderByDescending(document => document.UploadedAt)
                         .Select(document => (DateTime?)document.UploadedAt)
-                        .FirstOrDefault()))
+                        .FirstOrDefault(),
+                user.AssignedStaffUserId,
+                user.AssignedAt,
+                user.AssignedStaffUser == null ? null : user.AssignedStaffUser.Email))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -318,7 +333,10 @@ public sealed record PendingTalentReview(
     string? NationalId,
     string? Phone,
     bool HasProofOfResidence,
-    DateTime SubmittedAt);
+    DateTime SubmittedAt,
+    [property: JsonIgnore] Guid? AssignedStaffUserId,
+    [property: JsonIgnore] DateTime? AssignedAt,
+    [property: JsonIgnore] string? AssignedStaffEmail);
 
 public sealed record PendingTalentDetails(
     Guid UserId,
@@ -332,7 +350,10 @@ public sealed record PendingTalentDetails(
     string? ResidenceCommune,
     bool HasProofOfResidence,
     string? ProofExtension,
-    DateTime? ProofUploadedAt);
+    DateTime? ProofUploadedAt,
+    [property: JsonIgnore] Guid? AssignedStaffUserId,
+    [property: JsonIgnore] DateTime? AssignedAt,
+    [property: JsonIgnore] string? AssignedStaffEmail);
 
 public static partial class ChileanNationalId
 {

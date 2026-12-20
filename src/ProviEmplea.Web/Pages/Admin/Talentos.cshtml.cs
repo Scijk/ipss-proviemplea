@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -6,9 +7,7 @@ using ProviEmplea.Web.Services;
 namespace ProviEmplea.Web.Pages.Admin;
 
 [Authorize(Roles = "admin,asesor")]
-public sealed class TalentosModel(
-    TalentProfileService profileService,
-    AdminUserService adminUserService) : PageModel
+public sealed class TalentosModel(AdminUserService adminUserService) : PageModel
 {
     public IReadOnlyList<PendingTalentReview> PendingTalents { get; private set; } = [];
 
@@ -18,10 +17,8 @@ public sealed class TalentosModel(
     [TempData]
     public string? Error { get; set; }
 
-    public async Task OnGetAsync(CancellationToken cancellationToken)
-    {
-        PendingTalents = await profileService.GetPendingReviewsAsync(cancellationToken);
-    }
+    public IActionResult OnGet() =>
+        RedirectToPage("/Admin/Bandeja", new { tipo = "talentos" });
 
     public async Task<IActionResult> OnPostApproveAsync(
         Guid userId,
@@ -41,6 +38,7 @@ public sealed class TalentosModel(
             var updated = await adminUserService.UpdateValidationStatusAsync(
                 userId,
                 "Aprobado",
+                Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
                 cancellationToken);
             if (!updated)
             {
@@ -51,6 +49,10 @@ public sealed class TalentosModel(
             Notice = "La cuenta fue aprobada y ya podrá aparecer en la vitrina.";
         }
         catch (TalentApprovalPrerequisiteException exception)
+        {
+            Error = exception.Message;
+        }
+        catch (TalentReviewAssignmentException exception)
         {
             Error = exception.Message;
         }

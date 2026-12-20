@@ -1,22 +1,120 @@
 @page "/empresa/vitrina"
 @model ProviEmplea.Web.Pages.Empresa.VitrinaModel
 @{
-    ViewData["Title"] = "Vitrina de talento";
+    ViewData["Title"] = "Vitrina de talentos";
 }
 
 <section class="content-page">
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="alert alert-success" role="status">@Model.Notice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
     <header class="content-heading">
-        <p class="eyebrow">Próximamente</p>
+        <p class="eyebrow">Oportunidades laborales</p>
         <h1>Vitrina de talentos</h1>
-        <p>Estamos preparando este espacio para que puedas explorar perfiles de talento de la comuna.</p>
+        <p>Explora perfiles profesionales sin datos personales identificables. Para contactar a una persona, solicita intermediación a OMIL.</p>
     </header>
 
-    <div class="content-card company-coming-soon" role="status">
-        <span class="company-coming-soon-icon" aria-hidden="true">⌛</span>
-        <div>
-            <h2>Estamos trabajando</h2>
-            <p>La vitrina aún no está disponible. Estamos trabajando para habilitarla próximamente.</p>
-            <a asp-page="/Empresa/Inicio">Volver al inicio</a>
-        </div>
+    <div class="alert alert-info" role="note">
+        La vitrina omite nombres, RUT, correo, fecha de nacimiento, dirección y datos de salud. La información visible es laboral y estructurada.
     </div>
+
+    <form method="get" class="content-card mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4">
+                <label asp-for="Search" class="form-label">Carrera o competencia</label>
+                <input asp-for="Search" class="form-control" type="search" maxlength="100" />
+            </div>
+            <div class="col-lg-3">
+                <label asp-for="EducationLevel" class="form-label">Nivel educacional</label>
+                <select asp-for="EducationLevel" class="form-select">
+                    <option value="">Todos los niveles</option>
+                    @foreach (var level in Model.EducationLevels)
+                    {
+                        <option value="@level">@level</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2">
+                <label asp-for="CompetencyId" class="form-label">Competencia</label>
+                <select asp-for="CompetencyId" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var competency in Model.Competencies)
+                    {
+                        <option value="@competency.Id">@competency.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2">
+                <label asp-for="LanguageId" class="form-label">Idioma</label>
+                <select asp-for="LanguageId" class="form-select">
+                    <option value="">Todos</option>
+                    @foreach (var language in Model.Languages)
+                    {
+                        <option value="@language.Id">@language.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-1 d-grid">
+                <button class="btn btn-primary" type="submit">Buscar</button>
+            </div>
+        </div>
+        <div class="mt-3"><a asp-page="/Empresa/Vitrina">Limpiar filtros</a></div>
+    </form>
+
+    @if (Model.Profiles.Count == 0)
+    {
+        <div class="content-card empty-state">No hay perfiles disponibles con estos filtros.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var profile in Model.Profiles)
+            {
+                var profileCode = profile.IdTalento.ToString("N")[..8].ToUpperInvariant();
+                <div class="col-lg-6">
+                    <article class="content-card h-100">
+                        <header class="content-card-heading">
+                            <div>
+                                <p class="eyebrow mb-1">Perfil anónimo · @profileCode</p>
+                                <h2 class="h5 mb-0">@(profile.Educacion.FirstOrDefault()?.Carrera ?? "Perfil profesional")</h2>
+                            </div>
+                        </header>
+                        @if (profile.Educacion.Count > 0)
+                        {
+                            <p><strong>Formación:</strong> @string.Join(", ", profile.Educacion.Select(item => item.NivelEducacional).Distinct())</p>
+                        }
+                        @if (profile.Competencias.Count > 0)
+                        {
+                            <p><strong>Competencias:</strong> @string.Join(", ", profile.Competencias.Select(item => item.Name))</p>
+                        }
+                        @if (profile.Idiomas.Count > 0)
+                        {
+                            <p><strong>Idiomas:</strong> @string.Join(", ", profile.Idiomas.Select(item => $"{item.Name} ({item.ProficiencyLevel})"))</p>
+                        }
+                        <p class="mb-3"><strong>Preferencias:</strong> @Model.FormatSchedule(profile.JornadaDeseada) · @Model.FormatModality(profile.ModalidadDeseada)</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-outline-primary btn-sm"
+                               asp-page="/Empresa/Talento" asp-route-id="@profile.IdTalento">Ver perfil ciego</a>
+                            @if (profile.SolicitudActiva)
+                            {
+                                <button class="btn btn-secondary btn-sm" type="button" disabled>Solicitud en curso</button>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="Request">
+                                    <input type="hidden" name="talentProfileId" value="@profile.IdTalento" />
+                                    <button class="btn btn-primary btn-sm" type="submit">Solicitar contacto</button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
 </section>

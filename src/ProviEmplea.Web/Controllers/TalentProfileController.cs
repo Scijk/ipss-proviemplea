@@ -13,6 +13,7 @@ namespace ProviEmplea.Web.Controllers;
 [Route("api/v1/talento")]
 public sealed class TalentProfileController(
     TalentProfileService profileService,
+    TalentQualificationsService qualificationsService,
     TalentDocumentService documentService) : ControllerBase
 {
     [HttpGet("perfil")]
@@ -89,6 +90,165 @@ public sealed class TalentProfileController(
         return deleted
             ? Ok(new ApiResponse<object>(true, "Experiencia eliminada."))
             : NotFound(new ApiResponse<object>(false, "Experiencia no encontrada."));
+    }
+
+    [HttpGet("educacion")]
+    public async Task<IActionResult> GetEducation(CancellationToken cancellationToken)
+    {
+        var records = await qualificationsService.GetEducationAsync(CurrentUserId, cancellationToken);
+        return Ok(new ApiResponse<IReadOnlyList<TalentEducationResponse>>(true, "Antecedentes obtenidos.", records));
+    }
+
+    [HttpPost("educacion")]
+    public async Task<IActionResult> AddEducation(
+        [FromBody] SaveTalentEducationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await qualificationsService.SaveEducationAsync(
+            CurrentUserId,
+            null,
+            request,
+            cancellationToken);
+        return result.Error is not null
+            ? BadRequest(new ApiResponse<object>(false, result.Error))
+            : StatusCode(StatusCodes.Status201Created,
+                new ApiResponse<TalentEducationResponse?>(true, "Antecedente agregado.", result.Education));
+    }
+
+    [HttpPut("educacion/{id:guid}")]
+    public async Task<IActionResult> UpdateEducation(
+        Guid id,
+        [FromBody] SaveTalentEducationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await qualificationsService.SaveEducationAsync(
+            CurrentUserId,
+            id,
+            request,
+            cancellationToken);
+        if (result.Error == "Antecedente educacional no encontrado.")
+        {
+            return NotFound(new ApiResponse<object>(false, result.Error));
+        }
+
+        return result.Error is not null
+            ? BadRequest(new ApiResponse<object>(false, result.Error))
+            : Ok(new ApiResponse<TalentEducationResponse?>(true, "Antecedente actualizado.", result.Education));
+    }
+
+    [HttpDelete("educacion/{id:guid}")]
+    public async Task<IActionResult> DeleteEducation(Guid id, CancellationToken cancellationToken)
+    {
+        var deleted = await qualificationsService.DeleteEducationAsync(CurrentUserId, id, cancellationToken);
+        return deleted
+            ? Ok(new ApiResponse<object>(true, "Antecedente eliminado."))
+            : NotFound(new ApiResponse<object>(false, "Antecedente educacional no encontrado."));
+    }
+
+    [HttpGet("perfeccionamiento")]
+    public async Task<IActionResult> GetTraining(CancellationToken cancellationToken)
+    {
+        var records = await qualificationsService.GetTrainingAsync(CurrentUserId, cancellationToken);
+        return Ok(new ApiResponse<IReadOnlyList<TalentTrainingResponse>>(true, "Perfeccionamiento obtenido.", records));
+    }
+
+    [HttpPost("perfeccionamiento")]
+    public async Task<IActionResult> AddTraining(
+        [FromBody] SaveTalentTrainingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await qualificationsService.SaveTrainingAsync(
+            CurrentUserId,
+            null,
+            request,
+            cancellationToken);
+        return result.Error is not null
+            ? BadRequest(new ApiResponse<object>(false, result.Error))
+            : StatusCode(StatusCodes.Status201Created,
+                new ApiResponse<TalentTrainingResponse?>(true, "Curso agregado.", result.Training));
+    }
+
+    [HttpPut("perfeccionamiento/{id:guid}")]
+    public async Task<IActionResult> UpdateTraining(
+        Guid id,
+        [FromBody] SaveTalentTrainingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await qualificationsService.SaveTrainingAsync(
+            CurrentUserId,
+            id,
+            request,
+            cancellationToken);
+        if (result.Error == "Antecedente de perfeccionamiento no encontrado.")
+        {
+            return NotFound(new ApiResponse<object>(false, result.Error));
+        }
+
+        return result.Error is not null
+            ? BadRequest(new ApiResponse<object>(false, result.Error))
+            : Ok(new ApiResponse<TalentTrainingResponse?>(true, "Curso actualizado.", result.Training));
+    }
+
+    [HttpDelete("perfeccionamiento/{id:guid}")]
+    public async Task<IActionResult> DeleteTraining(Guid id, CancellationToken cancellationToken)
+    {
+        var deleted = await qualificationsService.DeleteTrainingAsync(CurrentUserId, id, cancellationToken);
+        return deleted
+            ? Ok(new ApiResponse<object>(true, "Curso eliminado."))
+            : NotFound(new ApiResponse<object>(false, "Antecedente de perfeccionamiento no encontrado."));
+    }
+
+    [HttpGet("competencias")]
+    public async Task<IActionResult> GetCompetencies(CancellationToken cancellationToken)
+    {
+        var ids = await qualificationsService.GetTalentCompetencyIdsAsync(CurrentUserId, cancellationToken);
+        return Ok(new ApiResponse<IReadOnlyList<int>>(true, "Competencias obtenidas.", ids));
+    }
+
+    [HttpPut("competencias")]
+    public async Task<IActionResult> SaveCompetencies(
+        [FromBody] SaveTalentCompetenciesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var error = await qualificationsService.SaveCompetenciesAsync(
+            CurrentUserId,
+            request.CompetencyIds,
+            cancellationToken);
+        return error is not null
+            ? BadRequest(new ApiResponse<object>(false, error))
+            : Ok(new ApiResponse<object>(true, "Competencias actualizadas."));
+    }
+
+    [HttpGet("idiomas")]
+    public async Task<IActionResult> GetLanguages(CancellationToken cancellationToken)
+    {
+        var records = await qualificationsService.GetTalentLanguagesAsync(CurrentUserId, cancellationToken);
+        return Ok(new ApiResponse<IReadOnlyList<TalentLanguageResponse>>(true, "Idiomas obtenidos.", records));
+    }
+
+    [HttpPut("idiomas")]
+    public async Task<IActionResult> SaveLanguages(
+        [FromBody] SaveTalentLanguagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var error = await qualificationsService.SaveLanguagesAsync(
+            CurrentUserId,
+            request.Languages,
+            cancellationToken);
+        return error is not null
+            ? BadRequest(new ApiResponse<object>(false, error))
+            : Ok(new ApiResponse<object>(true, "Idiomas actualizados."));
+    }
+
+    [HttpPut("preferencias")]
+    public async Task<IActionResult> SavePreferences(
+        [FromBody] SaveTalentPreferencesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var error = await qualificationsService.SavePreferencesAsync(CurrentUserId, request, cancellationToken);
+        return error is not null
+            ? BadRequest(new ApiResponse<object>(false, error))
+            : Ok(new ApiResponse<object>(true, "Preferencias laborales guardadas."));
     }
 
     [HttpPost("certificado-residencia")]
