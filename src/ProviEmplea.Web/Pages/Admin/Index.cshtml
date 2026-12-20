@@ -1,47 +1,9 @@
 @page "/admin"
 @model ProviEmplea.Web.Pages.Admin.IndexModel
 @{
-    ViewData["Title"] = "Panel de administración";
+    ViewData["Title"] = "Redirigiendo a la bandeja";
 }
 
 <section class="content-page admin-page">
-    <header class="content-heading">
-        <p class="eyebrow">Departamento de Empleo</p>
-        <h1>Panel de administración</h1>
-        <p>Resumen de las revisiones y herramientas actualmente disponibles.</p>
-    </header>
-
-    <div class="admin-metrics">
-        <a class="content-card admin-metric" asp-page="/Admin/Bandeja" asp-fragment="talentos">
-            <span>Talentos pendientes</span>
-            <strong>@Model.PendingTalentCount</strong>
-            <small>Revisión de perfil y certificado</small>
-        </a>
-        <a class="content-card admin-metric" asp-page="/Admin/Bandeja" asp-fragment="empresas">
-            <span>Empresas pendientes</span>
-            <strong>@Model.PendingCompanyCount</strong>
-            <small>Revisión municipal</small>
-        </a>
-        <a class="content-card admin-metric" asp-page="/Admin/Solicitudes">
-            <span>Solicitudes</span>
-            <strong>@Model.RequestCount</strong>
-            <small>Seguimiento de intermediación</small>
-        </a>
-        <a class="content-card admin-metric" asp-page="/Admin/Funcionarios">
-            <span>Cuentas administradoras</span>
-            <strong>@Model.AdminCount</strong>
-            <small>Directorio de funcionarios</small>
-        </a>
-    </div>
-
-    <div class="content-card admin-notice">
-        <h2>Alcance de esta versión</h2>
-        <p>Las revisiones y el seguimiento existentes están conectados a Oracle. La asignación de casos, los plazos hábiles, la bitácora general, el checklist SII y las invitaciones de funcionarios todavía no están implementados; no se simulan como acciones realizadas.</p>
-    </div>
-
-    <div class="admin-quick-links">
-        <a class="btn btn-primary" asp-page="/Admin/Bandeja">Abrir bandeja de validación</a>
-        <a class="btn btn-outline-primary" asp-page="/Admin/Funcionarios">Administrar cuentas</a>
-        <a class="btn btn-outline-primary" asp-page="/Admin/Solicitudes">Ver solicitudes</a>
-    </div>
+    <p>Redirigiendo a la <a asp-page="/Admin/Bandeja">bandeja de validación</a>.</p>
 </section>

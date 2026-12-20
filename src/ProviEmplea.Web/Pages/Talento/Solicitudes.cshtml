@@ -28,6 +28,30 @@
                         <td>@item.FechaSolicitud.ToLocalTime().ToString("dd/MM/yyyy")</td>
                         <td>@item.FechaActualizacion.ToLocalTime().ToString("dd/MM/yyyy")</td>
                     </tr>
+                    <tr>
+                        <td colspan="4">
+                            <details>
+                                <summary>Ver historial</summary>
+                                <ol class="mt-3">
+                                    @foreach (var eventItem in item.Historial)
+                                    {
+                                        <li class="mb-2">
+                                            <strong>@eventItem.Evento</strong>
+                                            @if (eventItem.EstadoAnterior is not null)
+                                            {
+                                                <span>: @eventItem.EstadoAnterior → @eventItem.EstadoNuevo</span>
+                                            }
+                                            else
+                                            {
+                                                <span>: @eventItem.EstadoNuevo</span>
+                                            }
+                                            <small class="d-block">@eventItem.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                                        </li>
+                                    }
+                                </ol>
+                            </details>
+                        </td>
+                    </tr>
                 }
                 </tbody>
             </table>

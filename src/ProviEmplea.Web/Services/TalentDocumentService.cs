@@ -152,6 +152,47 @@ public sealed class TalentDocumentService(
             .Select(document => (Guid?)document.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    /// <summary>
+    /// Metadatos del certificado de residencia vigente del talento, para mostrarlo en su perfil.
+    /// <c>FileAvailable</c> es falso si el registro existe pero el archivo ya no está en el almacenamiento.
+    /// </summary>
+    public async Task<TalentProofDetails?> GetOwnProofDetailsAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var item = await db.TalentDocuments
+            .AsNoTracking()
+            .Where(document => document.TalentProfile.UserId == userId &&
+                               document.TalentProfile.DeletedAt == null &&
+                               document.DocumentType == ProofOfResidenceType &&
+                               document.DeletedAt == null)
+            .OrderByDescending(document => document.UploadedAt)
+            .Select(document => new
+            {
+                document.Id,
+                document.StorageKey,
+                document.Extension,
+                document.ContentType,
+                document.SizeBytes,
+                document.UploadedAt
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (item is null)
+        {
+            return null;
+        }
+
+        var fullPath = GetSafePath(item.StorageKey);
+        return new TalentProofDetails(
+            item.Id,
+            item.Extension,
+            item.ContentType,
+            item.SizeBytes,
+            item.UploadedAt,
+            File.Exists(fullPath),
+            fullPath);
+    }
+
     public async Task<StoredTalentDocument?> GetOwnedProofDocumentAsync(
         Guid userId,
         Guid? documentId,
@@ -229,3 +270,12 @@ public sealed record StoredTalentDocument(string StorageKey, string Extension, G
 {
     public string? FullPath { get; init; }
 }
+
+public sealed record TalentProofDetails(
+    Guid Id,
+    string Extension,
+    string ContentType,
+    long SizeBytes,
+    DateTime UploadedAt,
+    bool FileAvailable,
+    string FullPath);

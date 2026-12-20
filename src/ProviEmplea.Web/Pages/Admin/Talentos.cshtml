@@ -34,7 +34,7 @@
                         <h2>@(talent.FullName ?? "Perfil incompleto")</h2>
                         <p>@talent.Email</p>
                         <dl class="admin-queue-facts">
-                            <div><dt>RUT</dt><dd>@(talent.NationalId ?? "Pendiente")</dd></div>
+                            <div><dt>RUT</dt><dd>@(talent.NationalId is null ? "Pendiente" : ProviEmplea.Web.Services.ChileanNationalId.Format(talent.NationalId))</dd></div>
                             <div><dt>Enviado</dt><dd>@talent.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy")</dd></div>
                             <div><dt>Respaldo</dt><dd>@(talent.HasProofOfResidence ? "Cargado" : "Pendiente")</dd></div>
                         </dl>

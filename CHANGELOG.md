@@ -2,13 +2,28 @@
 
 Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden al registro de avance, no a una versión liberada.
 
-## [Unreleased] - 2026-12-12
+## [Unreleased] - 2026-12-20
 
 ### Añadido
 
+- Nueva página de inicio (landing) con presentación, cómo funciona, valor del CV ciego, beneficios, preguntas frecuentes y llamado final, con layout propio `_LandingLayout`, `wwwroot/css/landing.css` e imagen de portada. Se omitieron métricas y alianzas de empresas del prototipo por no ser datos reales.
+- Perfil de talento: competencias e idiomas adicionales mediante texto (con nivel para el idioma), reutilizando entradas existentes sin distinguir mayúsculas y con máximo 10 por envío; el indicador Ley 21.015 es ahora una casilla; el certificado de residencia guardado se muestra con vista previa y descarga (`?handler=Certificado`).
+- `wwwroot/js/rut-format.js`: formateo del RUT en tiempo real en los formularios; el RUT se muestra con formato en el perfil y las pantallas de Admin (bandeja, solicitudes, funcionarios, talentos, empresas); la búsqueda de la bandeja ignora puntos y guion.
+- `023-repair-catalog-unicode.sql` (reejecutable) para reparar valores con carácter de reemplazo U+FFFD en rubros, tipos, competencias, idiomas y resúmenes de talento.
+- Verificación de integridad de fixtures en `setup-local.ps1` (membresías de empresa con rol `empresa`; funcionarios sin rol empresa/talento).
+- `docs/ESTADO-PROYECTO.md` (antes `ESTADO-MIGRACION.md`).
+
+- Modales de decisión para la revisión de empresas según los flujos B5/B6 del mockup: aprobación con resumen de verificaciones y nota interna; no aprobación por motivo corregible o de fondo, con sus consecuencias explicadas. La solicitud de respaldo permanece señalada como pendiente.
+- El modal “No aprobar” ahora presenta motivos predefinidos agrupados por tipo, seleccionables con radio buttons; el comentario es el único campo de texto editable y el motivo se resuelve en servidor desde una lista permitida.
+- Página genérica de error para fallos del servidor/servicios y códigos HTTP sin cuerpo; no expone detalles internos, registra la referencia en logs y mantiene respuestas Problem Details para API.
 - Panel de Administración con resumen y bandeja visual conjunta para talentos y empresas, directorio de cuentas administradoras y navegación lateral; conecta las revisiones existentes y distingue explícitamente las funciones del mockup aún no implementadas.
+- Asignación exclusiva de casos de talento y empresa para Administradores y Asesores, con pestaña “Mis casos tomados”, liberación por quien lo tomó o por un Administrador y bitácora de toma/liberación/cierre.
+- Migración Oracle `020-review-case-assignment.sql` para guardar el funcionario asignado, fecha de toma e historial de asignaciones; el instalador local detecta y aplica esta migración a esquemas existentes.
 - Migración idempotente `018-employee-advisor-role.sql` y fixture local `019-local-advisor-account.sql` para diferenciar los roles Administrador y Asesor y probar ambos con cuentas ficticias.
 - Primera vertical funcional para perfil mínimo de talento, certificado de residencia, perfil de empresa, vitrina CV ciego y solicitudes con seguimiento Admin/OMIL.
+- Perfil laboral de talento con educación, perfeccionamiento, competencias, idiomas, preferencias y visibilidad restringida del indicador Ley 21.015.
+- Vitrina empresarial funcional con filtros, detalle CV ciego e intermediación; vistas de historial de solicitudes para empresa, talento y Admin/Asesor.
+- Migraciones Oracle `021-talent-profile-parity.sql` y `022-recruitment-request-history.sql`; el historial distingue eventos de estado y notas internas que solo puede consultar OMIL.
 - Script Oracle bootstrap `002-talent-selection.sql`.
 - Flujo de registro de empresa en tres pasos y validación municipal con estados `Pendiente`, `Rechazada`, `Requiere contacto` y `Validada`; historial de decisiones, reenvío único tras el primer rechazo y bloqueo de vitrina/solicitudes hasta validar.
 - Datos de dirección, comuna, contacto, teléfono, sitio web y aceptación versionada de términos en el registro/perfil empresarial.
@@ -19,12 +34,24 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - Bootstrap local de una sola ejecución para crear la primera cuenta Admin desde una terminal segura, con confirmación de contraseña y bloqueo transaccional si ya existe un administrador activo.
 - Seed Oracle local `017-local-test-accounts.sql` con cuentas ficticias para admin/funcionario, talento aprobado/pendiente y empresa validada/pendiente, más una solicitud de prueba; scripts de validación y limpieza alineados con esos fixtures.
 - Instalador PowerShell `setup-local.ps1` para iniciar/verificar Oracle local, detectar esquemas vacíos/completos, crear usuarios locales con contraseñas aleatorias guardadas en User Secrets y aplicar esquema, grants, sinónimos y datos de prueba en orden.
-- [Estado de la migración](docs/ESTADO-MIGRACION.md), con funcionalidades implementadas, brechas, decisiones provisionales y validaciones realizadas.
+- [Estado del proyecto](docs/ESTADO-PROYECTO.md), con funcionalidades implementadas, brechas, decisiones provisionales y validaciones realizadas.
 
 ### Cambiado
 
-- El inicio de sesión de Admin abre su panel y el de Asesor abre la bandeja. Ambos roles pueden revisar y actualizar casos; solo Admin puede administrar funcionarios y ver el resumen. Las páginas y endpoints aplican los mismos permisos.
-- La bandeja y los detalles de revisión se ajustaron a la estructura de los mockups: pestañas Talentos/Empresas, filas de casos, datos de identidad, vista previa del certificado, datos empresariales e historial disponible. El SLA y la asignación no se simulan; el checklist del SII se confirma al aprobar, pero sus respuestas, fecha y captura aún no se persisten.
+- El espacio del talento usa el mismo encabezado y panel lateral fijo ("Mi perfil", "Solicitudes") que empresa y Admin; el selector de archivo del perfil se alinea con el resto de los campos.
+- `setup-local.ps1`: contraseñas de 24 caracteres (Oracle 19c rechaza más de 30 con `ORA-00972`), servicio Oracle único `ORCLCDB` (otro valor falla con mensaje claro), SQL enviado como bytes UTF-8 (compatible con Windows PowerShell 5.1 y 7) y `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`.
+- `019-local-advisor-account.sql`: el Asesor usa el identificador propio `a5a5a5a5-…`; el script repara bases que compartían `dddddddd-…` con la empresa validada (restaura su usuario, traslada referencias y elimina el `FUNCIONARIOS` residual).
+- Los literales con acento de `017` y `021` usan `UNISTR` (en `021`, envuelto con `TO_CHAR` dentro de `UNION ALL`).
+- README reescrito para describir el proyecto (qué hace, stack, estructura, inicio rápido, roles, seguridad y enlaces de documentación); la información de migración queda como referencia histórica.
+- Los documentos de `docs/` (estado, guía local y spec Oracle) se actualizaron con lo anterior.
+- El primer paso del registro de empresa ahora incluye el enlace “Volver al login”, homologado con el registro de talento.
+- El login de Administrador ahora abre la misma bandeja que Asesor; solo Administrador ve el acceso a la administración de funcionarios. La ruta anterior `/admin` redirige a la bandeja.
+- La administración de funcionarios ahora comparte el panel y la navegación de la bandeja; las antiguas rutas de validación separada redirigen a sus pestañas centralizadas y se eliminó el menú administrativo duplicado.
+- El RUT de la empresa en su detalle se presenta y copia en formato chileno con puntos y guion.
+- Ambos roles ingresan a la bandeja común y pueden revisar y actualizar casos; solo Admin puede administrar funcionarios. Las páginas y endpoints aplican los mismos permisos.
+- El detalle de empresas presenta las acciones “No aprobar” y “Aprobar” en una barra inferior; ambas abren modales. Aprobar resume las cinco verificaciones, requiere que estén marcadas y permite una nota interna que se agrega al historial. No aprobar diferencia motivos corregibles y de fondo; la solicitud de respaldo aún no está conectada.
+- El modal de no aprobación muestra las opciones del mockup (tres motivos corregibles, dos de fondo y dos que requieren respaldo). La elección del motivo y el comentario se guardan juntos en el historial para acciones implementadas; solicitar respaldo no modifica el caso hasta implementar ese flujo.
+- La bandeja y los detalles de revisión se ajustaron a la estructura de los mockups: pestañas Talentos/Empresas, filas de casos, datos de identidad, vista previa del certificado, datos empresariales e historial disponible. El SLA hábil no se calcula; el checklist del SII se confirma al aprobar, pero sus respuestas, fecha y captura aún no se persisten.
 - El alta de cuenta administradora vuelve al directorio. El directorio muestra ambos roles; invitaciones, edición y desactivación siguen pendientes.
 - Las empresas nuevas quedan pendientes de validación municipal; las existentes se preservan como validadas. Este estado se mantiene separado del estado de acceso de `USUARIOS`.
 - El formulario de empresa valida el RUT y lo formatea al escribir, agrupa comunas por región, y normaliza sitios web sin protocolo a HTTPS.
@@ -32,7 +59,8 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - La confirmación de registro muestra la empresa y correo asociados, el estado pendiente y los siguientes pasos; no promete plazos ni correos automáticos aún no implementados.
 - El login presenta el estado municipal de empresas (`Pendiente`, `Rechazada` o `Requiere contacto`) solo tras validar las credenciales y bloquea la emisión de sesión/token hasta `Validada`. Las credenciales incorrectas conservan una respuesta genérica.
 - Las respuestas HTTP 401 de páginas web redirigen al inicio; las respuestas 401 de `/api` mantienen su contrato HTTP para clientes REST.
-- El espacio autenticado de empresa ofrece Inicio, Perfil, Vitrina, Solicitudes y Mi cuenta. Perfil está disponible; Vitrina, Solicitudes y Mi cuenta muestran una pantalla “Estamos trabajando”. La restricción de acceso a funciones de selección se mantiene en el servidor.
+- El espacio autenticado de empresa ofrece Inicio, Perfil, Vitrina, Solicitudes y Mi cuenta. Perfil, Vitrina y Solicitudes están disponibles; Mi cuenta continúa pendiente. Vitrina y solicitudes requieren autorización server-side y empresa validada.
+- Vitrina, detalle de talento y seguimiento de solicitudes dejaron de ser placeholders. Las partes ven únicamente eventos de estado; las notas internas se muestran a Admin/Asesor. Se implementó el grafo confirmado de estados y la interfaz ofrece solo las transiciones permitidas.
 - El login muestra un aviso de aprobación en el primer ingreso cuando la empresa ya fue validada. La confirmación de registro y el login no prometen correo automático, pues el servicio de correo aún no está integrado.
 - El perfil de empresa y el inicio muestran el RUT con formato chileno sin cambiar el valor almacenado, y usan nombres canónicos para rubros/tipos; `016-repair-company-catalog-unicode.sql` repara etiquetas existentes afectadas por codificación del cliente SQL.
 - CV ciego excluye campos de texto libre para reducir el riesgo de exposición accidental de PII.
@@ -40,14 +68,29 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - README, CHANGELOG, spec Oracle, guía local, estado de migración y contrato API actualizados con esquema, flujo, ejecución y operación de grants/sinónimos.
 - La guía local ahora documenta el instalador, sus opciones, credenciales gestionadas, esquema parcial y limitaciones de uso de la imagen Oracle de terceros.
 
+### Corregido
+
+- `/talento/perfil` fallaba con `No coercion operator is defined between types 'System.Int32' and 'System.Boolean'`: los booleanos `NUMBER(1)` (`Funcionario.Active`, `TalentProfile.DisabilityProgramOptIn`) usan un `ValueConverter<bool,int>` explícito y la consulta del perfil carga la entidad.
+- Tildes y ñ dañadas (U+FFFD) en catálogos y datos de prueba por ejecutar `sqlplus` sin codificación UTF-8.
+- QA-002: colisión de identificador entre los fixtures de la empresa validada y el Asesor, que dejaba la empresa sin usuario elegible.
+- QA-003: `-OracleServiceName` no gobernaba la conexión SQL; ahora hay un único servicio soportado.
+- QA-004: el instalador fallaba en Windows PowerShell 5.1 por `StandardInputEncoding`.
+- QA-005: contraseñas generadas de 48 caracteres incompatibles con Oracle 19c.
+- `021-talent-profile-parity.sql` fallaba con `ORA-12704` por mezclar `UNISTR` y literales en un `UNION ALL`.
+
 ### Seguridad y permisos
+
+- Mitigado GHSA-jhxf-6qff-p2jg / CVE-2026-128145 (denegación de servicio): `Microsoft.Bcl.Cryptography` fijada en `10.0.16` y `JwtBearer`/`OpenApi` actualizados a `10.0.16`. Actualizar solo ASP.NET no bastaba porque `Microsoft.IdentityModel.Tokens` trae su propia versión. Debe actualizarse también el runtime de .NET 10 a `10.0.16` en los servidores.
 
 - `PROVIEMPLEA_DDL` conserva propiedad de tablas, índices y restricciones; `PROVIEMPLEA` runtime recibe únicamente `SELECT`, `INSERT`, `UPDATE` y `DELETE`.
 - Los sinónimos privados del esquema runtime apuntan a los objetos de `PROVIEMPLEA_DDL`; los scripts `005` y `009` deben volver a ejecutarse tras añadir tablas.
 
 ### Validación
 
+- 2026-12-20: instalador ejecutado completo en Windows PowerShell 5.1; `019` idempotente (dos ejecuciones) con fixtures coherentes; 300 contraseñas generadas válidas; creación de usuario Oracle temporal con contraseña de 24 caracteres correcta; `dotnet list package --vulnerable --include-transitive` sin hallazgos; sin caracteres U+FFFD en catálogos; compilación sin advertencias.
+
 - Aplicados `013` y `014` en Oracle 19c local; restricciones habilitadas; 346 comunas/16 regiones sin duplicados.
+- Aplicado `020-review-case-assignment.sql` en Oracle 19c local; grants/sinónimos actualizados; health check y smoke tests autenticados de toma, pestaña de casos propios y liberación por titular/Admin correctos.
 - Reparadas 205 etiquetas de comuna/región dañadas en Oracle; las 346 entradas coinciden ahora exactamente con `RegionComunas.json` y conservan sus IDs.
 - Aplicados grants y sinónimos de `COMUNAS` e `HISTORIAL_VALIDACION_EMPRESA`; `/health/ready` y consulta del catálogo desde la aplicación correctos.
 - Instalador local parseado y ejecutado contra Oracle saludable con esquema completo: omitió scripts de creación, aplicó seeds, grants y sinónimos, cargó los fixtures; .NET reconoció las claves de User Secrets y `git diff --check` pasó.

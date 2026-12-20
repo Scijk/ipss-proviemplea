@@ -32,7 +32,8 @@
                     <div class="content-card-heading">
                         <div>
                             <h2>CV ciego · @item.Estado</h2>
-                            <p>@item.Empresa · RUT @item.RutEmpresa</p>
+                            <p>@item.Empresa · RUT @ProviEmplea.Web.Services.ChileanNationalId.Format(item.RutEmpresa)</p>
+                            <small>Perfil de talento: @item.IdTalento</small><br />
                             <small>Solicitud @item.FechaSolicitud.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
                         </div>
                     </div>
@@ -42,11 +43,10 @@
                             <div class="col-md-4 mb-3">
                                 <label class="form-label" for="estado-@item.IdSolicitud">Estado</label>
                                 <select class="form-select" id="estado-@item.IdSolicitud" name="estado">
-                                    <option value="Contactado">Contactado</option>
-                                    <option value="Entrevista">Entrevista</option>
-                                    <option value="Seleccionado">Seleccionado</option>
-                                    <option value="No seleccionado">No seleccionado</option>
-                                    <option value="Cerrado">Cerrado</option>
+                                    @foreach (var estado in item.EstadosPermitidos)
+                                    {
+                                        <option value="@estado" selected="@(estado == item.Estado)">@estado</option>
+                                    }
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
@@ -59,6 +59,37 @@
                             </div>
                         </div>
                     </form>
+                    <details class="mt-3">
+                        <summary>Historial de seguimiento y notas internas</summary>
+                        @if (item.Historial.Count == 0)
+                        {
+                            <p class="mt-3 text-muted">No hay eventos registrados.</p>
+                        }
+                        else
+                        {
+                            <ol class="mt-3">
+                                @foreach (var evento in item.Historial)
+                                {
+                                    <li class="mb-3">
+                                        <strong>@evento.Evento</strong>
+                                        @if (evento.EstadoAnterior is not null)
+                                        {
+                                            <span>: @evento.EstadoAnterior → @evento.EstadoNuevo</span>
+                                        }
+                                        else
+                                        {
+                                            <span>: @evento.EstadoNuevo</span>
+                                        }
+                                        <small class="d-block">@evento.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(evento.Actor ?? "Sistema")</small>
+                                        @if (!string.IsNullOrWhiteSpace(evento.NotaInterna))
+                                        {
+                                            <p class="mb-0 mt-1"><strong>Nota:</strong> @evento.NotaInterna</p>
+                                        }
+                                    </li>
+                                }
+                            </ol>
+                        }
+                    </details>
                 </article>
             }
         </div>

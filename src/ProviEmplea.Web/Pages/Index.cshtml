@@ -1,27 +1,142 @@
 @page
 @{
     ViewData["Title"] = "Inicio";
+    Layout = "_LandingLayout";
 }
 
-<section class="welcome">
-    <div class="welcome-copy">
-        <p class="eyebrow">Oportunidades laborales en Providencia</p>
-        <h1>Tu próximo paso<br />comienza aquí.</h1>
-        <p class="welcome-description">
-            Conecta tu talento con empresas y oportunidades laborales de la comuna.
-            Crea tu perfil y encuentra nuevas posibilidades.
-        </p>
-        <div class="welcome-actions">
-            <a class="btn btn-primary" asp-page="/Registro/Talento">Crear cuenta de talento</a>
-            <a class="btn btn-outline-primary" asp-page="/Login">Ya tengo una cuenta</a>
+<div class="landing-container landing-stack">
+
+    <section class="landing-hero">
+        <div class="landing-hero-copy">
+            <span class="landing-tag">Ilustre Municipalidad de Providencia</span>
+            <h1>Conectamos el talento de Providencia con <em>nuevas oportunidades</em> laborales</h1>
+            <p>Una plataforma municipal inclusiva, transparente y segura. Vecinos conectados con empresas mediante CV Ciego.</p>
+            <div class="landing-actions">
+                <a class="landing-btn landing-btn-primary" asp-page="/Registro/Talento">Crear mi perfil <span aria-hidden="true">→</span></a>
+                <a class="landing-btn landing-btn-ghost" asp-page="/Registro/Empresa">Buscar talento</a>
+            </div>
         </div>
-        <p class="status">Plataforma municipal de empleo</p>
-    </div>
-    <aside class="welcome-aside" aria-label="Información del servicio">
-        <div class="welcome-mark" aria-hidden="true">P</div>
-        <p class="aside-eyebrow">Municipalidad de Providencia</p>
-        <h2>Un espacio para conectar capacidades y oportunidades.</h2>
-        <p>Un servicio de apoyo laboral para personas y organizaciones de nuestra comuna.</p>
-        <a asp-page="/Registro/Empresa">¿Representas a una empresa? Regístrala <span aria-hidden="true">→</span></a>
-    </aside>
-</section>
+        <aside class="landing-hero-card" aria-label="CV Ciego">
+            <div class="landing-hero-card-head">
+                <span class="landing-chip">CV Ciego</span>
+                <span class="landing-hero-card-label">Inclusión real</span>
+            </div>
+            <h2>Selección justa basada en experiencia y competencias.</h2>
+            <p>Sin nombre, foto ni datos personales. Eliminamos sesgos inconscientes.</p>
+            <div class="landing-hero-card-note">Soporte oficial del Departamento de Empleo Municipal</div>
+        </aside>
+    </section>
+
+    <section id="como-funciona" class="landing-section">
+        <div class="landing-heading">
+            <span>Metodología comunal</span>
+            <h2>¿Cómo funciona ProviEmplea?</h2>
+        </div>
+        <div class="landing-steps">
+            @{
+                var steps = new[]
+                {
+                    ("Crea tu perfil", "Regístrate y completa tu información laboral."),
+                    ("CV Ciego activado", "Tu experiencia visible, datos personales protegidos."),
+                    ("Filtro de empresas", "Las empresas buscan candidatos por habilidades."),
+                    ("Intermediación", "La OMIL acompaña el proceso de contacto."),
+                    ("Participa y avanza", "Recibe solicitudes y sigue tus oportunidades."),
+                };
+            }
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <article class="landing-step">
+                    <span class="landing-step-bg" aria-hidden="true">0@(i + 1)</span>
+                    <span class="landing-step-num">@(i + 1)</span>
+                    <h3>@steps[i].Item1</h3>
+                    <p>@steps[i].Item2</p>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section class="landing-blind">
+        <div class="landing-blind-copy">
+            <span class="landing-tag landing-tag-soft">Estrategia antisesgo</span>
+            <h2>El valor del Currículum Ciego</h2>
+            <p>ProviEmplea promueve procesos de selección más justos al ocultar información personal.</p>
+            <div class="landing-blind-lists">
+                <div class="landing-blind-box is-hidden">
+                    <strong>Se oculta</strong>
+                    <ul><li>Nombre completo</li><li>Edad</li><li>Género</li><li>Dirección</li><li>Fotografía</li></ul>
+                </div>
+                <div class="landing-blind-box is-shown">
+                    <strong>Se muestra</strong>
+                    <ul><li>Experiencia</li><li>Competencias</li><li>Formación</li><li>Idiomas</li><li>Disponibilidad</li></ul>
+                </div>
+            </div>
+        </div>
+        <div class="landing-blind-card" aria-label="Ejemplo de CV Ciego">
+            <div class="landing-blind-card-head">
+                <div>
+                    <small>Código oficial</small>
+                    <h3>TALENTO PVD-2026-154</h3>
+                    <p>Analista de Datos Junior</p>
+                </div>
+                <span class="landing-chip landing-chip-ok">CV Ciego ✓</span>
+            </div>
+            <dl>
+                <dt>Disponibilidad</dt><dd>Inmediata · Jornada completa</dd>
+                <dt>Experiencia</dt><dd>5 años en Retail y Datos</dd>
+                <dt>Formación</dt><dd>Ing. Comercial / Data Science</dd>
+                <dt>Idiomas</dt><dd>Inglés B2 — Avanzado</dd>
+            </dl>
+            <p class="landing-blind-card-note">Los datos de identidad se revelan solo previa aprobación del vecino.</p>
+        </div>
+    </section>
+
+    <section id="beneficios" class="landing-section">
+        <div class="landing-heading">
+            <span>Beneficios para todos</span>
+            <h2>Potenciamos el ecosistema laboral de Providencia</h2>
+        </div>
+        <div class="landing-benefits">
+            <article class="landing-benefit">
+                <h3>Para vecinos</h3>
+                <p>Toma control de tu carrera con igualdad real.</p>
+                <ul><li>Perfil laboral guiado</li><li>Subir CV en línea</li><li>Destacar por competencias</li><li>Recibir solicitudes</li></ul>
+                <a class="landing-btn landing-btn-dark" asp-page="/Registro/Talento">Registrarme <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="landing-benefit">
+                <h3>Para empresas socias</h3>
+                <p>Accede al mejor talento local verificado.</p>
+                <ul><li>Buscar por habilidades</li><li>Filtrar por experiencia</li><li>Solicitar contacto OMIL</li><li>Seguimiento de fases</li></ul>
+                <a class="landing-btn landing-btn-dark" asp-page="/Registro/Empresa">Registrar empresa <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="landing-benefit">
+                <h3>Para la OMIL Municipal</h3>
+                <p>Canal integral de intermediación oficial.</p>
+                <ul><li>Validar perfiles</li><li>Gestionar solicitudes</li><li>Intermediar contactos</li><li>Analítica Ley 21.015</li></ul>
+                <a class="landing-btn landing-btn-dark" asp-page="/Login">Acceso OMIL <span aria-hidden="true">→</span></a>
+            </article>
+        </div>
+    </section>
+
+    <section id="faq" class="landing-section">
+        <div class="landing-heading">
+            <span>Preguntas frecuentes</span>
+            <h2>¿Tienes dudas?</h2>
+        </div>
+        <div class="landing-faq">
+            <details><summary>¿Quién puede registrarse?</summary><p>Vecinos y vecinas de Providencia con certificado de residencia válido.</p></details>
+            <details><summary>¿Qué es el CV Ciego?</summary><p>Un perfil que oculta nombre, edad, género y foto para eliminar sesgos.</p></details>
+            <details><summary>¿Tiene costo para los vecinos y vecinas de Providencia?</summary><p>No, ProviEmplea es completamente gratuito.</p></details>
+            <details><summary>¿Cómo se valida mi cuenta?</summary><p>La OMIL Municipal revisa tu certificado en 24 a 48 horas hábiles.</p></details>
+        </div>
+    </section>
+
+    <section class="landing-cta">
+        <h2>Tu próxima oportunidad te está esperando</h2>
+        <p>Únete a la comunidad de vecinos y vecinas de Providencia que ya conectan con empresas comprometidas.</p>
+        <div class="landing-actions landing-actions-center">
+            <a class="landing-btn landing-btn-light" asp-page="/Registro/Talento">Registrarme gratis <span aria-hidden="true">→</span></a>
+            <a class="landing-btn landing-btn-ghost" asp-page="/Registro/Empresa">Soy empresa</a>
+        </div>
+    </section>
+</div>
+

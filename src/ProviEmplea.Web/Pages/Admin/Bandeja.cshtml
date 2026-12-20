@@ -2,7 +2,11 @@
 @model ProviEmplea.Web.Pages.Admin.BandejaModel
 @{
     ViewData["Title"] = "Bandeja de validación";
+    ViewData["AdminInboxSection"] = Model.QueueView == "tomados" ? "mine" : "queue";
+    ViewData["AdminInboxCount"] = Model.TotalPendingCasesCount;
+    ViewData["AdminMyCasesCount"] = Model.MyCasesCount;
     var showCompanies = string.Equals(Model.Type, "empresas", StringComparison.OrdinalIgnoreCase);
+    var isMyCases = Model.QueueView == "tomados";
 }
 
 <section class="content-page admin-page">
@@ -16,35 +20,31 @@
     }
 
     <div class="admin-inbox-layout">
-        <nav class="admin-inbox-menu" aria-label="Bandeja del funcionario">
-            <a class="is-active" asp-page="/Admin/Bandeja">Bandeja de validación <span>@(Model.PendingTalents.Count + Model.PendingCompanies.Count)</span></a>
-            <span class="admin-inbox-unavailable">Mis casos tomados <small>Próximamente</small></span>
-            <span class="admin-inbox-unavailable">Requieren contacto <small>Próximamente</small></span>
-            <span class="admin-inbox-unavailable">Esperando respaldo <small>Próximamente</small></span>
-            <span class="admin-inbox-unavailable">Mi cuenta <small>Próximamente</small></span>
-        </nav>
+        <partial name="_AdminInboxMenu" />
 
         <div class="admin-inbox-content">
             <header class="admin-inbox-heading">
-                <h2>Bandeja de validación</h2>
-                <p>Cola compartida del Departamento de Empleo. Plazo de atención de 2 días hábiles desde el envío.</p>
+                <h2>@(isMyCases ? "Mis casos tomados" : "Bandeja de validación")</h2>
+                <p>@(isMyCases
+                    ? "Casos que tienes asignados. Puedes liberarlos desde su detalle para que vuelvan a la cola compartida."
+                    : "Cola compartida del Departamento de Empleo. Plazo de atención de 2 días hábiles desde el envío.")</p>
                 <div class="admin-sla-legend">
                     <span><i class="sla-dot sla-dot-green"></i> Vence en 2 días</span>
                     <span><i class="sla-dot sla-dot-yellow"></i> Vence mañana</span>
                     <span><i class="sla-dot sla-dot-red"></i> Vence hoy o vencido</span>
                 </div>
                 <div class="alert alert-info admin-sla-note" role="note">
-                    El cómputo de días hábiles y la asignación de casos todavía no están implementados. Los plazos no se calculan ni se simulan.
+                    El cómputo de días hábiles aún no está implementado. Los plazos no se calculan ni se simulan.
                 </div>
             </header>
 
             <nav class="admin-tabs" aria-label="Tipos de validación">
                 <a class="@(showCompanies ? string.Empty : "is-active")"
-                   asp-page="/Admin/Bandeja" asp-route-tipo="talentos">
+                   asp-page="/Admin/Bandeja" asp-route-tipo="talentos" asp-route-vista="@Model.QueueView">
                     Talentos <span>@Model.PendingTalents.Count</span>
                 </a>
                 <a class="@(showCompanies ? "is-active" : string.Empty)"
-                   asp-page="/Admin/Bandeja" asp-route-tipo="empresas">
+                   asp-page="/Admin/Bandeja" asp-route-tipo="empresas" asp-route-vista="@Model.QueueView">
                     Empresas <span>@Model.PendingCompanies.Count</span>
                 </a>
             </nav>
@@ -62,12 +62,35 @@
                             @foreach (var company in Model.PendingCompanies)
                             {
                                 <tr>
-                                    <td><strong>@company.Name</strong><small>RUT @company.TaxId</small></td>
+                                    <td><strong>@company.Name</strong><small>RUT @ProviEmplea.Web.Services.ChileanNationalId.Format(company.TaxId)</small></td>
                                     <td>@company.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
                                     <td><span class="admin-sla-unavailable">No calculado</span></td>
                                     <td><span class="admin-attempt-badge">@(company.ResubmissionCount + 1) de 2</span></td>
-                                    <td>—</td>
-                                    <td><a class="btn btn-outline-primary btn-sm" asp-page="/Admin/DetalleEmpresa" asp-route-companyId="@company.CompanyId">Abrir</a></td>
+                                    <td>@(company.AssignedStaffEmail ?? "Disponible")</td>
+                                    <td>
+                                        @if (isMyCases || company.AssignedStaffUserId == Model.CurrentUserId)
+                                        {
+                                            <a class="btn btn-outline-primary btn-sm" asp-page="/Admin/DetalleEmpresa" asp-route-companyId="@company.CompanyId">Abrir</a>
+                                        }
+                                        else if (company.AssignedStaffUserId is null)
+                                        {
+                                            <form method="post" asp-page-handler="TakeCompany">
+                                                <input type="hidden" name="companyId" value="@company.CompanyId" />
+                                                <button class="btn btn-primary btn-sm" type="submit">Tomar caso</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="admin-attempt-badge">En revisión</span>
+                                            @if (User.IsInRole("admin"))
+                                            {
+                                                <form method="post" asp-page-handler="ReleaseCompany">
+                                                    <input type="hidden" name="companyId" value="@company.CompanyId" />
+                                                    <button class="btn btn-outline-danger btn-sm" type="submit">Liberar</button>
+                                                </form>
+                                            }
+                                        }
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -91,12 +114,35 @@
                             @foreach (var talent in Model.PendingTalents)
                             {
                                 <tr>
-                                    <td><strong>@(talent.FullName ?? "Perfil incompleto")</strong><small>RUT @(talent.NationalId ?? "Pendiente")</small></td>
+                                    <td><strong>@(talent.FullName ?? "Perfil incompleto")</strong><small>RUT @(talent.NationalId is null ? "Pendiente" : ProviEmplea.Web.Services.ChileanNationalId.Format(talent.NationalId))</small></td>
                                     <td>@talent.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
                                     <td><span class="admin-sla-unavailable">No calculado</span></td>
                                     <td><span class="admin-attempt-badge">1 de 2</span></td>
-                                    <td>—</td>
-                                    <td><a class="btn btn-outline-primary btn-sm" asp-page="/Admin/DetalleTalento" asp-route-userId="@talent.UserId">Abrir</a></td>
+                                    <td>@(talent.AssignedStaffEmail ?? "Disponible")</td>
+                                    <td>
+                                        @if (isMyCases || talent.AssignedStaffUserId == Model.CurrentUserId)
+                                        {
+                                            <a class="btn btn-outline-primary btn-sm" asp-page="/Admin/DetalleTalento" asp-route-userId="@talent.UserId">Abrir</a>
+                                        }
+                                        else if (talent.AssignedStaffUserId is null)
+                                        {
+                                            <form method="post" asp-page-handler="TakeTalent">
+                                                <input type="hidden" name="userId" value="@talent.UserId" />
+                                                <button class="btn btn-primary btn-sm" type="submit">Tomar caso</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="admin-attempt-badge">En revisión</span>
+                                            @if (User.IsInRole("admin"))
+                                            {
+                                                <form method="post" asp-page-handler="ReleaseTalent">
+                                                    <input type="hidden" name="userId" value="@talent.UserId" />
+                                                    <button class="btn btn-outline-danger btn-sm" type="submit">Liberar</button>
+                                                </form>
+                                            }
+                                        }
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -107,7 +153,7 @@
                     }
                 </div>
             }
-            <p class="admin-inbox-footer">La asignación de casos está pendiente. Los profesionales pueden abrir las revisiones, pero todavía no se bloquea la edición simultánea.</p>
+            <p class="admin-inbox-footer">Al tomar un caso queda asignado a tu cuenta. Solo tú o un Administrador pueden liberarlo; una decisión lo cierra y lo retira de la bandeja.</p>
         </div>
     </div>
 </section>

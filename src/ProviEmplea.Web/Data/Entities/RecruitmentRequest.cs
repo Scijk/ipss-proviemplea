@@ -13,4 +13,5 @@ public sealed class RecruitmentRequest
     public Company Company { get; set; } = null!;
     public TalentProfile TalentProfile { get; set; } = null!;
     public RecruitmentStatus Status { get; set; } = null!;
+    public ICollection<RecruitmentRequestHistory> History { get; } = new List<RecruitmentRequestHistory>();
 }

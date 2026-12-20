@@ -1,5 +1,7 @@
 # Especificación de migración de ProviEmplea
 
+> **Documento histórico:** conserva los requisitos originales de la migración desde el prototipo. El estado vigente del proyecto está en [docs/ESTADO-PROYECTO.md](docs/ESTADO-PROYECTO.md) y la descripción general en el [README](README.md).
+
 ## Objetivo
 
 Migrar ProviEmplea desde el prototipo React + Node.js/Express + MySQL a una solución institucional basada en C#, ASP.NET Core 10 LTS, Razor, Bootstrap 5.2, jQuery 3.6 y Oracle 19c con el proveedor Devart para Entity Framework Core. La solución debe exponer API REST en JSON, usar JWT para autenticación y desplegarse en IIS mediante Web Deploy.

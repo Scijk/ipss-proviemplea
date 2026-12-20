@@ -119,4 +119,7 @@ public sealed record CompanyReviewResponse(
     int ResubmissionCount,
     string? Reason,
     string? Comment,
-    DateTime SubmittedAt);
+    DateTime SubmittedAt,
+    [property: JsonIgnore] Guid? AssignedStaffUserId,
+    [property: JsonIgnore] DateTime? AssignedAt,
+    [property: JsonIgnore] string? AssignedStaffEmail);

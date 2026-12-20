@@ -169,7 +169,10 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
                     .Select(item => item.Reason).FirstOrDefault(),
                 company.ValidationHistory.OrderByDescending(item => item.CreatedAt)
                     .Select(item => item.Comment).FirstOrDefault(),
-                company.CreatedAt))
+                company.CreatedAt,
+                company.AssignedStaffUserId,
+                company.AssignedAt,
+                company.AssignedStaffUser == null ? null : company.AssignedStaffUser.Email))
             .ToListAsync(cancellationToken);
         return companies.Select(company => company with
         {
@@ -236,6 +239,10 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
         {
             return (false, "El motivo admite hasta 500 caracteres y el comentario hasta 2000.", null);
         }
+        if (company.AssignedStaffUserId != adminUserId)
+        {
+            return (false, "Debes tomar el caso antes de registrar una decisión.", null);
+        }
 
         var status = action switch
         {
@@ -245,6 +252,18 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
             _ => CompanyValidationStatus.Rejected
         };
         company.MunicipalityStatus = status;
+        company.AssignedStaffUserId = null;
+        company.AssignedAt = null;
+        db.ReviewAssignmentHistory.Add(new ReviewAssignmentHistory
+        {
+            Id = Guid.NewGuid(),
+            CaseType = "Empresa",
+            CompanyId = companyId,
+            AssignedStaffUserId = adminUserId,
+            ActorUserId = adminUserId,
+            Action = "Cerrado",
+            CreatedAt = DateTime.UtcNow
+        });
         db.CompanyValidationHistory.Add(new CompanyValidationHistory
         {
             Id = Guid.NewGuid(),
@@ -255,7 +274,15 @@ public sealed class CompanyService(ProviEmpleaDbContext db)
             AdminUserId = adminUserId,
             CreatedAt = DateTime.UtcNow
         });
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, "El caso cambió mientras intentabas registrar la decisión. Actualiza la página.", null);
+        }
+
         return (true, null, status);
     }
 

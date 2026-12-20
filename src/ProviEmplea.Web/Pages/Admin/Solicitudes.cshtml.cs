@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -32,6 +33,7 @@ public sealed class SolicitudesModel(RecruitmentService recruitmentService) : Pa
             id,
             estado,
             notasInternas,
+            Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             cancellationToken);
         if (result.Updated)
         {

@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Revisión de empresa";
     var company = Model.Details!.Company;
+    var formattedTaxId = ProviEmplea.Web.Services.ChileanNationalId.Format(company.TaxId);
 }
 
 <section class="admin-review-detail">
@@ -11,6 +12,10 @@
     @if (!string.IsNullOrWhiteSpace(Model.Error))
     {
         <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="alert alert-success" role="status">@Model.Notice</div>
     }
 
     <header class="admin-detail-heading">
@@ -24,6 +29,40 @@
             </div>
         </div>
     </header>
+
+    @if (company.AssignedStaffUserId is null)
+    {
+        <div class="admin-case-assignment">
+            <p>Este caso está disponible para revisión.</p>
+            <form method="post" asp-page-handler="Take">
+                <input type="hidden" name="companyId" value="@company.CompanyId" />
+                <button class="btn btn-primary" type="submit">Tomar caso</button>
+            </form>
+        </div>
+    }
+    else if (Model.CanReview)
+    {
+        <div class="admin-case-assignment">
+            <p>Tienes tomado este caso desde @(company.AssignedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "una fecha no disponible").</p>
+            <form method="post" asp-page-handler="Release">
+                <input type="hidden" name="companyId" value="@company.CompanyId" />
+                <button class="btn btn-outline-secondary" type="submit">Soltar caso</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="admin-case-assignment" role="status">
+            <p>En revisión por @company.AssignedStaffEmail.</p>
+            @if (User.IsInRole("admin"))
+            {
+                <form method="post" asp-page-handler="Release">
+                    <input type="hidden" name="companyId" value="@company.CompanyId" />
+                    <button class="btn btn-outline-danger" type="submit">Liberar caso</button>
+                </form>
+            }
+        </div>
+    }
 
     @if (company.ResubmissionCount > 0)
     {
@@ -97,58 +136,117 @@
             <section class="admin-detail-card admin-sii-card">
                 <h2>Consulta en el SII</h2>
                 <label class="admin-detail-muted" for="company-rut">RUT de la empresa</label>
-                <strong id="company-rut" class="admin-company-rut">@company.TaxId</strong>
+                <strong id="company-rut" class="admin-company-rut">@formattedTaxId</strong>
                 <div class="admin-sii-actions">
-                    <button class="btn btn-outline-secondary btn-sm" type="button" data-copy-value="@company.TaxId">Copiar RUT</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-copy-value="@formattedTaxId">Copiar RUT</button>
                     <a class="btn btn-outline-primary btn-sm" href="https://www.sii.cl/" target="_blank" rel="noopener">Abrir sitio del SII ↗</a>
                 </div>
                 <div class="alert alert-warning" role="note">
                     El checklist, la fecha de consulta y la captura todavía no se guardan en la aplicación. Esta pantalla no registra una verificación del SII.
                 </div>
-                <h3>Lista de verificación - Situación tribuaria de terceros</h3>
-                <form id="validate-company" method="post" asp-page-handler="Validate" class="admin-checklist admin-checklist-disabled admin-sii-checklist">
-                    <input type="hidden" name="companyId" value="@company.CompanyId" />
-                    <label><input type="checkbox" name="siiNameMatches" value="true" required /> La razón social coincide</label>
-                    <label><input type="checkbox" name="activityIsCurrent" value="true" required /> Inicio de actividades vigente</label>
-                    <label><input type="checkbox" name="activityMatchesIndustry" value="true" required /> Actividad económica coherente con el rubro</label>
-                    <label><input type="checkbox" name="hasStampedDocuments" value="true" required /> Tiene documentos timbrados</label>
-                    <label><input type="checkbox" name="noSiiObservations" value="true" required /> Sin observaciones ni alertas del SII</label>
-                </form>
+                <h3>Lista de verificación - Situación tributaria de terceros</h3>
+                <div id="company-sii-checklist" class="admin-checklist admin-checklist-disabled admin-sii-checklist">
+                    <label><input type="checkbox" data-sii-check="siiNameMatches" /> <span>La razón social coincide<small>Comparar con el nombre que muestra el SII.</small></span></label>
+                    <label><input type="checkbox" data-sii-check="activityIsCurrent" /> <span>Inicio de actividades vigente<small>Sin término de giro informado.</small></span></label>
+                    <label><input type="checkbox" data-sii-check="activityMatchesIndustry" /> <span>Actividad económica coherente con el rubro<small>Los códigos vigentes calzan con “@company.Industry”.</small></span></label>
+                    <label><input type="checkbox" data-sii-check="hasStampedDocuments" /> <span>Tiene documentos timbrados<small>Señal de operación real. Si es nueva y no tiene, pide respaldo.</small></span></label>
+                    <label><input type="checkbox" data-sii-check="noSiiObservations" /> <span>Sin observaciones ni alertas del SII<small>Revisar el recuadro de observaciones.</small></span></label>
+                </div>
                 <div class="admin-sii-evidence">
                     <label>Fecha de consulta<input class="form-control" type="text" value="Pendiente de implementar" disabled /></label>
                     <label>Captura de respaldo<input class="form-control" type="text" value="Pendiente de implementar" disabled /></label>
                 </div>
             </section>
-
-            <section class="admin-detail-card admin-decision-card">
-                <h2>Registrar decisión</h2>
-                <p>Las acciones mantienen el flujo actual de validación municipal.</p>
-                <button class="btn btn-success w-100" type="submit" form="validate-company">Validar empresa</button>
-                <details>
-                    <summary>No aprobar o solicitar contacto</summary>
-                    <div class="admin-decision-forms">
-                        <form method="post" asp-page-handler="Reject">
-                            <input type="hidden" name="companyId" value="@company.CompanyId" />
-                            <h3>Rechazar</h3>
-                            <label class="form-label" for="reject-reason">Motivo</label>
-                            <input class="form-control mb-2" id="reject-reason" name="reason" maxlength="500" required />
-                            <label class="form-label" for="reject-comment">Comentario</label>
-                            <textarea class="form-control mb-2" id="reject-comment" name="comment" maxlength="2000" required></textarea>
-                            <button class="btn btn-outline-danger" type="submit">Rechazar empresa</button>
-                        </form>
-                        <form method="post" asp-page-handler="Contact">
-                            <input type="hidden" name="companyId" value="@company.CompanyId" />
-                            <h3>Requiere contacto</h3>
-                            <label class="form-label" for="contact-reason">Motivo</label>
-                            <input class="form-control mb-2" id="contact-reason" name="reason" maxlength="500" required />
-                            <label class="form-label" for="contact-comment">Comentario</label>
-                            <textarea class="form-control mb-2" id="contact-comment" name="comment" maxlength="2000" required></textarea>
-                            <button class="btn btn-outline-primary" type="submit">Solicitar contacto</button>
-                        </form>
-                    </div>
-                </details>
-            </section>
         </div>
     </div>
+
+    @if (Model.CanReview)
+    {
+        <footer class="admin-company-decision-bar">
+            <button class="btn btn-outline-danger" type="button" data-open-dialog="company-reject-dialog">No aprobar...</button>
+            <button class="btn btn-success" id="open-approve-dialog" type="button" data-open-dialog="company-approve-dialog" disabled>
+                Aprobar
+            </button>
+        </footer>
+
+    <dialog class="admin-decision-dialog" id="company-approve-dialog" aria-labelledby="approve-dialog-title">
+        <form method="post" asp-page-handler="Validate" id="company-approve-form">
+            <input type="hidden" name="companyId" value="@company.CompanyId" />
+            <input type="hidden" name="siiNameMatches" value="false" />
+            <input type="hidden" name="activityIsCurrent" value="false" />
+            <input type="hidden" name="activityMatchesIndustry" value="false" />
+            <input type="hidden" name="hasStampedDocuments" value="false" />
+            <input type="hidden" name="noSiiObservations" value="false" />
+            <header class="admin-decision-dialog-heading">
+                <div>
+                    <p class="eyebrow">Decisión de validación</p>
+                    <h2 id="approve-dialog-title">Aprobar empresa</h2>
+                </div>
+                <button class="admin-dialog-close" type="button" aria-label="Cerrar" data-close-dialog>×</button>
+            </header>
+            <div class="admin-decision-dialog-body">
+                <p>Confirma el resultado de las verificaciones realizadas en el SII:</p>
+                <ul class="admin-approval-summary" id="approval-check-summary" aria-live="polite">
+                    <li>Marca las cinco verificaciones para revisar el resumen.</li>
+                </ul>
+                <div class="alert alert-success">
+                    Al aprobar, la empresa quedará validada y su cuenta podrá ingresar a la plataforma.
+                </div>
+                <div class="alert alert-warning">
+                    La fecha y captura del SII aún no se guardan, y el aviso por correo no está habilitado.
+                </div>
+                <label class="form-label" for="approval-note">Nota interna (opcional)</label>
+                <textarea class="form-control" id="approval-note" name="comment" maxlength="2000" rows="3"></textarea>
+            </div>
+            <footer class="admin-decision-dialog-footer">
+                <button class="btn btn-outline-secondary" type="button" data-close-dialog>Volver a revisar</button>
+                <button class="btn btn-success" id="confirm-approve-company" type="submit" disabled>Confirmar aprobación</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog class="admin-decision-dialog" id="company-reject-dialog" aria-labelledby="reject-dialog-title">
+        <form method="post" asp-page-handler="Decide" id="company-reject-form">
+            <input type="hidden" name="companyId" value="@company.CompanyId" />
+            <header class="admin-decision-dialog-heading">
+                <div>
+                    <p class="eyebrow">Decisión de validación</p>
+                    <h2 id="reject-dialog-title">No aprobar empresa</h2>
+                </div>
+                <button class="admin-dialog-close" type="button" aria-label="Cerrar" data-close-dialog>×</button>
+            </header>
+            <div class="admin-decision-dialog-body">
+                <p class="admin-decision-attempt">
+                    Envío @(company.ResubmissionCount + 1) de 2. El tipo de motivo decide qué pasa con el caso.
+                </p>
+                <fieldset class="admin-reason-group">
+                    <legend>Motivo <span aria-hidden="true">*</span></legend>
+                    <h3>Corregible por la empresa <span class="admin-reason-effect is-correctable">Gasta un envío</span></h3>
+                    <label><input type="radio" name="decisionCode" value="corregible_razon_social" required /> La razón social no coincide con el SII</label>
+                    <label><input type="radio" name="decisionCode" value="corregible_rubro" /> El rubro declarado no corresponde a su actividad</label>
+                    <label><input type="radio" name="decisionCode" value="corregible_contacto" /> Datos de contacto incompletos o no válidos</label>
+
+                    <h3>De fondo, no se corrige reenviando <span class="admin-reason-effect is-contact">Pasa a contacto · no gasta envío</span></h3>
+                    <label><input type="radio" name="decisionCode" value="fondo_termino_giro" /> Término de giro o inicio de actividades no vigente</label>
+                    <label><input type="radio" name="decisionCode" value="fondo_rut_sin_giro" /> El RUT no corresponde a una empresa con giro</label>
+
+                    <h3>Requiere respaldo <span class="admin-reason-effect">Pide documento · no gasta envío</span></h3>
+                    <label><input type="radio" name="decisionCode" value="respaldo_sin_timbraje" /> Empresa reciente sin documentos timbrados</label>
+                    <label><input type="radio" name="decisionCode" value="respaldo_actividad" /> Actividad del SII no coincide con lo declarado</label>
+                </fieldset>
+                <div class="admin-decision-outcome" id="decision-outcome" aria-live="polite">
+                    Selecciona un motivo para conocer el efecto de esta decisión.
+                </div>
+                <label class="form-label" for="decision-comment">Comentario para la empresa <span aria-hidden="true">*</span></label>
+                <textarea class="form-control" id="decision-comment" name="comment" maxlength="2000" rows="3" required></textarea>
+                <small class="admin-decision-comment-hint">La empresa recibirá el motivo y este comentario por correo cuando se habiliten las notificaciones.</small>
+            </div>
+            <footer class="admin-decision-dialog-footer">
+                <button class="btn btn-outline-secondary" type="button" data-close-dialog>Cancelar</button>
+                <button class="btn btn-outline-danger" id="confirm-company-decision" type="submit" disabled>Confirmar no aprobación</button>
+            </footer>
+        </form>
+    </dialog>
+    }
 </section>
 <script src="~/js/admin-inbox.js" asp-append-version="true"></script>

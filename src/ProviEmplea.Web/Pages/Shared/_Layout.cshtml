@@ -14,8 +14,10 @@
         User.Identity?.IsAuthenticated == true &&
         (User.IsInRole("admin") || User.IsInRole("asesor"));
     var isAdminUser = User.IsInRole("admin");
-    var isAdminQueuePage = currentPage == "/Admin/Bandeja";
-    var isAdminReviewDetailPage = currentPage is "/Admin/DetalleTalento" or "/Admin/DetalleEmpresa";
+    var isTalentWorkspace = !isAuthPage &&
+        User.Identity?.IsAuthenticated == true &&
+        User.IsInRole("talento");
+    var isAdminQueuePage = currentPage is "/Admin/Bandeja" or "/Admin/Funcionarios";
 }
 <html lang="es">
 <head>
@@ -28,7 +30,7 @@
           crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(isAuthPage ? "auth-page" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
+<body class="@(isAuthPage ? "auth-page" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace || isTalentWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
     @if (isCompanyPage)
     {
         <header class="company-registration-header">
@@ -39,10 +41,10 @@
             }
         </header>
     }
-    else if (isCompanyWorkspace)
+    else if (isCompanyWorkspace || isTalentWorkspace)
     {
         <header class="company-workspace-header">
-            <a class="company-workspace-brand" asp-page="/Empresa/Inicio">ProviEmplea</a>
+            <a class="company-workspace-brand" asp-page="@(isTalentWorkspace ? "/Talento/Perfil" : "/Empresa/Inicio")">ProviEmplea</a>
             <div class="company-workspace-user">
                 <span>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</span>
                 <form method="post" asp-page="/Logout">
@@ -54,14 +56,7 @@
     else if (isAdminWorkspace)
     {
         <header class="admin-workspace-header">
-            @if (isAdminUser)
-            {
-                <a class="admin-workspace-brand" asp-page="/Admin/Index">ProviEmplea <span>Administración</span></a>
-            }
-            else
-            {
-                <a class="admin-workspace-brand" asp-page="/Admin/Bandeja">ProviEmplea <span>Municipalidad</span></a>
-            }
+            <a class="admin-workspace-brand" asp-page="/Admin/Bandeja">ProviEmplea <span>Municipalidad</span></a>
             <div class="admin-workspace-user">
                 <span>@(User.FindFirst("nombre_funcionario")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) · @(isAdminUser ? "Administrador" : "Asesor")</span>
                 <form method="post" asp-page="/Logout">
@@ -130,44 +125,31 @@
             <main class="company-workspace-main">@RenderBody()</main>
         </div>
     }
+    else if (isTalentWorkspace)
+    {
+        <div class="company-workspace-layout">
+            <aside class="company-workspace-sidebar">
+                <nav aria-label="Menú de talento">
+                    <a class="@(currentPage == "/Talento/Perfil" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Talento/Perfil" ? "page" : null)"
+                       asp-page="/Talento/Perfil">Mi perfil</a>
+                    <a class="@(currentPage == "/Talento/Solicitudes" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Talento/Solicitudes" ? "page" : null)"
+                       asp-page="/Talento/Solicitudes">Solicitudes</a>
+                </nav>
+            </aside>
+            <main class="company-workspace-main">@RenderBody()</main>
+        </div>
+    }
     else if (isAdminWorkspace)
     {
         @if (isAdminQueuePage)
         {
             <main class="admin-inbox-shell">@RenderBody()</main>
         }
-        else if (isAdminReviewDetailPage)
-        {
-            <main class="admin-review-shell">@RenderBody()</main>
-        }
         else
         {
-            <div class="admin-workspace-layout">
-                <aside class="admin-workspace-sidebar">
-                    <nav aria-label="Menú de administración">
-                        @if (isAdminUser)
-                        {
-                            <a class="@(currentPage == "/Admin/Index" ? "is-active" : string.Empty)"
-                               aria-current="@(currentPage == "/Admin/Index" ? "page" : null)"
-                               asp-page="/Admin/Index">Resumen</a>
-                        }
-                        <a class="@(currentPage == "/Admin/Bandeja" ? "is-active" : string.Empty)"
-                           asp-page="/Admin/Bandeja">Bandeja de validación</a>
-                        <a class="@(currentPage == "/Admin/Talentos" ? "is-active" : string.Empty)"
-                           asp-page="/Admin/Talentos">Validar talentos</a>
-                        <a class="@(currentPage == "/Admin/Empresas" ? "is-active" : string.Empty)"
-                           asp-page="/Admin/Empresas">Validar empresas</a>
-                        <a class="@(currentPage == "/Admin/Solicitudes" ? "is-active" : string.Empty)"
-                           asp-page="/Admin/Solicitudes">Solicitudes</a>
-                        @if (isAdminUser)
-                        {
-                            <a class="@(currentPage == "/Admin/Funcionarios" ? "is-active" : string.Empty)"
-                               asp-page="/Admin/Funcionarios">Funcionarios</a>
-                        }
-                    </nav>
-                </aside>
-                <main class="admin-workspace-main">@RenderBody()</main>
-            </div>
+            <main class="admin-review-shell">@RenderBody()</main>
         }
     }
     else
@@ -182,5 +164,6 @@
             Municipalidad de Providencia <span aria-hidden="true">·</span> ProviEmplea
         </footer>
     }
+    <script src="~/js/rut-format.js" asp-append-version="true"></script>
 </body>
 </html>

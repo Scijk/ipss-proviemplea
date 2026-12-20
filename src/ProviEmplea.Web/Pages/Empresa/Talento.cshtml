@@ -1,20 +1,160 @@
 @page "/empresa/vitrina/{id:guid}"
 @model ProviEmplea.Web.Pages.Empresa.TalentoModel
 @{
-    ViewData["Title"] = "Vitrina de talentos";
+    ViewData["Title"] = "Perfil ciego de talento";
+    var profile = Model.Profile!;
+    var profileCode = profile.IdTalento.ToString("N")[..8].ToUpperInvariant();
 }
 
 <section class="content-page">
+    <a class="admin-back-link" asp-page="/Empresa/Vitrina">← Volver a la vitrina</a>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="alert alert-success" role="status">@Model.Notice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
+
     <header class="content-heading">
-        <p class="eyebrow">Próximamente</p>
-        <h1>Vitrina de talentos</h1>
+        <p class="eyebrow">CV ciego · Perfil @profileCode</p>
+        <h1>Perfil profesional</h1>
+        <p>Identidad reservada. OMIL revisará y coordinará cualquier solicitud de contacto.</p>
     </header>
-    <div class="content-card company-coming-soon" role="status">
-        <span class="company-coming-soon-icon" aria-hidden="true">⌛</span>
-        <div>
-            <h2>Estamos trabajando</h2>
-            <p>La vitrina aún no está disponible.</p>
-            <a asp-page="/Empresa/Inicio">Volver al inicio</a>
+
+    <div class="alert alert-info" role="note">
+        Este perfil no revela nombre, RUT, correo, fecha de nacimiento, dirección ni datos de salud. No contactes directamente a la persona; utiliza la solicitud de intermediación.
+    </div>
+
+    <div class="content-card">
+        <h2>Preferencias laborales</h2>
+        <dl class="profile-facts">
+            <div><dt>Jornada deseada</dt><dd>@Model.FormatSchedule(profile.JornadaDeseada)</dd></div>
+            <div><dt>Modalidad deseada</dt><dd>@Model.FormatModality(profile.ModalidadDeseada)</dd></div>
+        </dl>
+    </div>
+
+    <div class="content-card">
+        <h2>Antecedentes educacionales</h2>
+        @if (profile.Educacion.Count == 0)
+        {
+            <p class="text-muted">No se informaron antecedentes educacionales.</p>
+        }
+        else
+        {
+            <div class="experience-list">
+                @foreach (var item in profile.Educacion)
+                {
+                    <article class="experience-item">
+                        <div>
+                            <h3>@item.NivelEducacional</h3>
+                            @if (!string.IsNullOrWhiteSpace(item.Carrera))
+                            {
+                                <p>@item.Carrera</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Institucion))
+                            {
+                                <p class="experience-employer">@item.Institucion</p>
+                            }
+                            @if (item.FechaTerminacion.HasValue)
+                            {
+                                <small>Finalizado @item.FechaTerminacion.Value.ToString("yyyy")</small>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="content-card">
+        <h2>Perfeccionamiento</h2>
+        @if (profile.Perfeccionamiento.Count == 0)
+        {
+            <p class="text-muted">No se informó perfeccionamiento adicional.</p>
+        }
+        else
+        {
+            <div class="experience-list">
+                @foreach (var item in profile.Perfeccionamiento)
+                {
+                    <article class="experience-item">
+                        <div>
+                            <h3>@item.NombreCurso</h3>
+                            @if (!string.IsNullOrWhiteSpace(item.Institucion))
+                            {
+                                <p class="experience-employer">@item.Institucion</p>
+                            }
+                            @if (item.AnioCertificacion.HasValue)
+                            {
+                                <small>Año @item.AnioCertificacion</small>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="content-card">
+        <h2>Experiencia laboral</h2>
+        <div class="experience-list">
+            @foreach (var item in profile.Experiencia)
+            {
+                <article class="experience-item">
+                    <div>
+                        <h3>@item.Cargo</h3>
+                        <p class="experience-employer">@item.LugarTrabajo</p>
+                        <small>@(item.FechaInicio?.ToString("MM/yyyy") ?? "Fecha no indicada") — @(item.FechaFin?.ToString("MM/yyyy") ?? "Actualidad")</small>
+                    </div>
+                </article>
+            }
         </div>
+    </div>
+
+    <div class="content-card">
+        <h2>Competencias técnicas e idiomas</h2>
+        @if (profile.Competencias.Count > 0)
+        {
+            <h3 class="h6 mt-3">Competencias</h3>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var item in profile.Competencias)
+                {
+                    <span class="badge text-bg-light">@item.Name</span>
+                }
+            </div>
+        }
+        @if (profile.Idiomas.Count > 0)
+        {
+            <h3 class="h6 mt-3">Idiomas</h3>
+            <ul>
+                @foreach (var item in profile.Idiomas)
+                {
+                    <li>@item.Name — @item.ProficiencyLevel</li>
+                }
+            </ul>
+        }
+        @if (profile.Competencias.Count == 0 && profile.Idiomas.Count == 0)
+        {
+            <p class="text-muted">No se informaron competencias ni idiomas.</p>
+        }
+    </div>
+
+    <div class="content-card d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <h2 class="h5 mb-1">¿Te interesa este perfil?</h2>
+            <p class="mb-0">OMIL revisará la solicitud y coordinará el contacto.</p>
+        </div>
+        @if (profile.SolicitudActiva)
+        {
+            <button class="btn btn-secondary" type="button" disabled>Solicitud en curso</button>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Request" asp-route-id="@profile.IdTalento">
+                <button class="btn btn-primary" type="submit">Solicitar intermediación</button>
+            </form>
+        }
     </div>
 </section>

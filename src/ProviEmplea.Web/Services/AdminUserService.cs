@@ -113,6 +113,7 @@ public sealed class AdminUserService(
     public async Task<bool> UpdateValidationStatusAsync(
         Guid userId,
         string status,
+        Guid reviewerUserId,
         CancellationToken cancellationToken)
     {
         var user = await db.Users.SingleOrDefaultAsync(
@@ -131,12 +132,49 @@ public sealed class AdminUserService(
                 "No se puede aprobar el talento hasta que complete sus datos y cargue el certificado de residencia.");
         }
 
+        if (user.RoleId == 2 &&
+            user.ValidationStatus == "Pendiente" &&
+            status != "Pendiente")
+        {
+            if (user.AssignedStaffUserId != reviewerUserId)
+            {
+                throw new TalentReviewAssignmentException(
+                    "Debes tener tomado este caso para registrar una decisión.");
+            }
+
+            db.ReviewAssignmentHistory.Add(new ReviewAssignmentHistory
+            {
+                Id = Guid.NewGuid(),
+                CaseType = "Talento",
+                TalentUserId = userId,
+                AssignedStaffUserId = reviewerUserId,
+                ActorUserId = reviewerUserId,
+                Action = "Cerrado",
+                CreatedAt = DateTime.UtcNow
+            });
+            user.AssignedStaffUserId = null;
+            user.AssignedAt = null;
+        }
+
         user.ValidationStatus = status;
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new TalentReviewAssignmentException(
+                "El caso cambió mientras intentabas registrar la decisión. Actualiza la página.");
+        }
+
         return true;
     }
 }
 
 public sealed class TalentApprovalPrerequisiteException(string message) : Exception(message)
+{
+}
+
+public sealed class TalentReviewAssignmentException(string message) : Exception(message)
 {
 }

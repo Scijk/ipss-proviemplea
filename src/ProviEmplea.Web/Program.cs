@@ -142,8 +142,10 @@ builder.Services.Configure<ProviEmplea.Web.Configuration.TalentRegistrationSetti
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AdminUserService>();
 builder.Services.AddScoped<TalentProfileService>();
+builder.Services.AddScoped<TalentQualificationsService>();
 builder.Services.AddScoped<TalentDocumentService>();
 builder.Services.AddScoped<CompanyService>();
+builder.Services.AddScoped<ReviewCaseAssignmentService>();
 builder.Services.AddScoped<RecruitmentService>();
 builder.Services.AddRateLimiter(options =>
 {
@@ -171,15 +173,17 @@ builder.Services.Configure<ProviEmplea.Web.Configuration.JwtSettings>(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler("/Error");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler();
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseStatusCodePagesWithReExecute("/Error/{0}");
 app.UseRateLimiter();
 // La autenticación debe ir antes de validar antiforgery: el token antiforgery queda
 // ligado al usuario autenticado y, si se valida con un usuario anónimo, todo POST con
