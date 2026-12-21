@@ -165,9 +165,9 @@ builder.Services.AddScoped<RecruitmentService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    Func<HttpContext, RateLimitPartition<string>> perIpPartition = context =>
+    RateLimitPartition<string> fixedWindow(string key) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            key,
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
@@ -175,8 +175,16 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             });
-    options.AddPolicy("login", perIpPartition);
-    options.AddPolicy("auth-write", perIpPartition);
+
+    options.AddPolicy("login", context =>
+        fixedWindow($"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}"));
+    options.AddPolicy("auth-write", context =>
+    {
+        var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        return fixedWindow(userId is null
+            ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}"
+            : $"user:{userId}");
+    });
 });
 builder.Services.Configure<ProviEmplea.Web.Configuration.JwtSettings>(options =>
 {
@@ -206,11 +214,11 @@ app.UseWhen(
         context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodePagesFeature>()!.Enabled = false;
         await next();
     }));
+app.UseAuthentication();
 app.UseRateLimiter();
 // La autenticación debe ir antes de validar antiforgery: el token antiforgery queda
 // ligado al usuario autenticado y, si se valida con un usuario anónimo, todo POST con
 // sesión iniciada responde 400.
-app.UseAuthentication();
 app.Use(async (context, next) =>
 {
     var isUnsafeMethod = !HttpMethods.IsGet(context.Request.Method) &&

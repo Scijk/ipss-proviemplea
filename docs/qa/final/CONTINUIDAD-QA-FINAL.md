@@ -2,52 +2,97 @@
 
 ## Estado de código
 
-- Base exacta: `01853630af3d234b9c78aa502dc2f0f46a46e3cf` (`origin/main`).
-- Rama/worktree: `qa/final-ronda-03` en `C:\Desarrollo\Repos\ipss-proviemplea-qa-final`.
-- Estado al cierre: un commit local en `qa/final-ronda-03`; sin merge ni push.
-- La evidencia de Ronda 03 permanece en `C:\Desarrollo\Repos\ipss-proviemplea-qa-ronda03`, sin cambios de esta ronda.
+- Base exacta del desarrollador: `01853630af3d234b9c78aa502dc2f0f46a46e3cf` (`origin/main`).
+- Commit QA previo: `5098f3e258c33eed1e12a74f464490c219303e6a`.
+- Rama: `qa/final-ronda-03`.
+- El commit que contiene este documento es el cierre definitivo de QA.
+- Estado esperado: rama local por delante de `origin/main`; sin merge ni push.
+- La Ronda 03 histórica y sus worktrees no se modificaron.
 
-Contenido del commit local:
+Contenido del cierre:
 
-- integración de los proyectos QA funcional e integración y de las pruebas RUT/contrato;
-- pruebas nuevas de currículum, marca contratado y revocación de empresa;
-- correcciones QA en `Program.cs`, `setup-local.ps1`, fixtures `012`/`017` y expectativas obsoletas;
-- documentación de contrato, guía local, changelog e informes finales.
-
-## Recursos Oracle preservados
-
-| Uso | Contenedor | Volumen | Estado al cierre |
-|---|---|---|---|
-| Oracle original | `ipss-oracle19c` | original existente | No modificado |
-| Evidencia Ronda 03 | `ipss-oracle19c-qa-r03` | evidencia existente | No modificado |
-| Regresión final | `ipss-oracle19c-recovery-r03-recovery` | `proviemplea-qa-r03-recovery-oradata` | En ejecución y saludable |
-| Instalación limpia final | `ipss-oracle19c-qa-final-clean` | `proviemplea-qa-final-clean-oradata` | Detenido; preservado |
-
-No se eliminó ningún contenedor ni volumen. Los secretos permanecen en User Secrets/AppData y no se copiaron a los informes.
+- proyectos y pruebas unitarias, integración/Oracle y funcionales Playwright;
+- correcciones QA del instalador, fixtures, respuestas API y QA-009..QA-012;
+- matriz de 71 casos actualizada con la validación manual informada;
+- informe y registro consolidado de hallazgos;
+- evidencias sanitizadas, manifiesto y diff completo en el ZIP externo.
 
 ## Resultado reproducible
 
 - Build: 0 advertencias, 0 errores.
-- Pruebas posteriores a la revisión precommit: 48 unitarias + 25 integración/Oracle + 5 Playwright = **78 aprobadas**, 0 fallidas, 0 omitidas.
+- Unitarias: 48/48.
+- Integración/Oracle: 28/28.
+- Funcionales Playwright: 9/9 en ejecuciones controladas.
+- Total automatizado: **85/85**, 0 fallidas, 0 omitidas.
 - NuGet: sin paquetes vulnerables directos o transitivos reportados.
-- Runtime usado: SDK `10.0.405`, host/NETCore/ASP.NET Core `10.0.16`. La auditoría NuGet no cubre runtimes; la estación conserva otras versiones antiguas instaladas.
-- Oracle clean: `AL32UTF8`, 2 usuarios abiertos, 36 tablas, integridad de roles en cero y restricción de CV correcta.
-- Instalador: clean, repetido, Recovery, heredado, reinicio y destinos incompatibles/contradictorios controlados.
+- Ensayo manual: CP-043 y CP-062 aprobados con los resultados informados en el reporte consolidado.
+- CP-063: aprobado parcialmente; falta reproducción por otro integrante.
 
-Comandos de regresión, desde el worktree final y con el AppData de Recovery seleccionado:
+Los cambios posteriores a estas 85 pruebas son documentales. La suite no se repitió por esa razón.
+
+## Recursos preservados
+
+- Oracle original: no modificado.
+- Evidencias y worktrees históricos: no modificados.
+- Recovery: preservado.
+- Registros ficticios de Talento y Empresa creados durante el ensayo manual: preservados únicamente en Recovery para una eventual presentación.
+- Esos registros no se incorporan al repositorio, las evidencias sanitizadas ni el ZIP.
+- Secretos: permanecen en User Secrets/AppData.
+
+## Integración segura
+
+Usar un worktree limpio basado exactamente en `01853630af3d234b9c78aa502dc2f0f46a46e3cf`:
 
 ```powershell
-dotnet build ProviEmplea.slnx --no-restore
-dotnet test tests/ProviEmplea.UnitTests/ProviEmplea.UnitTests.csproj --no-build
-dotnet test tests/ProviEmplea.IntegrationTests/ProviEmplea.IntegrationTests.csproj --no-build
-dotnet test tests/ProviEmplea.FunctionalTests/ProviEmplea.FunctionalTests.csproj --no-build
-dotnet list ProviEmplea.slnx package --vulnerable --include-transitive
+git worktree add C:\ruta\proviemplea-validacion 01853630af3d234b9c78aa502dc2f0f46a46e3cf
+Set-Location C:\ruta\proviemplea-validacion
+git apply --check C:\ruta\ZIP-extraido\QA-FINAL.diff
+git apply C:\ruta\ZIP-extraido\QA-FINAL.diff
 ```
 
-Las pruebas funcionales requieren `PROVIEMPLEA_BASE_URL` y las variables `PROVIEMPLEA_QA_*` de las cuentas ficticias documentadas; no registrar sus valores en logs o commits.
+`git apply --check` debe terminar sin salida y con código 0. No aplicar el diff sobre otra base sin revisar conflictos y diferencias funcionales.
 
-La revisión precommit confirmó que el conjunto versionado no contiene secretos, licencias, rutas de perfiles personales ni artefactos de compilación. El ZIP de entrega se genera fuera del repositorio en `C:\Desarrollo\Entregas\ProviEmplea-QA-Final-0185363.zip`.
+## Compilación y regresión
 
-## Próximo paso seguro
+Definir primero el AppData de Recovery y las variables `PROVIEMPLEA_QA_*` con las cuentas ficticias locales. No registrar sus valores:
 
-Revisar el commit local y el ZIP de entrega antes de cualquier integración. Antes de despliegue institucional, cerrar las decisiones de privacidad indirecta del CV ciego y de ciclo de vida de archivos. No reutilizar la imagen Oracle de QA como arquitectura productiva.
+```powershell
+$env:APPDATA = 'C:\ruta\Ronda03-Recovery\appdata'
+dotnet restore .\ProviEmplea.slnx
+dotnet build .\ProviEmplea.slnx --no-restore
+dotnet test .\tests\ProviEmplea.UnitTests\ProviEmplea.UnitTests.csproj --no-build
+dotnet test .\tests\ProviEmplea.IntegrationTests\ProviEmplea.IntegrationTests.csproj --no-build
+dotnet list .\ProviEmplea.slnx package --vulnerable --include-transitive
+```
+
+Levantar la aplicación corregida:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet .\src\ProviEmplea.Web\bin\Debug\net10.0\ProviEmplea.Web.dll --urls http://127.0.0.1:5087
+```
+
+Las funcionales comparten una aplicación, Oracle y una IP. Ejecutar cada flujo nuevo por separado y reiniciar la aplicación entre comandos para restablecer el limitador en memoria:
+
+```powershell
+dotnet test .\tests\ProviEmplea.FunctionalTests\ProviEmplea.FunctionalTests.csproj --no-build --filter "FullyQualifiedName~Talent_RegistrationApprovalAndResumeLifecycle_WorkEndToEnd"
+dotnet test .\tests\ProviEmplea.FunctionalTests\ProviEmplea.FunctionalTests.csproj --no-build --filter "FullyQualifiedName~Company_RegistrationPendingApprovalAndNewLogin_WorkEndToEnd"
+dotnet test .\tests\ProviEmplea.FunctionalTests\ProviEmplea.FunctionalTests.csproj --no-build --filter "FullyQualifiedName~AdministratorCreation_ValidatesRequiredFieldsAndDuplicateEmail"
+dotnet test .\tests\ProviEmplea.FunctionalTests\ProviEmplea.FunctionalTests.csproj --no-build --filter "FullyQualifiedName~CompanyRejection_RequiresReasonAndPersistsHistory"
+dotnet test .\tests\ProviEmplea.FunctionalTests\ProviEmplea.FunctionalTests.csproj --no-build --filter "FullyQualifiedName!~EndToEndWorkflowTests"
+```
+
+La ejecución agrupada de los cuatro flujos nuevos puede consumir las 10 solicitudes GET/POST de login por IP y no representa la evidencia definitiva.
+
+## Diferencias visuales intencionales
+
+- El directorio de funcionarios muestra la confirmación de alta ya emitida por el flujo.
+- No hay cambios CSS o JavaScript.
+- No hay rutas, botones, menús ni navegación eliminados o sustituidos.
+
+## Pendientes
+
+- Confirmación OMIL del plazo exacto de antigüedad máxima del certificado.
+- Decisión sobre retirar o mantener la opción futura de obtención directa mediante Municipalidad.
+- Decisiones institucionales y alcances por confirmar registrados en la matriz.
+- Reproducción del traspaso por un segundo integrante para cerrar CP-063.

@@ -91,6 +91,10 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - QA-006: los RUT ficticios de los dos talentos y las dos empresas ahora tienen dígito verificador válido; la limpieza identifica las empresas ficticias por ID, no por la sola coincidencia de RUT.
 - Las respuestas `403` de endpoints API con métodos distintos de GET ya no se reejecutan como páginas HTML ni terminan convertidas en `400`; las páginas web mantienen la pantalla pública de error.
 - Almacenamiento de archivos: se mantiene en disco (`FileStorage:RootPath` o `App_Data/Uploads`). Queda pendiente confirmar la forma de almacenamiento institucional por ambiente, respaldo y despliegue (ver `docs/ESTADO-PROYECTO.md`).
+- QA-009: `auth-write` separa usuarios autenticados por `NameIdentifier` y conserva la partición por IP para solicitudes anónimas.
+- QA-010: el directorio de funcionarios muestra la confirmación después del alta de Administrador.
+- QA-011: la descarga privada del currículum usa `Cache-Control: no-store` para devolver la versión reemplazada.
+- QA-012: se restauró `UseRateLimiter()` después de detectar que QA lo había omitido al reordenar autenticación; una prueba dirigida cubre login, anónimos y dos identidades autenticadas.
 
 ### Seguridad y permisos
 
@@ -104,6 +108,7 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 ### Validación
 
 - Regresión QA final: 78 pruebas aprobadas (48 unitarias, 25 de integración con Oracle y 5 funcionales Playwright), sin fallos ni omisiones; compilación sin advertencias y auditoría NuGet directa/transitiva sin paquetes vulnerables.
+- Cierre definitivo: 85 pruebas aprobadas (48 unitarias, 28 de integración/Oracle y 9 funcionales Playwright) en ejecuciones controladas; CP-043 y CP-062 aprobados posteriormente por el ensayo manual informado.
 
 - Aplicados `013` y `014` en Oracle 19c local; restricciones habilitadas; 346 comunas/16 regiones sin duplicados.
 - Aplicado `020-review-case-assignment.sql` en Oracle 19c local; grants/sinónimos actualizados; health check y smoke tests autenticados de toma, pestaña de casos propios y liberación por titular/Admin correctos.
@@ -112,4 +117,4 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - Instalador local parseado y ejecutado contra Oracle saludable con esquema completo: omitió scripts de creación, aplicó seeds, grants y sinónimos, cargó los fixtures; .NET reconoció las claves de User Secrets y `git diff --check` pasó.
 - Build Release .NET 10 sin advertencias; login y smoke tests contra Oracle local confirmaron los redirects y permisos de Admin/Asesor, el directorio de funcionarios, ambas bandejas y los dos detalles de revisión. Se corrigieron expresiones EF/Oracle con incompatibilidad de charset detectadas durante estas pruebas.
 - Sintaxis JavaScript y `git diff --check` correctos.
-- Pendientes: pruebas automatizadas del flujo de punta a punta, migraciones EF versionadas, validación legal/institucional del catálogo y paridad completa con el prototipo.
+- Pendientes: migraciones EF versionadas, validación legal/institucional del catálogo, decisiones de contenido confirmadas por OMIL y paridad completa con el prototipo.
