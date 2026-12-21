@@ -1,0 +1,277 @@
+/* Overrides del registro de empresa (homologado con rt-*).
+ * Se cargan solo en /Registro/Empresa y /Registro/EmpresaEnviada (ver Pages/Shared/_Layout.cshtml),
+ * despues de site.css, en la misma posicion que tenian al final de site.css. */
+
+/* ------------------------------------------------------------------
+   Registro de empresa homologado con el look del registro de talento
+   (rt-*). Estos estilos sobrescriben los estilos propios company-*.
+   ------------------------------------------------------------------ */
+.auth-page .rt-card.company-registration-card-wrap {
+    width: min(100%, 560px);
+}
+
+@media (max-width: 900px) {
+    .auth-page .company-registration-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .auth-page .rt-card.company-registration-card-wrap {
+        width: 100%;
+    }
+}
+
+.auth-page .company-registration-page {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+.auth-page .company-registration-page > h1 {
+    margin: 0;
+    color: #0f243e;
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.auth-page .company-registration-progress {
+    margin: 0 0 1.4rem;
+    color: #64748b;
+    font-size: 0.72rem;
+}
+
+.auth-page .company-registration-progress::before,
+.auth-page .company-registration-progress li::after {
+    content: none;
+}
+
+.auth-page .company-registration-progress li.rt-stepper-line {
+    display: block;
+    height: 1px;
+    flex: 1;
+    background: #e2e8f0;
+}
+
+.auth-page .company-registration-progress li.rt-stepper-line.is-done {
+    height: 2px;
+    background: #2a7a9b;
+}
+
+.auth-page .company-registration-progress .company-progress-marker {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: inherit;
+    font-size: 0.68rem;
+}
+
+.auth-page .company-registration-progress li.is-current .company-progress-marker {
+    border-color: #0f243e;
+    background: #0f243e;
+    color: #fff;
+}
+
+.auth-page .company-registration-progress li.is-done .company-progress-marker {
+    border-color: #bbf7d0;
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.auth-page .company-registration-progress li.is-current {
+    color: #0f243e;
+}
+
+.auth-page .company-registration-progress li.is-done {
+    color: #15803d;
+}
+
+.auth-page .company-registration-card {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.auth-page .company-step-content {
+    padding: 0;
+}
+
+.auth-page .company-step-content h2 {
+    margin: 0 0 1rem;
+    color: #0f243e;
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+.auth-page .company-registration-card .form-label,
+.auth-page .company-registration-card .form-check-label {
+    margin-bottom: 0.35rem;
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.auth-page .company-registration-card .form-control,
+.auth-page .company-registration-card .form-select {
+    min-height: 40px;
+    padding: 0.55rem 0.8rem;
+    border-color: #e2e8f0;
+    border-radius: 10px;
+    background-color: #fff;
+    color: #20394f;
+    font-size: 0.76rem;
+}
+
+.auth-page .company-registration-card textarea.form-control {
+    min-height: 84px;
+}
+
+.auth-page .company-registration-card .form-control:focus,
+.auth-page .company-registration-card .form-select:focus {
+    border-color: #4d9fc1;
+    box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
+}
+
+.auth-page .company-registration-card .form-control.is-invalid,
+.auth-page .company-registration-card .form-select.is-invalid,
+.auth-page .company-registration-card .input-validation-error {
+    border-color: #dc2626;
+}
+
+.auth-page .company-registration-card .form-control.is-valid,
+.auth-page .company-registration-card .form-select.is-valid {
+    border-color: #22c55e;
+}
+
+.auth-page .company-registration-card .input-group-text {
+    min-height: 40px;
+    border-color: #e2e8f0;
+    border-radius: 10px 0 0 10px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.76rem;
+}
+
+.auth-page .company-phone-input .form-control {
+    border-radius: 0 10px 10px 0;
+}
+
+.auth-page .company-registration-card .form-check-input {
+    border-color: #cbd5e1;
+}
+
+.auth-page .company-registration-card .form-check-input:checked {
+    border-color: #2a7a9b;
+    background-color: #2a7a9b;
+}
+
+.auth-page .company-registration-card .form-check-input:focus {
+    border-color: #4d9fc1;
+    box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
+}
+
+.auth-page .company-registration-card .form-check-label {
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.auth-page .company-registration-card .form-check-label a {
+    color: #2a7a9b;
+    font-weight: 700;
+}
+
+.auth-page .company-field-hint {
+    color: #64748b;
+    font-size: 0.66rem;
+}
+
+.auth-page .company-field-hint.is-success {
+    color: #15803d;
+}
+
+.auth-page .company-field-error,
+.auth-page .company-email-feedback-action {
+    color: #b6403b;
+    font-size: 0.66rem;
+}
+
+.auth-page .company-email-feedback-action a {
+    color: #0f243e;
+    font-weight: 700;
+}
+
+.auth-page .company-password-rules {
+    color: #64748b;
+    font-size: 0.66rem;
+}
+
+.auth-page .company-password-rules li.is-met {
+    color: #15803d;
+}
+
+.auth-page .company-password-rules li.is-missing {
+    color: #b6403b;
+}
+
+.auth-page .company-validation-summary:not(:empty) {
+    margin: 0 0 1rem;
+    border-color: #f3c9c7;
+    border-radius: 8px;
+    background: #fff4f3;
+    color: #a33b37;
+}
+
+.auth-page .company-registration-warning {
+    margin-bottom: 1rem;
+    border-color: #c7dcf7;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #2b4f86;
+    font-size: 0.68rem;
+}
+
+.auth-page .company-step-footer {
+    display: grid;
+    min-height: 0;
+    gap: 0.6rem;
+    padding: 1rem 0 0;
+    border-top: 0;
+    background: transparent;
+}
+
+.auth-page .company-step-footer > span {
+    order: 2;
+    color: #64748b;
+    font-size: 0.68rem;
+    text-align: center;
+}
+
+.auth-page .company-step-footer-split {
+    grid-template-columns: 1fr 2fr;
+    align-items: stretch;
+}
+
+.auth-page .company-step-footer .btn {
+    min-height: 43px;
+    padding: 0.5rem 0.9rem;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.auth-page .company-step-footer .rt-submit {
+    margin-top: 0;
+}
+
+.auth-page .company-step-footer .company-back-button {
+    border-color: #e2e8f0;
+    background: #fff;
+    color: #0f243e;
+}
+
+.auth-page .company-step-footer .company-back-button:hover {
+    background: #f1f5f9;
+}

@@ -30,6 +30,10 @@
           integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65"
           crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (isCompanyRegistration || isCompanyConfirmation)
+    {
+        <link rel="stylesheet" href="~/css/company-registration.css" asp-append-version="true" />
+    }
 </head>
 <body class="@(isAuthPage ? "auth-page" : string.Empty) @(isErrorPage ? "error-page-body" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace || isTalentWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
     @if (isCompanyPage)

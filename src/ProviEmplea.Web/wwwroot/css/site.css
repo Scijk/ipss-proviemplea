@@ -1031,201 +1031,6 @@ main {
     }
 }
 
-body.company-registration-layout {
-    background: #f8f9fa;
-    color: #212529;
-}
-
-.auth-page .company-registration-shell {
-    min-height: 100vh;
-    grid-template-columns: minmax(280px, 25%) minmax(0, 1fr);
-    overflow: hidden;
-    border: 0;
-    border-radius: 0;
-    background: #f8fafc;
-    box-shadow: none;
-}
-
-.company-registration-aside {
-    padding: clamp(1.5rem, 2.2vw, 2.25rem) clamp(1.5rem, 2vw, 1.75rem);
-    background: #10243d;
-}
-
-.company-registration-aside h1 {
-    max-width: 22rem;
-    margin: 0 0 1rem;
-    color: #fff;
-    font-size: clamp(1.8rem, 2.6vw, 2.25rem);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.15;
-}
-
-.company-registration-aside h1 span {
-    color: #4d9fc1;
-}
-
-.company-registration-aside .company-registration-aside-content > p {
-    max-width: 24rem;
-    margin: 0;
-    color: #cbd5e1;
-    font-size: 0.86rem;
-    line-height: 1.65;
-}
-
-.company-registration-aside-steps {
-    gap: 1rem;
-    margin-top: 1.6rem;
-}
-
-.company-registration-aside-steps .is-current .rt-aside-dot {
-    border-color: #4d9fc1;
-    background: #4d9fc1;
-}
-
-.company-registration-aside .auth-municipal-logo {
-    opacity: 0.72;
-}
-
-.company-registration-panel {
-    min-width: 0;
-}
-
-.auth-page .company-registration-card-wrap {
-    width: min(100%, 760px);
-}
-
-.company-registration-header {
-    display: flex;
-    min-height: 56px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.55rem clamp(1rem, 4vw, 3rem);
-    background: #0f243e;
-    color: #fff;
-}
-
-.company-registration-brand {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-}
-
-.company-registration-brand img {
-    height: 30px;
-    width: auto;
-}
-
-.company-registration-header p {
-    margin: 0;
-    color: #e5eaf0;
-    font-size: 0.82rem;
-}
-
-.company-registration-header p a {
-    color: #9bd8e8;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.auth-page main.auth-main {
-    min-height: calc(100vh - 56px);
-}
-
-.company-registration-page {
-    display: grid;
-    width: min(700px, calc(100% - 2rem));
-    gap: 1.15rem;
-    margin: 2rem auto 3rem;
-    color: #212529;
-}
-
-.company-registration-heading h1 {
-    margin: 0;
-    color: #212529;
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.035em;
-}
-
-.company-registration-heading #company-registration-description {
-    margin: 0.35rem 0 0;
-    color: #6c757d;
-    font-size: 0.96rem;
-    line-height: 1.5;
-}
-
-.company-registration-heading > p:last-child {
-    margin: 0.35rem 0 0;
-    color: #6c757d;
-    font-size: 0.96rem;
-    line-height: 1.5;
-}
-
-.company-registration-progress {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.company-registration-progress::before {
-    position: absolute;
-    top: 13px;
-    right: calc(33.333% - 13px);
-    left: 13px;
-    background: #dee2e6;
-    content: "";
-}
-
-.company-registration-progress li {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.5rem;
-    color: #6c757d;
-    font-size: 0.8rem;
-}
-
-.company-progress-marker {
-    position: relative;
-    z-index: 2;
-    display: inline-grid;
-    width: 27px;
-    height: 27px;
-    flex: 0 0 27px;
-    place-items: center;
-    border: 2px solid #adb5bd;
-    border-radius: 50%;
-    background: #f8f9fa;
-    color: #6c757d;
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-.company-progress-label {
-    position: relative;
-    z-index: 2;
-    padding-right: 0.25rem;
-    background: #f8f9fa;
-}
-
-.company-registration-progress li.is-current {
-    color: #212529;
-    font-weight: 700;
-}
-
-.company-registration-progress li.is-current .company-progress-marker {
-    border-color: #0d6efd;
-    background: #0d6efd;
-    color: #fff;
-}
-
 .company-registration-progress li.is-complete:not(:last-child)::after {
     position: absolute;
     top: 13px;
@@ -1246,30 +1051,6 @@ body.company-registration-layout {
     color: #6c757d;
 }
 
-.company-registration-card {
-    overflow: hidden;
-    border: 1px solid #d9dee3;
-    border-radius: 7px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgb(33 37 41 / 4%);
-}
-
-.company-confirmation-card {
-    width: 100%;
-}
-
-.company-confirmation-content {
-    display: grid;
-    gap: 1rem;
-    padding: 1.25rem;
-}
-
-.company-confirmation-heading {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.85rem;
-}
-
 .company-confirmation-icon {
     display: inline-grid;
     width: 2rem;
@@ -1279,208 +1060,6 @@ body.company-registration-layout {
     border: 2px solid #198754;
     border-radius: 50%;
     color: #198754;
-}
-
-.company-confirmation-icon svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
-}
-
-.company-confirmation-heading h1 {
-    margin: 0 0 0.4rem;
-    color: #212529;
-    font-size: 1.3rem;
-    font-weight: 700;
-    line-height: 1.3;
-}
-
-.company-confirmation-heading p {
-    margin: 0;
-    color: #343a40;
-    font-size: 0.9rem;
-    line-height: 1.5;
-}
-
-.company-pending-status {
-    padding: 0.1rem 0.4rem;
-    border-radius: 0.25rem;
-    background: #fff3cd;
-    color: #664d03;
-    font-size: 0.82em;
-}
-
-.company-confirmation-contact {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.7rem 0.8rem;
-    border: 1px solid #dee2e6;
-    border-radius: 5px;
-    background: #f8f9fa;
-    font-size: 0.84rem;
-}
-
-.company-confirmation-contact span {
-    color: #6c757d;
-}
-
-.company-confirmation-contact strong {
-    overflow-wrap: anywhere;
-    text-align: right;
-}
-
-.company-confirmation-content h2 {
-    margin: 0 0 -0.65rem;
-    color: #212529;
-    font-size: 0.95rem;
-    font-weight: 700;
-}
-
-.company-confirmation-list {
-    margin: 0;
-    padding: 0;
-    border: 1px solid #dee2e6;
-    border-radius: 5px;
-    list-style: none;
-    counter-reset: confirmation-step;
-}
-
-.company-confirmation-list li {
-    position: relative;
-    padding: 0.55rem 0.7rem 0.55rem 2.25rem;
-    color: #343a40;
-    font-size: 0.84rem;
-    line-height: 1.4;
-    counter-increment: confirmation-step;
-}
-
-.company-confirmation-list li + li {
-    border-top: 1px solid #dee2e6;
-}
-
-.company-confirmation-list li::before {
-    position: absolute;
-    left: 0.7rem;
-    content: counter(confirmation-step) ".";
-    font-weight: 600;
-}
-
-.company-confirmation-notice {
-    padding: 0.75rem 0.85rem;
-    border: 1px solid #b6effb;
-    border-radius: 5px;
-    background: #cff4fc;
-    color: #055160;
-    font-size: 0.84rem;
-    line-height: 1.5;
-}
-
-.company-confirmation-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-}
-
-.company-confirmation-actions .btn {
-    min-height: 39px;
-    font-size: 0.88rem;
-}
-
-.company-registration-step[hidden] {
-    display: none !important;
-}
-
-.company-step-content {
-    padding: 1rem;
-}
-
-.company-step-content h2 {
-    margin: 0 0 1rem;
-    color: #212529;
-    font-size: 1.05rem;
-    font-weight: 650;
-}
-
-.company-step-description {
-    margin: -0.45rem 0 1rem;
-    color: #6c757d;
-    font-size: 0.84rem;
-    line-height: 1.5;
-}
-
-.company-registration-card .form-label,
-.company-registration-card .form-check-label {
-    margin-bottom: 0.35rem;
-    color: #343a40;
-    font-size: 0.88rem;
-    font-weight: 500;
-}
-
-.company-registration-card .company-required::after {
-    margin-left: 0.2rem;
-    color: #dc3545;
-    content: "*";
-}
-
-.company-registration-card .form-control,
-.company-registration-card .form-select {
-    min-height: 39px;
-    border-color: #ced4da;
-    border-radius: 5px;
-    color: #343a40;
-    font-size: 0.9rem;
-}
-
-.company-registration-card textarea.form-control {
-    min-height: 84px;
-}
-
-.company-registration-card .form-control:focus,
-.company-registration-card .form-select:focus {
-    border-color: #86b7fe;
-    box-shadow: 0 0 0 0.2rem rgb(13 110 253 / 18%);
-}
-
-.company-registration-card .input-validation-error,
-.company-registration-card .form-control.is-invalid,
-.company-registration-card .form-select.is-invalid {
-    border-color: #dc3545;
-}
-
-.company-registration-card .form-control.is-valid,
-.company-registration-card .form-select.is-valid {
-    border-color: #198754;
-}
-
-.company-registration-card .input-group-text {
-    min-height: 39px;
-    border-color: #ced4da;
-    background: #e9ecef;
-    color: #495057;
-    font-size: 0.9rem;
-}
-
-.company-phone-input .form-control {
-    min-width: 0;
-}
-
-.company-registration-card .form-check-input {
-    width: 1.05rem;
-    height: 1.05rem;
-    margin-top: 0.2rem;
-    border-color: #adb5bd;
-}
-
-.company-registration-card .form-check-input:checked {
-    border-color: #0d6efd;
-    background-color: #0d6efd;
 }
 
 .company-terms {
@@ -1499,81 +1078,12 @@ body.company-registration-layout {
     text-underline-offset: 2px;
 }
 
-.company-field-hint {
-    display: block;
-    margin-top: 0.25rem;
-    color: #6c757d;
-    font-size: 0.78rem;
-    line-height: 1.4;
-}
-
 .company-field-hint.is-success {
     color: #198754;
 }
 
-.company-password-rules {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.1rem 0.6rem;
-    margin: 0.3rem 0 0;
-    padding: 0;
-    color: #6c757d;
-    font-size: 0.76rem;
-    line-height: 1.4;
-    list-style: none;
-}
-
-.company-password-rules li::before {
-    margin-right: 0.25rem;
-    content: "○";
-}
-
 .company-password-rules li.is-met {
     color: #198754;
-}
-
-.company-password-rules li.is-met::before {
-    content: "✓";
-}
-
-.company-password-rules li.is-missing {
-    color: #dc3545;
-}
-
-.company-password-rules li.is-missing::before {
-    content: "×";
-}
-
-.company-field-error {
-    display: block;
-    margin-top: 0.25rem;
-    color: #dc3545;
-    font-size: 0.78rem;
-    line-height: 1.35;
-}
-
-.company-email-feedback {
-    display: block;
-    height: 1.5rem;
-    overflow: hidden;
-}
-
-.company-email-feedback .company-field-error {
-    display: inline;
-    margin-top: 0.25rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.company-email-feedback-action {
-    color: #dc3545;
-    font-size: 0.78rem;
-    white-space: nowrap;
-}
-
-.company-registration-card .form-check-label {
-    line-height: 1.5;
 }
 
 .company-step-footer {
@@ -1782,8 +1292,6 @@ body.company-registration-layout {
         margin-bottom: 1rem;
     }
 }
-
-
 
 body.company-registration-layout {
     background: #f8f9fa;
@@ -2234,10 +1742,6 @@ body.company-registration-layout {
 .company-registration-card .form-check-input:focus {
     border-color: #4d9fc1;
     box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
-}
-
-.company-registration-card .form-check-label {
-    line-height: 1.5;
 }
 
 .company-registration-card .form-check-label a {
@@ -3699,6 +3203,109 @@ body.company-registration-layout {
     }
 }
 
+.content-page {
+    display: grid;
+    max-width: 1040px;
+    gap: 1.25rem;
+    margin: 0 auto;
+}
+
+.company-workspace-page {
+    background: #f5f8fc;
+}
+
+.company-workspace-header {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 1.4rem;
+    background: #0f243e;
+    color: #fff;
+}
+
+.company-workspace-brand {
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.company-workspace-user {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #d7e1ed;
+    font-size: 0.72rem;
+}
+
+.company-workspace-user span {
+    max-width: min(45vw, 360px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.company-workspace-user form {
+    margin: 0;
+}
+
+.company-workspace-user button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: inherit;
+    text-decoration: underline;
+}
+
+.company-workspace-layout {
+    display: grid;
+    min-height: calc(100vh - 105px);
+    grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.company-workspace-sidebar {
+    padding: 1rem 0.65rem;
+    border-right: 1px solid #dfe7ef;
+    background: #f1f6fc;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    overflow-y: auto;
+}
+
+.company-workspace-sidebar nav {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.company-workspace-sidebar a {
+    display: block;
+    padding: 0.6rem 0.75rem;
+    border-radius: 5px;
+    color: #374151;
+    font-size: 0.82rem;
+    text-decoration: none;
+}
+
+.company-workspace-sidebar a:hover {
+    background: #e2ebf5;
+}
+
+.company-workspace-sidebar a.is-active {
+    background: #4d9fc1;
+    color: #fff;
+}
+
+.company-workspace-page main.company-workspace-main {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: clamp(1.25rem, 3vw, 2rem);
+}
+
 @media (max-width: 760px) {
     .company-workspace-layout {
         min-height: calc(100vh - 105px);
@@ -5119,234 +4726,3 @@ body.company-registration-layout {
         grid-template-columns: minmax(0, 1fr);
     }
 }
-/* ------------------------------------------------------------------
-   Registro de empresa homologado con el look del registro de talento
-   (rt-*). Estos estilos sobrescriben los estilos propios company-*.
-   ------------------------------------------------------------------ */
-.auth-page .rt-card.company-registration-card-wrap {
-    width: min(100%, 560px);
-}
-
-@media (max-width: 900px) {
-    .auth-page .company-registration-shell {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .auth-page .rt-card.company-registration-card-wrap {
-        width: 100%;
-    }
-}
-.auth-page .company-registration-page {
-    display: block;
-    width: 100%;
-    margin: 0;
-}
-.auth-page .company-registration-page > h1 {
-    margin: 0;
-    color: #0f243e;
-    font-size: 1.55rem;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-}
-.auth-page .company-registration-progress {
-    margin: 0 0 1.4rem;
-    color: #64748b;
-    font-size: 0.72rem;
-}
-.auth-page .company-registration-progress::before,
-.auth-page .company-registration-progress li::after {
-    content: none;
-}
-.auth-page .company-registration-progress li.rt-stepper-line {
-    display: block;
-    height: 1px;
-    flex: 1;
-    background: #e2e8f0;
-}
-.auth-page .company-registration-progress li.rt-stepper-line.is-done {
-    height: 2px;
-    background: #2a7a9b;
-}
-.auth-page .company-registration-progress .company-progress-marker {
-    width: 22px;
-    height: 22px;
-    flex: none;
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    color: inherit;
-    font-size: 0.68rem;
-}
-.auth-page .company-registration-progress li.is-current .company-progress-marker {
-    border-color: #0f243e;
-    background: #0f243e;
-    color: #fff;
-}
-.auth-page .company-registration-progress li.is-done .company-progress-marker {
-    border-color: #bbf7d0;
-    background: #dcfce7;
-    color: #16a34a;
-}
-.auth-page .company-registration-progress li.is-current {
-    color: #0f243e;
-}
-.auth-page .company-registration-progress li.is-done {
-    color: #15803d;
-}
-.auth-page .company-registration-card {
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-}
-.auth-page .company-step-content {
-    padding: 0;
-}
-.auth-page .company-step-content h2 {
-    margin: 0 0 1rem;
-    color: #0f243e;
-    font-size: 0.95rem;
-    font-weight: 800;
-}
-.auth-page .company-registration-card .form-label,
-.auth-page .company-registration-card .form-check-label {
-    margin-bottom: 0.35rem;
-    color: #374151;
-    font-size: 0.75rem;
-    font-weight: 700;
-}
-.auth-page .company-registration-card .form-control,
-.auth-page .company-registration-card .form-select {
-    min-height: 40px;
-    padding: 0.55rem 0.8rem;
-    border-color: #e2e8f0;
-    border-radius: 10px;
-    background-color: #fff;
-    color: #20394f;
-    font-size: 0.76rem;
-}
-.auth-page .company-registration-card textarea.form-control {
-    min-height: 84px;
-}
-.auth-page .company-registration-card .form-control:focus,
-.auth-page .company-registration-card .form-select:focus {
-    border-color: #4d9fc1;
-    box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
-}
-.auth-page .company-registration-card .form-control.is-invalid,
-.auth-page .company-registration-card .form-select.is-invalid,
-.auth-page .company-registration-card .input-validation-error {
-    border-color: #dc2626;
-}
-.auth-page .company-registration-card .form-control.is-valid,
-.auth-page .company-registration-card .form-select.is-valid {
-    border-color: #22c55e;
-}
-.auth-page .company-registration-card .input-group-text {
-    min-height: 40px;
-    border-color: #e2e8f0;
-    border-radius: 10px 0 0 10px;
-    background: #f1f5f9;
-    color: #475569;
-    font-size: 0.76rem;
-}
-.auth-page .company-phone-input .form-control {
-    border-radius: 0 10px 10px 0;
-}
-.auth-page .company-registration-card .form-check-input {
-    border-color: #cbd5e1;
-}
-.auth-page .company-registration-card .form-check-input:checked {
-    border-color: #2a7a9b;
-    background-color: #2a7a9b;
-}
-.auth-page .company-registration-card .form-check-input:focus {
-    border-color: #4d9fc1;
-    box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
-}
-.auth-page .company-registration-card .form-check-label {
-    font-weight: 500;
-    line-height: 1.5;
-}
-.auth-page .company-registration-card .form-check-label a {
-    color: #2a7a9b;
-    font-weight: 700;
-}
-.auth-page .company-field-hint {
-    color: #64748b;
-    font-size: 0.66rem;
-}
-.auth-page .company-field-hint.is-success {
-    color: #15803d;
-}
-.auth-page .company-field-error,
-.auth-page .company-email-feedback-action {
-    color: #b6403b;
-    font-size: 0.66rem;
-}
-.auth-page .company-email-feedback-action a {
-    color: #0f243e;
-    font-weight: 700;
-}
-.auth-page .company-password-rules {
-    color: #64748b;
-    font-size: 0.66rem;
-}
-.auth-page .company-password-rules li.is-met {
-    color: #15803d;
-}
-.auth-page .company-password-rules li.is-missing {
-    color: #b6403b;
-}
-.auth-page .company-validation-summary:not(:empty) {
-    margin: 0 0 1rem;
-    border-color: #f3c9c7;
-    border-radius: 8px;
-    background: #fff4f3;
-    color: #a33b37;
-}
-.auth-page .company-registration-warning {
-    margin-bottom: 1rem;
-    border-color: #c7dcf7;
-    border-radius: 10px;
-    background: #eff6ff;
-    color: #2b4f86;
-    font-size: 0.68rem;
-}
-.auth-page .company-step-footer {
-    display: grid;
-    min-height: 0;
-    gap: 0.6rem;
-    padding: 1rem 0 0;
-    border-top: 0;
-    background: transparent;
-}
-.auth-page .company-step-footer > span {
-    order: 2;
-    color: #64748b;
-    font-size: 0.68rem;
-    text-align: center;
-}
-.auth-page .company-step-footer-split {
-    grid-template-columns: 1fr 2fr;
-    align-items: stretch;
-}
-.auth-page .company-step-footer .btn {
-    min-height: 43px;
-    padding: 0.5rem 0.9rem;
-    border-radius: 10px;
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-.auth-page .company-step-footer .rt-submit {
-    margin-top: 0;
-}
-.auth-page .company-step-footer .company-back-button {
-    border-color: #e2e8f0;
-    background: #fff;
-    color: #0f243e;
-}
-.auth-page .company-step-footer .company-back-button:hover {
-    background: #f1f5f9;
-}
-

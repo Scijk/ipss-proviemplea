@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 @{
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
-    var homePage = User.IsInRole("talento") ? "/Talento/Perfil"
+    // Un talento no aprobado no puede ver su perfil: se envía al mismo flujo que el login
+    // (TalentoEnValidacion redirige a TalentoCertificado si aún no subió el certificado).
+    var homePage = User.IsInRole("talento")
+        ? (User.FindFirst("estado_validacion")?.Value == "Aprobado" ? "/Talento/Perfil" : "/Registro/TalentoEnValidacion")
         : User.IsInRole("empresa") ? "/Empresa/Inicio"
         : (User.IsInRole("admin") || User.IsInRole("asesor")) ? "/Admin/Bandeja"
         : "/Login";
