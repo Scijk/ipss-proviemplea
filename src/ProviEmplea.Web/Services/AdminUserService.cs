@@ -110,6 +110,39 @@ public sealed class AdminUserService(
                 .Select(name => name!.Trim())))).ToList();
     }
 
+    public async Task<IReadOnlyList<AdminTalentDirectoryItem>> GetTalentDirectoryAsync(CancellationToken cancellationToken)
+    {
+        return await db.Users.AsNoTracking()
+            .Where(user => user.RoleId == 2 && user.DeletedAt == null)
+            .OrderByDescending(user => user.CreatedAt)
+            .Select(user => new AdminTalentDirectoryItem(
+                user.Id,
+                user.Email,
+                user.ValidationStatus,
+                user.CreatedAt,
+                user.TalentProfile == null ? null : user.TalentProfile.FullName,
+                user.TalentProfile != null && user.TalentProfile.Identity != null && user.TalentProfile.Identity.Hired))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<(bool Updated, string? Error)> SetTalentHiredAsync(
+        Guid userId,
+        bool hired,
+        CancellationToken cancellationToken)
+    {
+        var identity = await db.TalentIdentities.SingleOrDefaultAsync(
+            item => item.TalentProfile.UserId == userId &&
+                    item.TalentProfile.DeletedAt == null &&
+                    item.TalentProfile.User.DeletedAt == null &&
+                    item.TalentProfile.User.RoleId == 2,
+            cancellationToken);
+        if (identity is null) return (false, "No se encontró el perfil de talento.");
+        identity.Hired = hired;
+        identity.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        return (true, null);
+    }
+
     public async Task<bool> UpdateValidationStatusAsync(
         Guid userId,
         string status,
@@ -170,6 +203,14 @@ public sealed class AdminUserService(
         return true;
     }
 }
+
+public sealed record AdminTalentDirectoryItem(
+    Guid UserId,
+    string Email,
+    string ValidationStatus,
+    DateTime CreatedAt,
+    string? FullName,
+    bool Hired);
 
 public sealed class TalentApprovalPrerequisiteException(string message) : Exception(message)
 {

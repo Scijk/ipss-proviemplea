@@ -41,6 +41,9 @@ public sealed class PerfilModel(
     public IFormFile? Certificado { get; set; }
 
     [BindProperty]
+    public IFormFile? Curriculum { get; set; }
+
+    [BindProperty]
     public string? OtherCompetencies { get; set; }
 
     [BindProperty]
@@ -51,6 +54,7 @@ public sealed class PerfilModel(
 
     public TalentProfileResponse? Profile { get; private set; }
     public TalentProofDetails? Proof { get; private set; }
+    public TalentProofDetails? Resume { get; private set; }
     public IReadOnlyList<WorkExperienceResponse> Experiences { get; private set; } = [];
     public IReadOnlyList<TalentEducationResponse> Educations { get; private set; } = [];
     public IReadOnlyList<TalentTrainingResponse> Trainings { get; private set; } = [];
@@ -90,6 +94,31 @@ public sealed class PerfilModel(
 
         Response.Headers.ContentDisposition = $"inline; filename=\"{fileName}\"";
         return PhysicalFile(proof.FullPath, proof.ContentType);
+    }
+
+    public async Task<IActionResult> OnGetCurriculumAsync(bool descargar, CancellationToken cancellationToken)
+    {
+        var resume = await documentService.GetOwnedResumeDocumentAsync(CurrentUserId, cancellationToken);
+        if (resume?.FullPath is null) return NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.ContentDisposition = descargar
+            ? "attachment; filename=curriculum-vitae.pdf"
+            : "inline; filename=curriculum-vitae.pdf";
+        return PhysicalFile(resume.FullPath, "application/pdf");
+    }
+
+    public async Task<IActionResult> OnPostCurriculumAsync(CancellationToken cancellationToken)
+    {
+        var result = await documentService.UploadResumeAsync(CurrentUserId, Curriculum, cancellationToken);
+        if (result.Error is not null)
+        {
+            ModelState.AddModelError(string.Empty, result.Error);
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+
+        Notice = "Tu currículum PDF se guardó correctamente.";
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
@@ -310,6 +339,7 @@ public sealed class PerfilModel(
     {
         Profile = await profileService.GetProfileAsync(CurrentUserId, cancellationToken);
         Proof = await documentService.GetOwnProofDetailsAsync(CurrentUserId, cancellationToken);
+        Resume = await documentService.GetOwnResumeDetailsAsync(CurrentUserId, cancellationToken);
         Experiences = await profileService.GetWorkExperiencesAsync(CurrentUserId, cancellationToken);
         Educations = await qualificationsService.GetEducationAsync(CurrentUserId, cancellationToken);
         Trainings = await qualificationsService.GetTrainingAsync(CurrentUserId, cancellationToken);

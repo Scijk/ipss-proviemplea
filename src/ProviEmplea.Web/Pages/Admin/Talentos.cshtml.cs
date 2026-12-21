@@ -10,6 +10,7 @@ namespace ProviEmplea.Web.Pages.Admin;
 public sealed class TalentosModel(AdminUserService adminUserService) : PageModel
 {
     public IReadOnlyList<PendingTalentReview> PendingTalents { get; private set; } = [];
+    public IReadOnlyList<AdminTalentDirectoryItem> TalentDirectory { get; private set; } = [];
 
     [TempData]
     public string? Notice { get; set; }
@@ -17,8 +18,19 @@ public sealed class TalentosModel(AdminUserService adminUserService) : PageModel
     [TempData]
     public string? Error { get; set; }
 
-    public IActionResult OnGet() =>
-        RedirectToPage("/Admin/Bandeja", new { tipo = "talentos" });
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        TalentDirectory = await adminUserService.GetTalentDirectoryAsync(cancellationToken);
+    }
+
+    public async Task<IActionResult> OnPostHiredAsync(Guid userId, bool hired, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("admin")) return Forbid();
+        var result = await adminUserService.SetTalentHiredAsync(userId, hired, cancellationToken);
+        if (!result.Updated) Error = result.Error;
+        else Notice = hired ? "Talento marcado como contratado." : "Marca de contratación retirada.";
+        return RedirectToPage();
+    }
 
     public async Task<IActionResult> OnPostApproveAsync(
         Guid userId,

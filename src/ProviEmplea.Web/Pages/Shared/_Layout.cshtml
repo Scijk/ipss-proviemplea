@@ -1,20 +1,21 @@
 <!DOCTYPE html>
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var isErrorPage = currentPage == "/Error";
     var isCompanyRegistration = currentPage == "/Registro/Empresa";
     var isCompanyConfirmation = currentPage == "/Registro/EmpresaEnviada";
     var isCompanyPage = isCompanyConfirmation;
     var isAuthPage = currentPage is "/Login" or "/Registro/Talento" or "/Registro/Empresa"
         or "/Registro/TalentoCertificado" or "/Registro/TalentoEnValidacion"
         or "/Registro/EmpresaEnviada" or "/Legal/Terminos" or "/Legal/Privacidad";
-    var isCompanyWorkspace = !isAuthPage &&
+    var isCompanyWorkspace = !isAuthPage && !isErrorPage &&
         User.Identity?.IsAuthenticated == true &&
         User.IsInRole("empresa");
-    var isAdminWorkspace = !isAuthPage &&
+    var isAdminWorkspace = !isAuthPage && !isErrorPage &&
         User.Identity?.IsAuthenticated == true &&
         (User.IsInRole("admin") || User.IsInRole("asesor"));
     var isAdminUser = User.IsInRole("admin");
-    var isTalentWorkspace = !isAuthPage &&
+    var isTalentWorkspace = !isAuthPage && !isErrorPage &&
         User.Identity?.IsAuthenticated == true &&
         User.IsInRole("talento");
     var isAdminQueuePage = currentPage is "/Admin/Bandeja" or "/Admin/Funcionarios";
@@ -30,11 +31,13 @@
           crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(isAuthPage ? "auth-page" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace || isTalentWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
+<body class="@(isAuthPage ? "auth-page" : string.Empty) @(isErrorPage ? "error-page-body" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace || isTalentWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
     @if (isCompanyPage)
     {
         <header class="company-registration-header">
-            <a class="company-registration-brand" asp-page="/Index">ProviEmplea</a>
+            <a class="company-registration-brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+                <img class="auth-brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+            </a>
             @if (isCompanyRegistration)
             {
                 <p>¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a></p>
@@ -68,7 +71,9 @@
     else if (!isAuthPage)
     {
         <header class="site-header">
-            <a class="brand" asp-page="/Index">ProviEmplea</a>
+            <a class="brand" asp-page="/Index" aria-label="ProviEmplea, inicio">
+                <img class="brand-logo" src="~/images/logo-proviemplea.png" alt="ProviEmplea" />
+            </a>
             <nav class="site-nav" aria-label="Navegación principal">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
@@ -100,7 +105,11 @@
             </nav>
         </header>
     }
-    @if (isCompanyWorkspace)
+    @if (isErrorPage)
+    {
+        <main class="error-layout-main">@RenderBody()</main>
+    }
+    else if (isCompanyWorkspace)
     {
         <div class="company-workspace-layout">
             <aside class="company-workspace-sidebar">
@@ -133,9 +142,15 @@
                     <a class="@(currentPage == "/Talento/Perfil" ? "is-active" : string.Empty)"
                        aria-current="@(currentPage == "/Talento/Perfil" ? "page" : null)"
                        asp-page="/Talento/Perfil">Mi perfil</a>
+                    <a class="@(currentPage == "/Talento/CvCiego" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Talento/CvCiego" ? "page" : null)"
+                       asp-page="/Talento/CvCiego">Mi CV Ciego</a>
                     <a class="@(currentPage == "/Talento/Solicitudes" ? "is-active" : string.Empty)"
                        aria-current="@(currentPage == "/Talento/Solicitudes" ? "page" : null)"
                        asp-page="/Talento/Solicitudes">Solicitudes</a>
+                    <a class="@(currentPage == "/Talento/Ayuda" ? "is-active" : string.Empty)"
+                       aria-current="@(currentPage == "/Talento/Ayuda" ? "page" : null)"
+                       asp-page="/Talento/Ayuda">Ayuda</a>
                 </nav>
             </aside>
             <main class="company-workspace-main">@RenderBody()</main>

@@ -2,14 +2,21 @@
 
 Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden al registro de avance, no a una versión liberada.
 
-## [Unreleased] - 2026-12-20
+## [Unreleased] - 2026-12-21
 
 ### Añadido
 
+- Pantalla de error con diseño del prototipo (404/500), cabecera y pie públicos actuales, identificador de referencia y recuperación hacia la cuenta según rol; errores de API conservan Problem Details.
+- Solicitudes empresariales con contadores reales, filtro por estado, tabla responsiva de perfiles ciegos e historial desplegable; se fijaron los anchos de columna para alinear estados, fechas e historial. La gestión de usuarios de empresa del prototipo es un placeholder.
+- Centro de ayuda `/talento/ayuda` con preguntas sobre perfil, documentos, privacidad y solicitudes; se omitieron cifras, plazos y datos de contacto no verificados del prototipo.
 - Nueva página de inicio (landing) con presentación, cómo funciona, valor del CV ciego, beneficios, preguntas frecuentes y llamado final, con layout propio `_LandingLayout`, `wwwroot/css/landing.css` e imagen de portada. Se omitieron métricas y alianzas de empresas del prototipo por no ser datos reales.
 - Perfil de talento: competencias e idiomas adicionales mediante texto (con nivel para el idioma), reutilizando entradas existentes sin distinguir mayúsculas y con máximo 10 por envío; el indicador Ley 21.015 es ahora una casilla; el certificado de residencia guardado se muestra con vista previa y descarga (`?handler=Certificado`).
 - `wwwroot/js/rut-format.js`: formateo del RUT en tiempo real en los formularios; el RUT se muestra con formato en el perfil y las pantallas de Admin (bandeja, solicitudes, funcionarios, talentos, empresas); la búsqueda de la bandeja ignora puntos y guion.
 - `023-repair-catalog-unicode.sql` (reejecutable) para reparar valores con carácter de reemplazo U+FFFD en rubros, tipos, competencias, idiomas y resúmenes de talento.
+- Página privada `/talento/cv-ciego`, que presenta formación, experiencia, competencias, idiomas y preferencias sin identidad ni textos libres; puede imprimirse/guardarse como PDF desde el navegador.
+- Carga del CV propio en PDF (máximo 5 MB) desde el perfil, con validación de firma de archivo, almacenamiento privado y enlaces para ver/descargar. Endpoints autenticados `POST/GET /api/v1/talento/curriculum`.
+- Directorio de talentos para Admin y acción para marcar/desmarcar contratado; endpoint `PATCH /api/v1/admin/usuarios/{id}/contratado` restringido a Admin.
+- Proyecto `tests/ProviEmplea.UnitTests` con pruebas unitarias y HTTP de validaciones de RUT/perfil, tipo de CV, landing y acceso anónimo a API protegida.
 - Verificación de integridad de fixtures en `setup-local.ps1` (membresías de empresa con rol `empresa`; funcionarios sin rol empresa/talento).
 - `docs/ESTADO-PROYECTO.md` (antes `ESTADO-MIGRACION.md`).
 
@@ -38,12 +45,14 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 
 ### Cambiado
 
+- Cabeceras de páginas públicas, confirmación de empresa y espacios autenticados alineadas con la marca y paleta actuales; términos y privacidad usan el layout público y conservan sus avisos de borrador.
 - El espacio del talento usa el mismo encabezado y panel lateral fijo ("Mi perfil", "Solicitudes") que empresa y Admin; el selector de archivo del perfil se alinea con el resto de los campos.
 - `setup-local.ps1`: contraseñas de 24 caracteres (Oracle 19c rechaza más de 30 con `ORA-00972`), servicio Oracle único `ORCLCDB` (otro valor falla con mensaje claro), SQL enviado como bytes UTF-8 (compatible con Windows PowerShell 5.1 y 7) y `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`.
 - `019-local-advisor-account.sql`: el Asesor usa el identificador propio `a5a5a5a5-…`; el script repara bases que compartían `dddddddd-…` con la empresa validada (restaura su usuario, traslada referencias y elimina el `FUNCIONARIOS` residual).
 - Los literales con acento de `017` y `021` usan `UNISTR` (en `021`, envuelto con `TO_CHAR` dentro de `UNION ALL`).
 - README reescrito para describir el proyecto (qué hace, stack, estructura, inicio rápido, roles, seguridad y enlaces de documentación); la información de migración queda como referencia histórica.
 - Los documentos de `docs/` (estado, guía local y spec Oracle) se actualizaron con lo anterior.
+- Se confirmó que gestión de usuarios asociados a empresa era un placeholder en el prototipo (`PerfilEmpresa.jsx`: "disponible próximamente"); se registra como posible evolución, no como omisión de paridad.
 - El primer paso del registro de empresa ahora incluye el enlace “Volver al login”, homologado con el registro de talento.
 - El login de Administrador ahora abre la misma bandeja que Asesor; solo Administrador ve el acceso a la administración de funcionarios. La ruta anterior `/admin` redirige a la bandeja.
 - La administración de funcionarios ahora comparte el panel y la navegación de la bandeja; las antiguas rutas de validación separada redirigen a sus pestañas centralizadas y se eliminó el menú administrativo duplicado.
@@ -80,14 +89,16 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 
 ### Seguridad y permisos
 
-- Mitigado GHSA-jhxf-6qff-p2jg / CVE-2026-128145 (denegación de servicio): `Microsoft.Bcl.Cryptography` fijada en `10.0.16` y `JwtBearer`/`OpenApi` actualizados a `10.0.16`. Actualizar solo ASP.NET no bastaba porque `Microsoft.IdentityModel.Tokens` trae su propia versión. Debe actualizarse también el runtime de .NET 10 a `10.0.16` en los servidores.
+- Mitigación de dependencias NuGet para GHSA-jhxf-6qff-p2jg / CVE-2026-128145: `Microsoft.Bcl.Cryptography` fijada en `10.0.16` y `JwtBearer`/`OpenApi` actualizados a `10.0.16`. Actualizar solo ASP.NET no bastaba porque `Microsoft.IdentityModel.Tokens` trae su propia versión. `dotnet list package --vulnerable` ya no reporta paquetes, pero el entorno de desarrollo tiene `Microsoft.NETCore.App` y `Microsoft.AspNetCore.App` `10.0.15`, que siguen afectados por avisos de seguridad .NET; actualizar runtimes de desarrollo/servidores a `10.0.16` o posterior antes de exposición.
 
 - `PROVIEMPLEA_DDL` conserva propiedad de tablas, índices y restricciones; `PROVIEMPLEA` runtime recibe únicamente `SELECT`, `INSERT`, `UPDATE` y `DELETE`.
 - Los sinónimos privados del esquema runtime apuntan a los objetos de `PROVIEMPLEA_DDL`; los scripts `005` y `009` deben volver a ejecutarse tras añadir tablas.
+- Revocación de sesiones JWT: en cada token válido (`OnTokenValidated`) se consulta la base de datos (`SessionValidator`). Se invalida la sesión si el usuario fue eliminado, cambió de rol o su empresa ya no está validada. Sin cambios de esquema.
+- Pruebas de autorización de API (`ApiAuthorizationTests`): sin token, firma ajena, token expirado, audiencia incorrecta y token mal formado responden 401.
 
 ### Validación
 
-- 2026-12-20: instalador ejecutado completo en Windows PowerShell 5.1; `019` idempotente (dos ejecuciones) con fixtures coherentes; 300 contraseñas generadas válidas; creación de usuario Oracle temporal con contraseña de 24 caracteres correcta; `dotnet list package --vulnerable --include-transitive` sin hallazgos; sin caracteres U+FFFD en catálogos; compilación sin advertencias.
+- `dotnet test ProviEmplea.slnx`: 19 pruebas aprobadas sin Oracle (RUT, validaciones de perfil, CV, landing, acceso protegido, autorización JWT y pantalla pública de error).
 
 - Aplicados `013` y `014` en Oracle 19c local; restricciones habilitadas; 346 comunas/16 regiones sin duplicados.
 - Aplicado `020-review-case-assignment.sql` en Oracle 19c local; grants/sinónimos actualizados; health check y smoke tests autenticados de toma, pestaña de casos propios y liberación por titular/Admin correctos.

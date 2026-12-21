@@ -1,0 +1,21 @@
+.cv-blind-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
+.cv-blind-heading p { flex-basis:100%; margin:0; }
+.cv-blind-card { overflow:hidden; padding:0; }
+.cv-blind-banner { padding:2rem; background:linear-gradient(135deg,#203d65,#4d9fc1); color:white; }
+.cv-blind-banner span { font-size:.75rem; text-transform:uppercase; letter-spacing:.12em; }
+.cv-blind-banner h2 { margin:.5rem 0; font-size:1.75rem; }
+.cv-blind-banner p { margin:0; }
+.cv-blind-content { display:grid; gap:1.5rem; padding:clamp(1rem,3vw,2rem); }
+.cv-blind-content section { border-bottom:1px solid #e6edf4; padding-bottom:1rem; }
+.cv-blind-content h3 { margin-bottom:.75rem; color:#203d65; font-size:1rem; }
+.cv-blind-content p { margin:.25rem 0; }
+.cv-blind-item { display:grid; gap:.2rem; margin:.5rem 0; padding:.75rem; background:#f7f9fc; border-radius:.5rem; }
+.cv-blind-chips { display:flex; flex-wrap:wrap; gap:.5rem; }
+.cv-blind-chips span { padding:.35rem .65rem; border-radius:99px; background:#e9f4f8; color:#203d65; }
+.cv-blind-footnote { padding:1rem 2rem; color:#64748b; font-size:.8rem; }
+@media print {
+    .company-workspace-header,.company-workspace-sidebar,.site-footer,.cv-blind-heading button,.notice-box { display:none!important; }
+    .company-workspace-main { padding:0!important; }
+    .cv-blind-card { box-shadow:none!important; border:0!important; }
+}
+

@@ -25,6 +25,31 @@
     <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
 
     <section class="content-card">
+        <h2>Currículum Vitae</h2>
+        <p class="form-intro">Carga tu CV actualizado en PDF. Se almacena de forma privada y no se comparte como archivo con las empresas.</p>
+        @if (Model.Resume is { FileAvailable: true } resume)
+        {
+            var resumeDate = DateTime.SpecifyKind(resume.UploadedAt, DateTimeKind.Utc).ToLocalTime();
+            <div class="proof-card">
+                <div class="proof-card-info">
+                    <strong>Currículum guardado: curriculum-vitae.pdf</strong>
+                    <span>PDF · Subido el @resumeDate.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div class="proof-card-actions">
+                    <a class="btn btn-outline-primary btn-sm" asp-page-handler="Curriculum" target="_blank" rel="noopener">Ver CV</a>
+                    <a class="btn btn-outline-secondary btn-sm" asp-page-handler="Curriculum" asp-route-descargar="true">Descargar</a>
+                </div>
+            </div>
+        }
+        <form method="post" enctype="multipart/form-data" asp-page-handler="Curriculum" class="auth-form mt-3">
+            <label asp-for="Curriculum" class="form-label">@(Model.Resume is null ? "Seleccionar CV" : "Reemplazar CV")</label>
+            <input asp-for="Curriculum" class="form-control" type="file" accept=".pdf,application/pdf" required />
+            <span class="form-hint">Solo PDF, máximo 5 MB.</span>
+            <button type="submit" class="btn btn-primary mt-3">Guardar currículum</button>
+        </form>
+    </section>
+
+    <section class="content-card">
         <h2>Datos de contacto y residencia</h2>
         <p class="form-intro">El correo se toma de tu cuenta. Estos datos solo son visibles para ti y el equipo municipal autorizado.</p>
         <form method="post" enctype="multipart/form-data" class="auth-form">

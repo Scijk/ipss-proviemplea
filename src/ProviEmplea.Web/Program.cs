@@ -119,6 +119,21 @@ builder.Services
                 }
 
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                // Revoca sesiones de usuarios eliminados, con rol cambiado o con empresa no validada.
+                var db = context.HttpContext.RequestServices.GetRequiredService<ProviEmpleaDbContext>();
+                var isCurrent = await SessionValidator.IsSessionCurrentAsync(
+                    db,
+                    context.Principal,
+                    context.HttpContext.RequestAborted);
+
+                if (!isCurrent)
+                {
+                    AuthCookie.Delete(context.HttpContext);
+                    context.Fail("La sesión ya no es vigente.");
+                }
             }
         };
         options.TokenValidationParameters = new TokenValidationParameters
@@ -280,6 +295,8 @@ app.MapControllers();
 app.MapOpenApi();
 
 app.Run();
+
+public partial class Program { }
 
 public partial class Program
 {

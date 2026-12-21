@@ -2,15 +2,36 @@
 @model ProviEmplea.Web.Pages.ErrorModel
 @{
     ViewData["Title"] = Model.Title;
+    var isServerError = Model.ErrorStatusCode >= 500;
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
-<section class="generic-error-page" role="alert">
-    <p class="eyebrow">ProviEmplea · Error @Model.ErrorStatusCode</p>
-    <h1>@Model.Title</h1>
-    <p>@Model.Message</p>
+<section class="error-page @(isServerError ? "is-server-error" : "is-client-error")" role="alert" aria-labelledby="error-title">
+    <div class="error-illustration" aria-hidden="true">
+        @if (isServerError)
+        {
+            <svg viewBox="0 0 48 48"><path d="M24 7 44 41H4L24 7Z" /><path d="M24 18v10m0 7h.01" /></svg>
+        }
+        else
+        {
+            <svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="13" /><path d="m31 31 10 10M17 17l8 8m0-8-8 8" /></svg>
+        }
+    </div>
+    <p class="error-code">@Model.ErrorStatusCode</p>
+    <h1 id="error-title">@Model.Title</h1>
+    <p class="error-message">@Model.Message</p>
     @if (!string.IsNullOrWhiteSpace(Model.RequestId))
     {
-        <p class="generic-error-reference">Código de referencia: <code>@Model.RequestId</code></p>
+        <p class="error-reference">Código de referencia: <code>@Model.RequestId</code></p>
     }
-    <a class="btn btn-primary" asp-page="/Index">Volver al inicio</a>
+    <div class="error-actions">
+        <button class="btn error-back-button" type="button" data-error-back>Volver atrás</button>
+        <a class="btn btn-primary error-home-button" asp-page="@Model.HomePage">
+            @(isAuthenticated ? "Ir a mi cuenta" : "Ir al inicio")
+        </a>
+    </div>
 </section>
+
+<script>
+    document.querySelector("[data-error-back]")?.addEventListener("click", () => window.history.back());
+</script>

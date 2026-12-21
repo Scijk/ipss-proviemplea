@@ -4,7 +4,7 @@ Plataforma municipal de empleabilidad de la Municipalidad de Providencia. Conect
 
 ## Qué hace
 
-- **Talento (vecino/a):** se registra con certificado de residencia, completa su perfil laboral (educación, perfeccionamiento, experiencia, competencias, idiomas, preferencias), puede indicar de forma privada su inclusión en la Ley 21.015 y sigue sus solicitudes.
+- **Talento (vecino/a):** se registra con certificado de residencia, completa su perfil laboral (educación, perfeccionamiento, experiencia, competencias, idiomas, preferencias), carga su CV en PDF, revisa su CV ciego e imprime/guarda una copia en PDF, puede indicar de forma privada su inclusión en la Ley 21.015 y sigue sus solicitudes.
 - **Empresa:** se registra en tres pasos y queda pendiente de validación municipal; una vez `Validada` accede a la vitrina de perfiles CV ciego, filtra talentos y solicita intermediación.
 - **Administrador / Asesor (OMIL):** revisan talentos y empresas desde una bandeja común, toman casos de forma exclusiva, registran decisiones y notas internas, y gestionan el seguimiento de solicitudes. Solo el Administrador gestiona funcionarios.
 - **Inicio público:** landing con la descripción del servicio, cómo funciona, el valor del CV ciego, beneficios y preguntas frecuentes.
@@ -56,7 +56,7 @@ dotnet run --project tools\ProviEmplea.AdminBootstrap --configuration Release
 
 | Rol | Acceso |
 |---|---|
-| `talento` | Perfil laboral, certificado de residencia y solicitudes |
+| `talento` | Perfil laboral, certificado de residencia, CV privado, CV ciego y solicitudes |
 | `empresa` | Perfil, vitrina CV ciego y solicitudes (solo con empresa `Validada`) |
 | `asesor` | Bandeja de revisión, toma de casos y seguimiento de solicitudes |
 | `admin` | Todo lo del asesor, más administración de funcionarios y liberación de casos ajenos |
@@ -68,6 +68,15 @@ dotnet run --project tools\ProviEmplea.AdminBootstrap --configuration Release
 - El CV ciego excluye nombre, datos de contacto y textos libres. El indicador Ley 21.015 solo lo ve el titular y el personal municipal autorizado.
 - Los seeds `017` y `019` son exclusivamente locales; no ejecutarlos en producción.
 - Los scripts de `Data/Schema` son incrementales y aún no sustituyen migraciones EF Core versionadas.
+- Las dependencias NuGet se verifican con `dotnet list ProviEmplea.slnx package --vulnerable --include-transitive`; el escaneo no revisa el runtime instalado. Usar .NET 10.0.16 o superior en desarrollo/despliegue; el entorno verificado en esta sesión aún tiene 10.0.15.
+
+## Pruebas automatizadas
+
+```powershell
+dotnet test ProviEmplea.slnx
+```
+
+El proyecto `tests/ProviEmplea.UnitTests` prueba validación/formato de RUT, reglas de validación del perfil, rechazo de formatos de CV no permitidos, presentación de la landing y acceso anónimo a endpoints protegidos. La suite no requiere Oracle; las pruebas integrales con Oracle, perfiles y flujos completos siguen siendo una tarea separada.
 
 ## Documentación
 

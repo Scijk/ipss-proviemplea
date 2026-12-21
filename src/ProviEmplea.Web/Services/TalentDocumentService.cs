@@ -11,6 +11,7 @@ public sealed class TalentDocumentService(
     IWebHostEnvironment environment)
 {
     public const string ProofOfResidenceType = "comprobante_residencia";
+    public const string ResumeType = "cv";
     public const long MaximumFileSize = 5 * 1024 * 1024;
 
     private static readonly IReadOnlyDictionary<string, (string ContentType, byte[] Signature)> AllowedTypes =
@@ -39,6 +40,20 @@ public sealed class TalentDocumentService(
         Guid userId,
         IFormFile? file,
         CancellationToken cancellationToken)
+        => await UploadDocumentAsync(userId, file, ProofOfResidenceType, cancellationToken);
+
+    public async Task<(TalentDocumentResponse? Document, string? Error)> UploadResumeAsync(
+        Guid userId,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+        => await UploadDocumentAsync(userId, file, ResumeType, cancellationToken, resumeOnly: true);
+
+    private async Task<(TalentDocumentResponse? Document, string? Error)> UploadDocumentAsync(
+        Guid userId,
+        IFormFile? file,
+        string documentType,
+        CancellationToken cancellationToken,
+        bool resumeOnly = false)
     {
         if (file is null || file.Length == 0)
         {
@@ -53,7 +68,11 @@ public sealed class TalentDocumentService(
         var extension = Path.GetExtension(file.FileName);
         if (!AllowedTypes.TryGetValue(extension, out var fileType))
         {
-            return (null, "Formato no permitido. Usa PDF, Word, JPG o PNG.");
+            return (null, resumeOnly ? "Formato no permitido. El currículum debe estar en PDF." : "Formato no permitido. Usa PDF, Word, JPG o PNG.");
+        }
+        if (resumeOnly && !string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, "Formato no permitido. El currículum debe estar en PDF.");
         }
 
         if (!string.Equals(file.ContentType, fileType.ContentType, StringComparison.OrdinalIgnoreCase))
@@ -104,7 +123,7 @@ public sealed class TalentDocumentService(
             {
                 Id = documentId,
                 TalentProfileId = profile.Id,
-                DocumentType = ProofOfResidenceType,
+                DocumentType = documentType,
                 Extension = extension[1..].ToLowerInvariant(),
                 ContentType = fileType.ContentType,
                 StorageKey = storageKey,
@@ -191,6 +210,41 @@ public sealed class TalentDocumentService(
             item.UploadedAt,
             File.Exists(fullPath),
             fullPath);
+    }
+
+    public Task<TalentProofDetails?> GetOwnResumeDetailsAsync(Guid userId, CancellationToken cancellationToken) =>
+        GetOwnDocumentDetailsAsync(userId, ResumeType, cancellationToken);
+
+    private async Task<TalentProofDetails?> GetOwnDocumentDetailsAsync(
+        Guid userId,
+        string documentType,
+        CancellationToken cancellationToken)
+    {
+        var item = await db.TalentDocuments.AsNoTracking()
+            .Where(document => document.TalentProfile.UserId == userId &&
+                               document.TalentProfile.DeletedAt == null &&
+                               document.DocumentType == documentType &&
+                               document.DeletedAt == null)
+            .OrderByDescending(document => document.UploadedAt)
+            .Select(document => new { document.Id, document.StorageKey, document.Extension, document.ContentType, document.SizeBytes, document.UploadedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (item is null) return null;
+        var path = GetSafePath(item.StorageKey);
+        return new TalentProofDetails(item.Id, item.Extension, item.ContentType, item.SizeBytes,
+            item.UploadedAt, File.Exists(path), path);
+    }
+
+    public async Task<StoredTalentDocument?> GetOwnedResumeDocumentAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var document = await db.TalentDocuments.AsNoTracking()
+            .Where(item => item.TalentProfile.UserId == userId && item.TalentProfile.DeletedAt == null &&
+                           item.DocumentType == ResumeType && item.DeletedAt == null)
+            .OrderByDescending(item => item.UploadedAt)
+            .Select(item => new StoredTalentDocument(item.StorageKey, item.Extension, item.Id))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (document is null) return null;
+        var path = GetSafePath(document.StorageKey);
+        return File.Exists(path) ? document with { FullPath = path } : null;
     }
 
     public async Task<StoredTalentDocument?> GetOwnedProofDocumentAsync(

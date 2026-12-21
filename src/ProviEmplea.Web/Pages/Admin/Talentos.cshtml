@@ -1,14 +1,14 @@
 @page "/admin/talentos"
 @model ProviEmplea.Web.Pages.Admin.TalentosModel
 @{
-    ViewData["Title"] = "Validación de talentos";
+    ViewData["Title"] = "Talentos";
 }
 
 <section class="content-page">
     <header class="content-heading">
         <p class="eyebrow">Administración OMIL</p>
-        <h1>Validación de talentos</h1>
-        <p>Selecciona un caso para revisar los datos de identidad y el certificado de residencia.</p>
+        <h1>Talentos</h1>
+        <p>Consulta las cuentas de talento y registra si una persona fue contratada.</p>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(Model.Notice))
@@ -20,34 +20,34 @@
         <div class="alert alert-danger" role="alert">@Model.Error</div>
     }
 
-    @if (Model.PendingTalents.Count == 0)
+    @if (Model.TalentDirectory.Count == 0)
     {
-        <div class="content-card empty-state">No hay cuentas pendientes de validación.</div>
+        <div class="content-card empty-state">No hay talentos registrados.</div>
     }
     else
     {
         <div class="admin-queue-list">
-            @foreach (var talent in Model.PendingTalents)
+            @foreach (var talent in Model.TalentDirectory)
             {
                 <article class="content-card admin-queue-card">
                     <div>
                         <h2>@(talent.FullName ?? "Perfil incompleto")</h2>
                         <p>@talent.Email</p>
                         <dl class="admin-queue-facts">
-                            <div><dt>RUT</dt><dd>@(talent.NationalId is null ? "Pendiente" : ProviEmplea.Web.Services.ChileanNationalId.Format(talent.NationalId))</dd></div>
-                            <div><dt>Enviado</dt><dd>@talent.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy")</dd></div>
-                            <div><dt>Respaldo</dt><dd>@(talent.HasProofOfResidence ? "Cargado" : "Pendiente")</dd></div>
+                            <div><dt>Estado</dt><dd>@talent.ValidationStatus</dd></div>
+                            <div><dt>Registro</dt><dd>@talent.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</dd></div>
+                            <div><dt>Contratación</dt><dd>@(talent.Hired ? "Contratado" : "Sin registrar")</dd></div>
                         </dl>
                     </div>
                     <div class="admin-queue-actions">
-                        @if (talent.HasProofOfResidence)
+                        @if (User.IsInRole("admin") && talent.ValidationStatus == "Aprobado")
                         {
-                            <a class="btn btn-outline-primary btn-sm"
-                               href="/api/v1/admin/talentos/@talent.UserId/certificado">
-                                Descargar certificado
-                            </a>
+                            <form method="post" asp-page-handler="Hired">
+                                <input type="hidden" name="userId" value="@talent.UserId" />
+                                <input type="hidden" name="hired" value="@(!talent.Hired)" />
+                                <button class="btn btn-outline-primary btn-sm" type="submit">@(talent.Hired ? "Quitar marca" : "Marcar contratado")</button>
+                            </form>
                         }
-                        <a class="btn btn-primary btn-sm" asp-page="/Admin/DetalleTalento" asp-route-userId="@talent.UserId">Abrir revisión</a>
                     </div>
                 </article>
             }

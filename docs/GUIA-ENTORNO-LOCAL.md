@@ -163,8 +163,11 @@ Abre PowerShell en la carpeta raíz del repositorio destino:
 Set-Location 'D:\Desarrollo\Repos\ipss-proviemplea'
 dotnet restore ProviEmplea.slnx
 dotnet build ProviEmplea.slnx
+dotnet test ProviEmplea.slnx
 dotnet run --project src\ProviEmplea.Web
 ```
+
+Las pruebas están en `tests/ProviEmplea.UnitTests`. Cubren validación/formato de RUT, reglas de validación del perfil, rechazo de CV que no sea PDF, renderizado público de la landing y autenticación requerida en endpoints protegidos; no requieren Oracle. No reemplazan pruebas de integración de persistencia/roles con una base Oracle controlada.
 
 La restauración requiere acceso al paquete NuGet Devart y a la activación/licencia de dotConnect acordada por el equipo. Si el proveedor pide una clave, usa el mecanismo seguro aprobado; no agregues claves al proyecto ni a Git.
 
@@ -278,6 +281,7 @@ No incluyas claves Devart, contraseñas ni cadenas de conexión reales en Git. M
 | Síntoma | Qué revisar |
 |---|---|
 | `dotnet` no se reconoce | Instalar el SDK (no solo el runtime), abrir una terminal nueva y ejecutar `dotnet --info`. |
+| Runtime .NET 10 inferior a 10.0.16 | Ejecutar `dotnet --list-runtimes` y actualizar .NET 10 Runtime y ASP.NET Core Runtime a 10.0.16 o superior. `dotnet list package --vulnerable` comprueba paquetes NuGet, no los runtimes del equipo/servidor. Reiniciar los procesos tras la actualización; las publicaciones self-contained deben reconstruirse y republicarse. |
 | Error al restaurar o compilar | Confirmar que se está en la raíz correcta del repo, que el SDK 10 aparece en `dotnet --list-sdks` y guardar el mensaje completo para el equipo. |
 | `MSB3026`/`MSB3027`: `ProviEmplea.Web.exe` bloqueado | La aplicación sigue en ejecución. Detenerla con `Stop-Process -Name ProviEmplea.Web -Force` y compilar de nuevo. |
 | Tildes o ñ se ven como `�` | Datos cargados con una codificación incorrecta. Ejecutar `.\setup-local.ps1` (aplica `023-repair-catalog-unicode.sql`); el instalador ya fuerza UTF-8. |

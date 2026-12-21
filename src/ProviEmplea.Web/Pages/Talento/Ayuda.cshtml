@@ -1,0 +1,56 @@
+@page "/talento/ayuda"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "talento")]
+@{
+    ViewData["Title"] = "Ayuda para talentos";
+}
+<link rel="stylesheet" href="~/css/talent-help.css" asp-append-version="true" />
+
+<section class="content-page talent-help-page">
+    <header class="content-heading">
+        <p class="eyebrow">Área de talento</p>
+        <h1>Ayuda y preguntas frecuentes</h1>
+        <p>Orientación sobre tu perfil, tus documentos y las solicitudes de intermediación.</p>
+    </header>
+
+    <section class="content-card" aria-labelledby="help-profile-title">
+        <h2 id="help-profile-title">Perfil y documentos</h2>
+        <details class="talent-help-question">
+            <summary>¿Qué información puedo actualizar en mi perfil?</summary>
+            <p>En <a asp-page="/Talento/Perfil">Mi perfil</a> puedes revisar y actualizar tus datos de contacto, formación, experiencia, competencias, idiomas y preferencias laborales.</p>
+        </details>
+        <details class="talent-help-question">
+            <summary>¿Cómo puedo revisar el certificado de residencia guardado?</summary>
+            <p>En la sección de contacto y residencia de tu perfil puedes ver o descargar el certificado vigente. Si cargas otro, quedará registrado como la versión más reciente.</p>
+        </details>
+        <details class="talent-help-question">
+            <summary>¿Qué formato y tamaño puede tener mi currículum?</summary>
+            <p>El currículum se carga en formato PDF y puede pesar hasta 5 MB. Puedes volver a cargar una versión actualizada desde tu perfil.</p>
+        </details>
+    </section>
+
+    <section class="content-card" aria-labelledby="help-privacy-title">
+        <h2 id="help-privacy-title">CV Ciego y privacidad</h2>
+        <details class="talent-help-question">
+            <summary>¿Qué es el CV Ciego?</summary>
+            <p>Es una vista de tu experiencia y antecedentes laborales que omite datos identificatorios y de contacto. Puedes revisar lo que contiene desde <a asp-page="/Talento/CvCiego">Mi CV Ciego</a>.</p>
+        </details>
+        <details class="talent-help-question">
+            <summary>¿Puedo guardar mi CV Ciego en PDF?</summary>
+            <p>Sí. En la página de Mi CV Ciego, selecciona «Imprimir / Guardar como PDF» y elige guardar como PDF en las opciones de impresión de tu navegador.</p>
+        </details>
+    </section>
+
+    <section class="content-card" aria-labelledby="help-requests-title">
+        <h2 id="help-requests-title">Solicitudes de intermediación</h2>
+        <details class="talent-help-question">
+            <summary>¿Dónde reviso las solicitudes asociadas a mi perfil?</summary>
+            <p>En <a asp-page="/Talento/Solicitudes">Solicitudes</a> puedes revisar su estado e historial. La OMIL realiza el seguimiento del proceso.</p>
+        </details>
+        <details class="talent-help-question">
+            <summary>¿Por qué no puedo cambiar el estado de una solicitud?</summary>
+            <p>El estado lo actualiza el equipo OMIL durante el seguimiento. Si necesitas aclarar una situación, comunícate con la Municipalidad de Providencia por sus canales oficiales.</p>
+        </details>
+    </section>
+</section>
+
+

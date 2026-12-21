@@ -1,0 +1,33 @@
+.talent-help-page .content-card h2 {
+    margin-bottom: 0.8rem;
+}
+
+.talent-help-question {
+    border-top: 1px solid #e8edf2;
+}
+
+.talent-help-question summary {
+    padding: 1rem 0;
+    color: #20394f;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.talent-help-question summary::marker {
+    color: #4d9fc1;
+}
+
+.talent-help-question p {
+    max-width: 70ch;
+    margin: -0.2rem 0 1rem;
+    color: #64748b;
+    font-size: 0.86rem;
+    line-height: 1.65;
+}
+
+.talent-help-question a {
+    color: #176888;
+    font-weight: 650;
+}
+

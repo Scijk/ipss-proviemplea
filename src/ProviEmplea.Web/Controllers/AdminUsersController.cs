@@ -79,4 +79,16 @@ public sealed class AdminUsersController(AdminUserService adminUserService) : Co
             "Estado de validación actualizado exitosamente",
             new { }));
     }
+
+    [HttpPatch("{id:guid}/contratado")]
+    public async Task<IActionResult> UpdateTalentHired(
+        Guid id,
+        [FromBody] UpdateTalentHiredRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await adminUserService.SetTalentHiredAsync(id, request.Hired, cancellationToken);
+        return result.Updated
+            ? Ok(new ApiResponse<object>(true, request.Hired ? "Talento marcado como contratado." : "Marca de contratación retirada."))
+            : NotFound(new ApiResponse<object>(false, result.Error!));
+    }
 }

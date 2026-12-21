@@ -1,0 +1,68 @@
+@page "/talento/cv-ciego"
+@model ProviEmplea.Web.Pages.Talento.CvCiegoModel
+@{
+    ViewData["Title"] = "Mi CV Ciego";
+}
+<link rel="stylesheet" href="~/css/talent-cv.css" asp-append-version="true" />
+<section class="content-page cv-blind-page">
+    <header class="content-heading cv-blind-heading">
+        <p class="eyebrow">Área de talento</p>
+        <h1>Mi CV Ciego</h1>
+        <p>Así se presenta tu experiencia profesional sin revelar datos personales identificables.</p>
+        <button class="btn btn-outline-primary" type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+    </header>
+    <div class="notice-box">Las empresas no ven tu nombre, RUT, teléfono, correo, fecha de nacimiento, dirección ni el indicador de discapacidad.</div>
+    <article class="content-card cv-blind-card">
+        <div class="cv-blind-banner">
+            <span>Perfil laboral · Providencia</span>
+            <h2>Talento ProviEmplea</h2>
+            <p>Perfil profesional anonimizado</p>
+        </div>
+        <div class="cv-blind-content">
+            <section>
+                <h3>Disponibilidad</h3>
+                <p>Jornada: @Model.DesiredScheduleLabel</p>
+                <p>Modalidad: @Model.DesiredModalityLabel</p>
+            </section>
+            <section>
+                <h3>Formación académica</h3>
+                @if (Model.Educations.Count == 0) { <p class="text-muted">Sin formación registrada.</p> }
+                @foreach (var item in Model.Educations)
+                {
+                    <div class="cv-blind-item"><strong>@item.EducationLevel</strong><span>@item.Career</span><span>@item.Institution</span></div>
+                }
+            </section>
+            <section>
+                <h3>Perfeccionamiento</h3>
+                @if (Model.Trainings.Count == 0) { <p class="text-muted">Sin cursos registrados.</p> }
+                @foreach (var item in Model.Trainings)
+                {
+                    <div class="cv-blind-item"><strong>@item.CourseName</strong><span>@item.Institution · @item.CertificationYear</span></div>
+                }
+            </section>
+            <section>
+                <h3>Experiencia laboral</h3>
+                @if (Model.Experiences.Count == 0) { <p class="text-muted">Sin experiencia registrada.</p> }
+                @foreach (var item in Model.Experiences)
+                {
+                    <div class="cv-blind-item"><strong>@item.Cargo</strong><span>@item.Empresa</span><span>@item.FechaInicio?.ToString("MM/yyyy") — @(item.FechaFin?.ToString("MM/yyyy") ?? "Actualidad")</span></div>
+                }
+            </section>
+            <section>
+                <h3>Competencias</h3>
+                @if (Model.Competencies.Count == 0) { <p class="text-muted">Sin competencias registradas.</p> }
+                <div class="cv-blind-chips">@foreach (var item in Model.Competencies) { <span>@item.Name</span> }</div>
+            </section>
+            <section>
+                <h3>Idiomas</h3>
+                @if (Model.Languages.Count == 0) { <p class="text-muted">Sin idiomas registrados.</p> }
+                @foreach (var item in Model.Languages) { <p>@item.Name @if (!string.IsNullOrWhiteSpace(item.ProficiencyLevel)) { <span>· @item.ProficiencyLevel</span> }</p> }
+            </section>
+        </div>
+        <footer class="cv-blind-footnote">La OMIL resguarda la identidad personal. Las descripciones libres se omiten para reducir exposición accidental de datos privados.</footer>
+    </article>
+</section>
+
+
+
+

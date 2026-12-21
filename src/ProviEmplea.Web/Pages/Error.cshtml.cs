@@ -12,15 +12,23 @@ public sealed class ErrorModel(ILogger<ErrorModel> logger) : PageModel
     public string Message { get; private set; } =
         "Ocurrió un problema en el servicio. Intenta nuevamente más tarde.";
     public string RequestId { get; private set; } = string.Empty;
+    public string HomePage { get; private set; } = "/Index";
 
     public IActionResult OnGet(int? statusCode)
     {
         var exceptionFeature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
         var statusCodeFeature = HttpContext.Features.Get<IStatusCodeReExecuteFeature>();
+        var responseStatusCode = HttpContext.Response.StatusCode;
         ErrorStatusCode = exceptionFeature is not null
             ? StatusCodes.Status500InternalServerError
-            : statusCode ?? HttpContext.Response.StatusCode;
+            : statusCode ?? (responseStatusCode >= 400
+                ? responseStatusCode
+                : StatusCodes.Status500InternalServerError);
         RequestId = HttpContext.TraceIdentifier;
+        HomePage = User.IsInRole("talento") ? "/Talento/Perfil"
+            : User.IsInRole("empresa") ? "/Empresa/Inicio"
+            : User.IsInRole("admin") || User.IsInRole("asesor") ? "/Admin/Bandeja"
+            : "/Index";
 
         if (exceptionFeature is not null)
         {

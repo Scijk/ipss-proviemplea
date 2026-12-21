@@ -280,6 +280,29 @@ public sealed class TalentProfileController(
                 "certificado-residencia." + document.Extension);
     }
 
+    [HttpPost("curriculum")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    public async Task<IActionResult> UploadResume(
+        [FromForm(Name = "archivo")] IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        var result = await documentService.UploadResumeAsync(CurrentUserId, file, cancellationToken);
+        return result.Error is not null
+            ? BadRequest(new ApiResponse<object>(false, result.Error))
+            : StatusCode(StatusCodes.Status201Created,
+                new ApiResponse<TalentDocumentResponse?>(true, "Currículum cargado.", result.Document));
+    }
+
+    [HttpGet("curriculum")]
+    public async Task<IActionResult> DownloadOwnResume(CancellationToken cancellationToken)
+    {
+        var document = await documentService.GetOwnedResumeDocumentAsync(CurrentUserId, cancellationToken);
+        if (document?.FullPath is null) return NotFound(new ApiResponse<object>(false, "No se encontró el currículum cargado."));
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return PhysicalFile(document.FullPath, "application/pdf", "curriculum-vitae.pdf");
+    }
+
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }
