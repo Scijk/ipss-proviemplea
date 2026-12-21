@@ -22,14 +22,16 @@ Entorno: Recovery aislado; automatización en instancias controladas y validaci�
 
 | Ronda | Base | Resultado | Procedencia principal |
 |---|---|---|---|
+| Ronda 1 histórica | `be602ad` | 23 acumuladas: 22 aprobadas y 1 fallida | Detección de QA-001..QA-005; la única prueba fallida reprodujo QA-002 |
+| Ronda 2 histórica | `be602ad` | 33 acumuladas: 31 aprobadas y 2 fallidas | Nueve aprobadas y una fallida nuevas; se abrió QA-006 y las fallas acumuladas fueron QA-002 y QA-006 |
 | Ronda 03 histórica | `22c139b` | Evidencia preservada en su worktree histórico | Hallazgos e instalación Oracle anteriores; no se modificaron en este cierre |
-| QA final inicial | `0185363` | Commit local `5098f3e`; 78/78 | Funciones del desarrollador evaluadas y correcciones QA-001..QA-008/R03 |
+| QA final inicial | `0185363` | Commit local `5098f3e`; 78/78 | Verificación de correcciones del desarrollador para QA-001..QA-005, complementos QA para QA-003/QA-004 y corrección QA de QA-006 |
 | QA adicional automatizada | `5098f3e` más worktree | 85/85 | QA-009, QA-010 y QA-011; QA-012 introducida y corregida por QA |
 | Cierre manual | Misma candidata corregida | CP-043 y CP-062 aprobados; CP-063 parcial | Resultados manuales informados sobre puerto 5087 |
 
-Cambios del desarrollador presentes en la base `0185363`: currículum privado y migración 024, marca de contratación, revocación de sesión y proyecto unitario inicial.
+La base `0185363` incorporó correcciones del desarrollador para QA-001, QA-002 y las soluciones iniciales de QA-003..QA-005; también agregó currículum privado y migración 024, marca de contratación, revocación de sesión y el proyecto unitario inicial.
 
-Correcciones QA del commit `5098f3e`: robustez del instalador, fixtures y limpieza local, respuesta HTTP de API, integración de pruebas Oracle/Playwright y documentación técnica.
+Correcciones complementarias QA del commit `5098f3e`: validación estricta del destino Oracle, manejo de BOM/`pipefail`, RUT y limpieza local de QA-006, respuesta HTTP de API, integración de pruebas Oracle/Playwright y documentación técnica.
 
 Correcciones QA posteriores: partición autenticada del rate limit, confirmación visible de alta de Administrador, descarga vigente del currículum y restauración del middleware de rate limit.
 

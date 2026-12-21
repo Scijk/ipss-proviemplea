@@ -13,19 +13,26 @@ Commit QA previo: `5098f3e258c33eed1e12a74f464490c219303e6a`
 | Revocación de sesión | Aprobada | Expectativas QA alineadas con `401` para Empresa que deja de estar validada |
 | Proyecto unitario inicial | Aprobada | Integrado en la solución y ampliado con cobertura contractual |
 
-## Hallazgos funcionales y técnicos
+## Atribución histórica de QA-001 a QA-006
+
+| ID | Detección | Corrección del desarrollador | Verificación o corrección complementaria QA | Estado final |
+|---|---|---|---|---|
+| QA-001 | Ronda 1 | Actualización de las dependencias afectadas a 10.0.16 | Restore, build y auditoría NuGet directa/transitiva; QA no añadió otra corrección funcional | Cerrado |
+| QA-002 | Ronda 1 | Separación del identificador de Asesor y reparación idempotente mediante los fixtures/migración del desarrollador | Ejecución QA en instalación limpia, estado heredado y repetición; membresías e integridad verificadas | Cerrado |
+| QA-003 | Ronda 1 | Alineación inicial del instalador y SQL con el servicio único `ORCLCDB` | QA completó el parseo y la validación efectiva de host, puerto, usuario, servicio, `Direct` y parámetros duplicados o contradictorios antes de escribir en Oracle | Cerrado |
+| QA-004 | Ronda 1 | Escritura UTF-8 por `StandardInput.BaseStream`, compatible con Windows PowerShell 5.1 | QA ejecutó el flujo real con SQL*Plus y añadió eliminación de BOM y `pipefail` | Cerrado |
+| QA-005 | Ronda 1 | Reducción del generador de contraseñas Oracle de 48 a 24 caracteres | QA comprobó instalación limpia, usuarios `OPEN`, conexión y ausencia de valores secretos en logs; sin corrección funcional adicional | Cerrado |
+| QA-006 | Ronda 2 | Permaneció abierto en la versión del desarrollador y durante la Ronda 3 | QA corrigió los cuatro RUT ficticios, cambió la limpieza empresarial a IDs estables y verificó el contrato en Oracle | Cerrado |
+
+Las rondas 1 y 2 detectaron los hallazgos; la Ronda 3 verificó las correcciones ya incorporadas por el desarrollador y mantuvo QA-006 abierto. El cierre QA final añadió únicamente las correcciones complementarias indicadas.
+
+## Hallazgos posteriores
 
 | ID | Ronda | Origen de la corrección | Estado | Solución y evidencia |
 |---|---|---|---|---|
-| QA-001 | QA final inicial | QA | Cerrado | Restore, build y auditoría NuGet correctos |
-| QA-002 | Ronda 03/QA final | QA | Cerrado | Separación y reparación idempotente de identidades Empresa/Asesor |
-| QA-003 | QA final inicial | QA | Cerrado | Validación efectiva de host, puerto, usuario, servicio y parámetros contradictorios antes de escribir en Oracle |
-| QA-004 | QA final inicial | QA | Cerrado | Entrada SQL UTF-8 compatible con Windows PowerShell 5.1 y 7; eliminación controlada de BOM |
-| QA-005 | QA final inicial | QA | Cerrado | Contraseñas locales compatibles con Oracle 19c y usuarios abiertos |
-| QA-006 | QA final inicial | QA | Cerrado | Cuatro RUT ficticios corregidos; limpieza empresarial por ID estable |
-| QA-007 | Ronda 03/QA final | QA | Cerrado en los entornos evaluados | Reparación y comprobación de Unicode en Oracle |
-| QA-008 / R03-ORACLE-002 | QA final inicial | QA | Cerrado en los entornos evaluados | Instalador espera el término real de DBCA y conserva usuarios disponibles |
-| R03-ENV001 | QA final inicial | QA | Cerrado | Healthcheck complementado con `DATABASE IS READY TO USE!` |
+| QA-007 | Ronda 03/QA final | Desarrollador y verificación QA | Cerrado en los entornos evaluados | Reparación 023 y comprobación de Unicode en Oracle |
+| QA-008 / R03-ORACLE-002 | Ronda 03/QA final | Verificación y corrección QA | Cerrado en los entornos evaluados | El instalador espera el término real de DBCA y conserva usuarios disponibles |
+| R03-ENV001 | Ronda 03/QA final | QA | Cerrado | Healthcheck complementado con `DATABASE IS READY TO USE!` |
 | QA-009 | QA adicional | QA | Cerrado | `auth-write` limita por `NameIdentifier` autenticado y por IP para anónimos; prueba dirigida aprobada |
 | QA-010 | QA adicional | QA | Cerrado | Confirmación de alta de Administrador transferida con `TempData` y mostrada con `role="status"` |
 | QA-011 | QA adicional | QA | Cerrado | Descarga de currículum con `Cache-Control: no-store`; comparación byte a byte aprobada |

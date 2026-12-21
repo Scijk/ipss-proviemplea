@@ -44,32 +44,35 @@ Los cambios posteriores a estas 85 pruebas son documentales. La suite no se repi
 Usar un worktree limpio basado exactamente en `01853630af3d234b9c78aa502dc2f0f46a46e3cf`:
 
 ```powershell
+$Patch = 'C:\ruta\ZIP-extraido\ProviEmplea-QA-Definitivo-<commit>\Diff\QA-FINAL.diff'
 git worktree add C:\ruta\proviemplea-validacion 01853630af3d234b9c78aa502dc2f0f46a46e3cf
 Set-Location C:\ruta\proviemplea-validacion
-git apply --check C:\ruta\ZIP-extraido\QA-FINAL.diff
-git apply C:\ruta\ZIP-extraido\QA-FINAL.diff
+git apply --check $Patch
+git apply $Patch
 ```
 
 `git apply --check` debe terminar sin salida y con código 0. No aplicar el diff sobre otra base sin revisar conflictos y diferencias funcionales.
 
 ## Compilación y regresión
 
-Definir primero el AppData de Recovery y las variables `PROVIEMPLEA_QA_*` con las cuentas ficticias locales. No registrar sus valores:
+En la terminal de la aplicación, seleccionar el AppData de Recovery, compilar y usar el arranque comprobado sin perfil de lanzamiento:
 
 ```powershell
 $env:APPDATA = 'C:\ruta\Ronda03-Recovery\appdata'
 dotnet restore .\ProviEmplea.slnx
 dotnet build .\ProviEmplea.slnx --no-restore
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project .\src\ProviEmplea.Web\ProviEmplea.Web.csproj --no-build --no-launch-profile -- --urls http://127.0.0.1:5087
+```
+
+En otra terminal de pruebas, definir el mismo AppData, las variables `PROVIEMPLEA_QA_*` de las cuentas ficticias locales y la URL comprobada. No registrar sus valores:
+
+```powershell
+$env:APPDATA = 'C:\ruta\Ronda03-Recovery\appdata'
+$env:PROVIEMPLEA_BASE_URL = 'http://127.0.0.1:5087'
 dotnet test .\tests\ProviEmplea.UnitTests\ProviEmplea.UnitTests.csproj --no-build
 dotnet test .\tests\ProviEmplea.IntegrationTests\ProviEmplea.IntegrationTests.csproj --no-build
 dotnet list .\ProviEmplea.slnx package --vulnerable --include-transitive
-```
-
-Levantar la aplicación corregida:
-
-```powershell
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-dotnet .\src\ProviEmplea.Web\bin\Debug\net10.0\ProviEmplea.Web.dll --urls http://127.0.0.1:5087
 ```
 
 Las funcionales comparten una aplicación, Oracle y una IP. Ejecutar cada flujo nuevo por separado y reiniciar la aplicación entre comandos para restablecer el limitador en memoria:
