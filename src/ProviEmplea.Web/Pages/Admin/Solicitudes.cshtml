@@ -1,97 +1,116 @@
 @page "/admin/solicitudes"
 @model ProviEmplea.Web.Pages.Admin.SolicitudesModel
 @{
-    ViewData["Title"] = "Seguimiento de solicitudes";
+    ViewData["Title"] = "Solicitudes de empresas";
 }
 
-<section class="content-page">
-    <header class="content-heading">
-        <p class="eyebrow">Administración OMIL</p>
-        <h1>Seguimiento de solicitudes</h1>
-        <p>Solo OMIL/Admin puede avanzar estados. Las notas son internas y no se muestran a empresa ni talento.</p>
-    </header>
-    @if (!string.IsNullOrWhiteSpace(Model.Notice))
-    {
-        <div class="alert alert-success" role="status">@Model.Notice</div>
-    }
-    @if (!string.IsNullOrWhiteSpace(Model.Error))
-    {
-        <div class="alert alert-danger" role="alert">@Model.Error</div>
-    }
+<section class="content-page admin-page">
+    <div class="admin-inbox-layout">
+        <div class="admin-inbox-content">
+            <header class="admin-inbox-heading">
+                <h2>Solicitudes de empresas</h2>
+                <p>Seguimiento OMIL de las solicitudes de intermediación. Las notas son internas y no se muestran a empresa ni talento.</p>
+            </header>
 
-    @if (Model.Requests.Count == 0)
-    {
-        <div class="content-card empty-state">Aún no hay solicitudes de intermediación.</div>
-    }
-    else
-    {
-        <div class="review-list">
-            @foreach (var item in Model.Requests)
+            @if (!string.IsNullOrWhiteSpace(Model.Notice))
             {
-                <article class="content-card">
-                    <div class="content-card-heading">
-                        <div>
-                            <h2>CV ciego · @item.Estado</h2>
-                            <p>@item.Empresa · RUT @ProviEmplea.Web.Services.ChileanNationalId.Format(item.RutEmpresa)</p>
-                            <small>Perfil de talento: @item.IdTalento</small><br />
-                            <small>Solicitud @item.FechaSolicitud.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
-                        </div>
-                    </div>
-                    <form method="post" asp-page-handler="Update" class="auth-form">
-                        <input type="hidden" name="id" value="@item.IdSolicitud" />
-                        <div class="row align-items-end">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label" for="estado-@item.IdSolicitud">Estado</label>
-                                <select class="form-select" id="estado-@item.IdSolicitud" name="estado">
-                                    @foreach (var estado in item.EstadosPermitidos)
-                                    {
-                                        <option value="@estado" selected="@(estado == item.Estado)">@estado</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label" for="notas-@item.IdSolicitud">Notas internas</label>
-                                <input class="form-control" id="notas-@item.IdSolicitud" name="notasInternas"
-                                       value="@item.NotasInternas" maxlength="4000" />
-                            </div>
-                            <div class="col-md-2 mb-3">
-                                <button class="btn btn-primary w-100" type="submit">Actualizar</button>
-                            </div>
-                        </div>
-                    </form>
-                    <details class="mt-3">
-                        <summary>Historial de seguimiento y notas internas</summary>
-                        @if (item.Historial.Count == 0)
-                        {
-                            <p class="mt-3 text-muted">No hay eventos registrados.</p>
-                        }
-                        else
-                        {
-                            <ol class="mt-3">
-                                @foreach (var evento in item.Historial)
-                                {
-                                    <li class="mb-3">
-                                        <strong>@evento.Evento</strong>
-                                        @if (evento.EstadoAnterior is not null)
-                                        {
-                                            <span>: @evento.EstadoAnterior → @evento.EstadoNuevo</span>
-                                        }
-                                        else
-                                        {
-                                            <span>: @evento.EstadoNuevo</span>
-                                        }
-                                        <small class="d-block">@evento.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(evento.Actor ?? "Sistema")</small>
-                                        @if (!string.IsNullOrWhiteSpace(evento.NotaInterna))
-                                        {
-                                            <p class="mb-0 mt-1"><strong>Nota:</strong> @evento.NotaInterna</p>
-                                        }
-                                    </li>
-                                }
-                            </ol>
-                        }
-                    </details>
-                </article>
+                <div class="alert alert-success" role="status">@Model.Notice</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Error))
+            {
+                <div class="alert alert-danger" role="alert">@Model.Error</div>
+            }
+
+            @if (Model.Requests.Count == 0)
+            {
+                <div class="admin-table-card empty-state p-4">Aún no hay solicitudes de intermediación.</div>
+            }
+            else
+            {
+                <div class="table-responsive admin-queue-table-wrap">
+                    <table class="table admin-queue-table">
+                        <thead>
+                            <tr>
+                                <th>Empresa</th>
+                                <th>Perfil</th>
+                                <th>Estado</th>
+                                <th>Notas internas</th>
+                                <th>Solicitud</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Requests)
+                            {
+                                var formId = $"req-{item.IdSolicitud:N}";
+                                var profileCode = item.IdTalento.ToString("N")[..8].ToUpperInvariant();
+                                <tr>
+                                    <td>
+                                        <form id="@formId" method="post" asp-page-handler="Update" class="d-none">
+                                            <input type="hidden" name="id" value="@item.IdSolicitud" />
+                                        </form>
+                                        @item.Empresa
+                                        <small>RUT @ProviEmplea.Web.Services.ChileanNationalId.Format(item.RutEmpresa)</small>
+                                    </td>
+                                    <td><span class="admin-attempt-badge">@profileCode</span></td>
+                                    <td>
+                                        <select class="form-select form-select-sm" name="estado" form="@formId" aria-label="Estado de la solicitud">
+                                            @foreach (var estado in item.EstadosPermitidos)
+                                            {
+                                                <option value="@estado" selected="@(estado == item.Estado)">@estado</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input class="form-control form-control-sm" name="notasInternas" form="@formId"
+                                               value="@item.NotasInternas" maxlength="4000" aria-label="Notas internas" />
+                                    </td>
+                                    <td>@item.FechaSolicitud.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>
+                                        <button class="btn btn-primary btn-sm" type="submit" form="@formId">Actualizar</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="6">
+                                        <details>
+                                            <summary>Historial de seguimiento (@item.Historial.Count)</summary>
+                                            @if (item.Historial.Count == 0)
+                                            {
+                                                <p class="mt-2 mb-0 text-muted">No hay eventos registrados.</p>
+                                            }
+                                            else
+                                            {
+                                                <ol class="mt-2 mb-0">
+                                                    @foreach (var evento in item.Historial)
+                                                    {
+                                                        <li class="mb-2">
+                                                            <strong>@evento.Evento</strong>
+                                                            @if (evento.EstadoAnterior is not null)
+                                                            {
+                                                                <span>: @evento.EstadoAnterior → @evento.EstadoNuevo</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>: @evento.EstadoNuevo</span>
+                                                            }
+                                                            <small class="d-block">@evento.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(evento.Actor ?? "Sistema")</small>
+                                                            @if (!string.IsNullOrWhiteSpace(evento.NotaInterna))
+                                                            {
+                                                                <p class="mb-0 mt-1"><strong>Nota:</strong> @evento.NotaInterna</p>
+                                                            }
+                                                        </li>
+                                                    }
+                                                </ol>
+                                            }
+                                        </details>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
         </div>
-    }
+    </div>
 </section>
+

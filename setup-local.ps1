@@ -501,6 +501,7 @@ else {
 Invoke-SchemaScript -Name "021-talent-profile-parity.sql" -SetDdlSchema
 Invoke-SchemaScript -Name "022-recruitment-request-history.sql" -SetDdlSchema
 Invoke-SchemaScript -Name "023-repair-catalog-unicode.sql" -SetDdlSchema
+Invoke-SchemaScript -Name "024-talent-resume-document-type.sql" -SetDdlSchema
 
 
 if ($RepairCommunes) {

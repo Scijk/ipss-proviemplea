@@ -145,3 +145,21 @@
     .landing-steps, .landing-footer-grid, .landing-blind-lists { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Pantallas muy angostas (≈350px o menos): evita desbordes horizontales que dejan espacio en blanco */
+@media (max-width: 400px) {
+    .landing-container { width: min(1200px, 100% - 1.5rem); }
+
+    .landing-nav-inner { gap: .5rem; min-height: 64px; }
+    .landing-logo img { height: 36px; }
+    .landing-nav-actions { min-width: 0; gap: .5rem; }
+    .landing-nav-link { font-size: .78rem; white-space: nowrap; }
+    .landing-btn-sm { padding: .45rem .7rem; font-size: .75rem; white-space: nowrap; }
+
+    .landing-btn { max-width: 100%; padding: .75rem 1rem; white-space: normal; text-align: center; }
+
+    .landing-hero, .landing-blind, .landing-cta { padding-inline: 1.25rem; }
+    .landing-hero > *, .landing-blind > *, .landing-cta, .landing-benefit, .landing-step { min-width: 0; }
+    .landing-hero { gap: 1.5rem; }
+    .landing-blind-card-head { flex-wrap: wrap; }
+    .landing-chip-ok { white-space: normal; }
+}

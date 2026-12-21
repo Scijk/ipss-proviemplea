@@ -2,14 +2,10 @@
 @model ProviEmplea.Web.Pages.Admin.FuncionariosModel
 @{
     ViewData["Title"] = "Cuentas de funcionarios";
-    ViewData["AdminInboxSection"] = "staff";
-    ViewData["AdminInboxCount"] = Model.PendingCasesCount;
-    ViewData["AdminMyCasesCount"] = Model.MyCasesCount;
 }
 
 <section class="content-page admin-page">
     <div class="admin-inbox-layout">
-        <partial name="_AdminInboxMenu" />
         <div class="admin-inbox-content">
             <header class="admin-inbox-heading admin-staff-heading">
                 <div>

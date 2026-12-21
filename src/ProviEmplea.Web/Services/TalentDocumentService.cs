@@ -25,6 +25,10 @@ public sealed class TalentDocumentService(
             [".png"] = ("image/png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         };
 
+    /// <summary>
+    /// Ruta física de los archivos subidos. Almacenamiento provisional en disco: la ruta institucional
+    /// por ambiente (FileStorage:RootPath) y su respaldo aún deben confirmarse antes de producción.
+    /// </summary>
     public string StorageRoot
     {
         get

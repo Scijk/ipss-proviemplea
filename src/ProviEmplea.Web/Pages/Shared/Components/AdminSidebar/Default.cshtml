@@ -1,0 +1,39 @@
+@model ProviEmplea.Web.ViewComponents.AdminSidebarModel
+@{
+    var isBandeja = Model.CurrentPage == "/Admin/Bandeja";
+    var isQueue = isBandeja && !Model.IsMyCasesView;
+    var isMine = isBandeja && Model.IsMyCasesView;
+    var isRequests = Model.CurrentPage == "/Admin/Solicitudes";
+    var isStaff = Model.CurrentPage == "/Admin/Funcionarios";
+}
+
+<nav class="admin-inbox-menu" aria-label="Panel del funcionario">
+    <a class="@(isQueue ? "is-active" : string.Empty)"
+       aria-current="@(isQueue ? "page" : null)"
+       asp-page="/Admin/Bandeja">
+        Bandeja de validación
+        <span>@Model.PendingCount</span>
+    </a>
+    <a class="@(isMine ? "is-active" : string.Empty)"
+       aria-current="@(isMine ? "page" : null)"
+       asp-page="/Admin/Bandeja" asp-route-vista="tomados">
+        Mis casos tomados
+        <span>@Model.MyCasesCount</span>
+    </a>
+    <a class="@(isRequests ? "is-active" : string.Empty)"
+       aria-current="@(isRequests ? "page" : null)"
+       asp-page="/Admin/Solicitudes">
+        Solicitudes de empresas
+        <span>@Model.ActiveRequestsCount</span>
+    </a>
+    @if (Model.IsAdmin)
+    {
+        <a class="@(isStaff ? "is-active" : string.Empty)"
+           aria-current="@(isStaff ? "page" : null)"
+           asp-page="/Admin/Funcionarios">Administrar funcionarios</a>
+    }
+    <span class="admin-inbox-unavailable">Requieren contacto <small>Próximamente</small></span>
+    <span class="admin-inbox-unavailable">Esperando respaldo <small>Próximamente</small></span>
+    <span class="admin-inbox-unavailable">Mi cuenta <small>Próximamente</small></span>
+</nav>
+

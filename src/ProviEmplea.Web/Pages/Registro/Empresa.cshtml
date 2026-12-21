@@ -143,6 +143,7 @@
                                     <span asp-validation-for="Input.TelefonoContacto" class="company-field-error"></span>
                                     <small class="company-field-hint" id="company-phone-hint">9 dígitos, por ejemplo 9 1234 5678.</small>
                                 </div>
+                                <span class="company-field-hint">Los campos con <strong>*</strong> son obligatorios.</span>
                             </div>
 
                             <div class="company-terms form-check">
@@ -158,15 +159,8 @@
                             </div>
                         </div>
                         <footer class="company-step-footer">
-                            <span>Los campos con <strong>*</strong> son obligatorios.</span>
                             <button type="button" class="btn btn-primary auth-submit rt-submit" data-next="2">Continuar a datos de la empresa <span aria-hidden="true">→</span></button>
                         </footer>
-                        <p class="auth-switch rt-switch">
-                            ¿Ya tienes cuenta? <a asp-page="/Login">Inicia sesión</a>
-                        </p>
-                        <p class="auth-copyright">
-                            © @DateTime.Now.Year Municipalidad de Providencia — ProviEmplea
-                        </p>
                     </section>
 
                     <section class="company-registration-step"

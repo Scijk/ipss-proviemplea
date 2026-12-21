@@ -194,6 +194,9 @@ public sealed class RecruitmentService(ProviEmpleaDbContext db)
             history.GetValueOrDefault(request.Id, []))).ToList();
     }
 
+    public Task<int> GetActiveRequestsCountAsync(CancellationToken cancellationToken) =>
+        db.RecruitmentRequests.CountAsync(request => ActiveStatuses.Contains(request.Status.Name), cancellationToken);
+
     public async Task<IReadOnlyList<AdminRecruitmentRequestResponse>> GetAllRequestsAsync(
         CancellationToken cancellationToken)
     {

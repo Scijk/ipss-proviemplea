@@ -53,6 +53,7 @@ ProviEmplea cuenta con una vertical funcional de autenticación, talento, regist
 | Catálogos | Implementar los catálogos que requieran los formularios de talento y definir su administración. |
 | Pruebas y privacidad | La primera suite automatizada cubre validaciones y algunos endpoints públicos/protegidos, pero no es suite completa. Añadir integración para autorización por recurso, CV ciego, estados, RUT y archivos con datos Oracle controlados; comprobar omisión de PII en API/vistas. |
 | Oracle y esquema | Probar operaciones adicionales de `020-review-case-assignment.sql` y ampliar pruebas de concurrencia en Oracle. Sustituir bootstrap de ejecución única por migraciones EF versionadas revisables. |
+| Archivos y almacenamiento | **Pendiente de confirmar la forma de almacenamiento institucional.** Hoy los certificados y CV se guardan en disco (`FileStorage:RootPath` o `App_Data/Uploads`), con metadatos en `ARCHIVOS_TALENTO`. Falta definir la ruta y el respaldo reales por ambiente, permisos, retención y cómo se trasladan los archivos en despliegue (Web Deploy no debe borrar `App_Data`). |
 | Carga de datos históricos | Acordar si hay datos/archivos autorizados del sistema anterior que cargar; preparar herramienta repetible, reconciliación y rollback. |
 | Catálogos compartidos | Definir moderación de las competencias e idiomas que agregan los talentos por texto libre. |
 | Homologación visual | Se actualizaron errores, cabeceras públicas/autenticadas y solicitudes de empresa; queda revisar con diseño la unificación de componentes del registro de empresa y talento y validar todo el recorrido en móvil. |
@@ -88,7 +89,7 @@ Mensajería, dashboards, estadísticas y exportaciones generales siguen fuera de
 - `dotnet test ProviEmplea.slnx`: 13 pruebas aprobadas (RUT, validación de perfil, formato de CV, landing y endpoints protegidos); no depende de Oracle.
 - `dotnet --list-runtimes` devuelve `Microsoft.NETCore.App` y `Microsoft.AspNetCore.App` 10.0.15; ambos están afectados por avisos de seguridad de .NET y se deben llevar a 10.0.16 o superior antes de exponer la aplicación.
 
-No se ejecutaron suites completas de integración. El build y las pruebas actuales pasan; las pruebas integrales de login, aprobación, carga/descarga CV, contratado y flujos de selección con Oracle requieren automatización adicional.
+No se ejecutaron suites completas de integraci��n. El build y las pruebas actuales pasan; las pruebas integrales de login, aprobación, carga/descarga CV, contratado y flujos de selección con Oracle requieren automatización adicional.
 
 ## Documentación relacionada
 

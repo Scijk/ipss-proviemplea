@@ -2,9 +2,6 @@
 @model ProviEmplea.Web.Pages.Admin.BandejaModel
 @{
     ViewData["Title"] = "Bandeja de validación";
-    ViewData["AdminInboxSection"] = Model.QueueView == "tomados" ? "mine" : "queue";
-    ViewData["AdminInboxCount"] = Model.TotalPendingCasesCount;
-    ViewData["AdminMyCasesCount"] = Model.MyCasesCount;
     var showCompanies = string.Equals(Model.Type, "empresas", StringComparison.OrdinalIgnoreCase);
     var isMyCases = Model.QueueView == "tomados";
 }
@@ -20,7 +17,6 @@
     }
 
     <div class="admin-inbox-layout">
-        <partial name="_AdminInboxMenu" />
 
         <div class="admin-inbox-content">
             <header class="admin-inbox-heading">

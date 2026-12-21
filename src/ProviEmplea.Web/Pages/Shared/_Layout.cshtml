@@ -18,7 +18,7 @@
     var isTalentWorkspace = !isAuthPage && !isErrorPage &&
         User.Identity?.IsAuthenticated == true &&
         User.IsInRole("talento");
-    var isAdminQueuePage = currentPage is "/Admin/Bandeja" or "/Admin/Funcionarios";
+    var isAdminQueuePage = currentPage is "/Admin/Bandeja" or "/Admin/Funcionarios" or "/Admin/Solicitudes";
 }
 <html lang="es">
 <head>
@@ -158,14 +158,19 @@
     }
     else if (isAdminWorkspace)
     {
-        @if (isAdminQueuePage)
-        {
-            <main class="admin-inbox-shell">@RenderBody()</main>
-        }
-        else
-        {
-            <main class="admin-review-shell">@RenderBody()</main>
-        }
+        <div class="admin-workspace-layout">
+            <aside class="admin-workspace-sidebar">
+                @await Component.InvokeAsync("AdminSidebar")
+            </aside>
+            @if (isAdminQueuePage)
+            {
+                <main class="admin-inbox-shell">@RenderBody()</main>
+            }
+            else
+            {
+                <main class="admin-review-shell">@RenderBody()</main>
+            }
+        </div>
     }
     else
     {

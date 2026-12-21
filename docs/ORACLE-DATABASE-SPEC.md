@@ -74,10 +74,11 @@ Aplicar una sola vez, por `PROVIEMPLEA_DDL`, en este orden:
 11. `021-talent-profile-parity.sql` para el perfil laboral y sus catálogos
 12. `022-recruitment-request-history.sql` para auditar cambios de estado y notas internas
 13. `023-repair-catalog-unicode.sql` (reejecutable) para reemplazar el carácter U+FFFD en catálogos de rubros, tipos, competencias, idiomas y resúmenes de talento
-14. otorgar permisos DML y crear sinónimos para `PROVIEMPLEA`
+14. `024-talent-resume-document-type.sql` (reejecutable) para permitir `cv` en `ARCHIVOS_TALENTO.TIPO_DOCUMENTO`; sin este cambio la carga del CV falla con ORA-02290
+15. otorgar permisos DML y crear sinónimos para `PROVIEMPLEA`
 
 Los scripts de esquema `001`–`004` y la migración `013` son de ejecución única y no deben ejecutarse sobre un esquema ya migrado. El seed de rubros y tipos en `001`, y `014`, usan literales `UNISTR` para preservar la codificación Unicode. `015` repara una sola vez etiquetas de comuna dañadas por una carga previa incompatible; `016` restaura los nombres canónicos de rubros/tipos por ID. Ambos conservan claves e integridad referencial. El script de sinónimos `009` reemplaza sinónimos existentes; no elimina tablas ni datos.
-Para una instalación que ya aplicó `001`–`004`, aplicar las migraciones pendientes hasta `022`; `021` y `022` son reejecutables. Si ya existían etiquetas dañadas, ejecutar `015-repair-commune-unicode.sql` para comunas y/o `016-repair-company-catalog-unicode.sql` para rubros y tipos. Finalmente volver a ejecutar `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle para exponer los objetos nuevos.
+Para una instalación que ya aplicó `001`–`004`, aplicar las migraciones pendientes hasta `024`; `021`, `022`, `023` y `024` son reejecutables. Si ya existían etiquetas dañadas, ejecutar `015-repair-commune-unicode.sql` para comunas y/o `016-repair-company-catalog-unicode.sql` para rubros y tipos. Finalmente volver a ejecutar `005-local-runtime-grants.sql` y `009-local-runtime-synonyms.sql` como administrador Oracle para exponer los objetos nuevos.
 
 ### Cuentas ficticias para desarrollo local
 

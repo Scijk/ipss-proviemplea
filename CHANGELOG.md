@@ -86,6 +86,8 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - QA-004: el instalador fallaba en Windows PowerShell 5.1 por `StandardInputEncoding`.
 - QA-005: contraseñas generadas de 48 caracteres incompatibles con Oracle 19c.
 - `021-talent-profile-parity.sql` fallaba con `ORA-12704` por mezclar `UNISTR` y literales en un `UNION ALL`.
+- Carga del CV: `ARCHIVOS_TALENTO` solo aceptaba `comprobante_residencia`, por lo que la carga del CV fallaba con `ORA-02290`. Nuevo script reejecutable `024-talent-resume-document-type.sql` que permite `cv`; el instalador lo aplica tras `023`.
+- Almacenamiento de archivos: se mantiene en disco (`FileStorage:RootPath` o `App_Data/Uploads`). Queda pendiente confirmar la forma de almacenamiento institucional por ambiente, respaldo y despliegue (ver `docs/ESTADO-PROYECTO.md`).
 
 ### Seguridad y permisos
 

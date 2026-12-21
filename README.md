@@ -64,7 +64,7 @@ dotnet run --project tools\ProviEmplea.AdminBootstrap --configuration Release
 ## Seguridad y datos
 
 - La aplicación nunca se conecta como `SYS`, `SYSTEM` ni como el propietario del esquema; el usuario runtime solo tiene `SELECT`, `INSERT`, `UPDATE` y `DELETE`.
-- Los certificados se guardan fuera de `wwwroot`, en `App_Data/Uploads` (excluida de Git).
+- Los certificados y CV se guardan fuera de `wwwroot`, en `App_Data/Uploads` (excluida de Git) o en `FileStorage:RootPath`. La forma de almacenamiento institucional por ambiente aún debe confirmarse (ver [Estado del proyecto](docs/ESTADO-PROYECTO.md)).
 - El CV ciego excluye nombre, datos de contacto y textos libres. El indicador Ley 21.015 solo lo ve el titular y el personal municipal autorizado.
 - Los seeds `017` y `019` son exclusivamente locales; no ejecutarlos en producción.
 - Los scripts de `Data/Schema` son incrementales y aún no sustituyen migraciones EF Core versionadas.
