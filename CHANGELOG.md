@@ -48,6 +48,7 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - Cabeceras de páginas públicas, confirmación de empresa y espacios autenticados alineadas con la marca y paleta actuales; términos y privacidad usan el layout público y conservan sus avisos de borrador.
 - El espacio del talento usa el mismo encabezado y panel lateral fijo ("Mi perfil", "Solicitudes") que empresa y Admin; el selector de archivo del perfil se alinea con el resto de los campos.
 - `setup-local.ps1`: contraseñas de 24 caracteres (Oracle 19c rechaza más de 30 con `ORA-00972`), servicio Oracle único `ORCLCDB` (otro valor falla con mensaje claro), SQL enviado como bytes UTF-8 (compatible con Windows PowerShell 5.1 y 7) y `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`.
+- `setup-local.ps1` espera el marcador final de DBCA además del healthcheck, elimina un posible BOM UTF-8 antes de SQL*Plus y rechaza secretos preexistentes que no apunten a `localhost:1521/ORCLCDB`.
 - `019-local-advisor-account.sql`: el Asesor usa el identificador propio `a5a5a5a5-…`; el script repara bases que compartían `dddddddd-…` con la empresa validada (restaura su usuario, traslada referencias y elimina el `FUNCIONARIOS` residual).
 - Los literales con acento de `017` y `021` usan `UNISTR` (en `021`, envuelto con `TO_CHAR` dentro de `UNION ALL`).
 - README reescrito para describir el proyecto (qué hace, stack, estructura, inicio rápido, roles, seguridad y enlaces de documentación); la información de migración queda como referencia histórica.
@@ -82,16 +83,18 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - `/talento/perfil` fallaba con `No coercion operator is defined between types 'System.Int32' and 'System.Boolean'`: los booleanos `NUMBER(1)` (`Funcionario.Active`, `TalentProfile.DisabilityProgramOptIn`) usan un `ValueConverter<bool,int>` explícito y la consulta del perfil carga la entidad.
 - Tildes y ñ dañadas (U+FFFD) en catálogos y datos de prueba por ejecutar `sqlplus` sin codificación UTF-8.
 - QA-002: colisión de identificador entre los fixtures de la empresa validada y el Asesor, que dejaba la empresa sin usuario elegible.
-- QA-003: `-OracleServiceName` no gobernaba la conexión SQL; ahora hay un único servicio soportado.
+- QA-003: el instalador usa un único servicio `ORCLCDB` y valida el destino efectivo de secretos preexistentes; rechaza claves duplicadas/contradictorias antes de modificar Oracle.
 - QA-004: el instalador fallaba en Windows PowerShell 5.1 por `StandardInputEncoding`.
 - QA-005: contraseñas generadas de 48 caracteres incompatibles con Oracle 19c.
 - `021-talent-profile-parity.sql` fallaba con `ORA-12704` por mezclar `UNISTR` y literales en un `UNION ALL`.
 - Carga del CV: `ARCHIVOS_TALENTO` solo aceptaba `comprobante_residencia`, por lo que la carga del CV fallaba con `ORA-02290`. Nuevo script reejecutable `024-talent-resume-document-type.sql` que permite `cv`; el instalador lo aplica tras `023`.
+- QA-006: los RUT ficticios de los dos talentos y las dos empresas ahora tienen dígito verificador válido; la limpieza identifica las empresas ficticias por ID, no por la sola coincidencia de RUT.
+- Las respuestas `403` de endpoints API con métodos distintos de GET ya no se reejecutan como páginas HTML ni terminan convertidas en `400`; las páginas web mantienen la pantalla pública de error.
 - Almacenamiento de archivos: se mantiene en disco (`FileStorage:RootPath` o `App_Data/Uploads`). Queda pendiente confirmar la forma de almacenamiento institucional por ambiente, respaldo y despliegue (ver `docs/ESTADO-PROYECTO.md`).
 
 ### Seguridad y permisos
 
-- Mitigación de dependencias NuGet para GHSA-jhxf-6qff-p2jg / CVE-2026-128145: `Microsoft.Bcl.Cryptography` fijada en `10.0.16` y `JwtBearer`/`OpenApi` actualizados a `10.0.16`. Actualizar solo ASP.NET no bastaba porque `Microsoft.IdentityModel.Tokens` trae su propia versión. `dotnet list package --vulnerable` ya no reporta paquetes, pero el entorno de desarrollo tiene `Microsoft.NETCore.App` y `Microsoft.AspNetCore.App` `10.0.15`, que siguen afectados por avisos de seguridad .NET; actualizar runtimes de desarrollo/servidores a `10.0.16` o posterior antes de exposición.
+- Mitigación de dependencias NuGet para GHSA-jhxf-6qff-p2jg / CVE-2026-128145: `Microsoft.Bcl.Cryptography`, `JwtBearer` y `OpenApi` están en `10.0.16`; `dotnet list package --vulnerable` no reporta paquetes. La estación ejecuta este proyecto con `Microsoft.NETCore.App` y `Microsoft.AspNetCore.App` `10.0.16`, aunque conserva runtimes antiguos instalados que deben administrarse por separado. La auditoría NuGet no evalúa vulnerabilidades del runtime.
 
 - `PROVIEMPLEA_DDL` conserva propiedad de tablas, índices y restricciones; `PROVIEMPLEA` runtime recibe únicamente `SELECT`, `INSERT`, `UPDATE` y `DELETE`.
 - Los sinónimos privados del esquema runtime apuntan a los objetos de `PROVIEMPLEA_DDL`; los scripts `005` y `009` deben volver a ejecutarse tras añadir tablas.
@@ -100,7 +103,7 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 
 ### Validación
 
-- `dotnet test ProviEmplea.slnx`: 19 pruebas aprobadas sin Oracle (RUT, validaciones de perfil, CV, landing, acceso protegido, autorización JWT y pantalla pública de error).
+- Regresión QA final: 78 pruebas aprobadas (48 unitarias, 25 de integración con Oracle y 5 funcionales Playwright), sin fallos ni omisiones; compilación sin advertencias y auditoría NuGet directa/transitiva sin paquetes vulnerables.
 
 - Aplicados `013` y `014` en Oracle 19c local; restricciones habilitadas; 346 comunas/16 regiones sin duplicados.
 - Aplicado `020-review-case-assignment.sql` en Oracle 19c local; grants/sinónimos actualizados; health check y smoke tests autenticados de toma, pestaña de casos propios y liberación por titular/Admin correctos.

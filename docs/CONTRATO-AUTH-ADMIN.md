@@ -14,11 +14,12 @@ La interfaz Razor incluye `/login`, registro, perfil laboral de talento, `/empre
 | `POST /api/v1/auth/register/empresa` | Público | `201`; crea usuario, empresa, asociación e historial inicial en una transacción. Correo/RUT duplicado: `409`; referencias inválidas: `400`. Requiere datos de contacto y empresa, comuna válida y aceptación de términos. La cuenta queda pendiente y no puede iniciar sesión hasta ser validada. |
 | `GET /api/v1/admin/usuarios` | JWT, rol `admin` | `200`, respuesta paginada; filtros `rol` y `estado_validacion`, parámetros `page` (1+) y `limit` (1-100). |
 | `PATCH /api/v1/admin/usuarios/{id}/validar` | JWT, rol `admin` | `200`; permite `Pendiente`, `Aprobado` o `Rechazado`; usuario inexistente: `404`. |
-| `/api/v1/talento/perfil`, `/experiencia`, `/certificado-residencia` | JWT, rol `talento` | Consulta y actualización del perfil y experiencia; el certificado solo es descargable por su propietario o Admin. |
-| `/api/v1/empresa/perfil` | JWT, rol `empresa` | Consulta/actualización del perfil de empresa; la edición no cambia el estado municipal. |
-| `/api/v1/empresa/vitrina[/{id}]`, `/api/v1/empresa/solicitudes` | JWT, rol `empresa`, empresa `Validada` | CV ciego de talentos aprobados y gestión de solicitudes por empresa. Estados no validados reciben `403`. |
+| `/api/v1/talento/perfil`, `/experiencia`, `/certificado-residencia`, `/curriculum` | JWT, rol `talento` | Consulta y actualización del perfil y experiencia; certificado y currículum solo son descargables por su propietario o Admin. El currículum acepta únicamente PDF de hasta 5 MB con firma válida. |
+| `/api/v1/empresa/perfil` | JWT, rol `empresa`, empresa `Validada` | Consulta/actualización del perfil de empresa; la edición no cambia el estado municipal. |
+| `/api/v1/empresa/vitrina[/{id}]`, `/api/v1/empresa/solicitudes` | JWT, rol `empresa`, empresa `Validada` | CV ciego de talentos aprobados y gestión de solicitudes por empresa. Si una empresa deja de estar validada, su token vigente recibe `401`. |
 | `/api/v1/talento/solicitudes` | JWT, rol `talento` | Consulta de solicitudes propias. |
-| `/api/v1/admin/talentos/pendientes`, `/api/v1/admin/solicitudes` | JWT, rol `admin` | Revisión de certificados y seguimiento de solicitudes OMIL. |
+| `/api/v1/admin/talentos/pendientes`, `/api/v1/admin/solicitudes` | JWT, roles `admin` o `asesor` según la operación | Revisión de certificados y seguimiento de solicitudes OMIL. |
+| `PATCH /api/v1/admin/usuarios/{id}/contratado` | JWT, rol `admin` | Marca o desmarca el indicador interno de contratación de un talento; usuario inexistente o sin perfil: `404`. |
 
 Ejemplo de registro de empresa, usando JSON:
 
@@ -61,7 +62,8 @@ El rubro, tipo, comuna y contacto son obligatorios; no se asignan catálogos por
 ## Autenticación
 
 - Los tokens nuevos usan HMAC-SHA256, issuer y audience requeridos, vencimiento configurable y claims de usuario/rol; los tokens emitidos a empresas validadas incluyen también el estado municipal. Las empresas no validadas no reciben token.
-- Si una navegación a una página web protegida no tiene sesión válida (incluido un token de navegador expirado o inválido), la respuesta `401` redirige a `/`. Los endpoints `/api` conservan `401` para consumidores REST.
+- Cada solicitud autenticada vuelve a validar que el usuario exista, conserve el rol emitido y, para empresas, siga asociada a una empresa `Validada`; un cambio invalida inmediatamente la sesión con `401`.
+- Si una navegación a una página web protegida no tiene sesión válida (incluido un token de navegador expirado o inválido), la respuesta `401` redirige a `/`. Los endpoints `/api` conservan `401` y `403` sin reejecutar la página HTML de error.
 - En desarrollo el contrato OpenAPI JSON se publica en `/openapi/v1.json`; no se configuran formatters XML.
 - Los IDs de rol se conservan: Admin `1`, Talento `2`, Empresa `3`. Los nombres de rol (`admin`, `talento`, `empresa`) se emiten como claims para autorización.
 - El token legado no necesariamente contiene issuer/audience; no se acepta automáticamente. Consumidores y despliegue deben coordinar un cambio de token.

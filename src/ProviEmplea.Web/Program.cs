@@ -199,6 +199,13 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseStatusCodePagesWithReExecute("/Error/{0}");
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/api"),
+    branch => branch.Use(async (context, next) =>
+    {
+        context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodePagesFeature>()!.Enabled = false;
+        await next();
+    }));
 app.UseRateLimiter();
 // La autenticación debe ir antes de validar antiforgery: el token antiforgery queda
 // ligado al usuario autenticado y, si se valida con un usuario anónimo, todo POST con
