@@ -100,6 +100,7 @@ public sealed class PerfilModel(
     {
         var resume = await documentService.GetOwnedResumeDocumentAsync(CurrentUserId, cancellationToken);
         if (resume?.FullPath is null) return NotFound();
+        Response.Headers.CacheControl = "no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.ContentDisposition = descargar
             ? "attachment; filename=curriculum-vitae.pdf"

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using ProviEmplea.Web.Contracts.Admin;
 using ProviEmplea.Web.Services;
@@ -13,6 +14,8 @@ public sealed class FuncionariosModel(
     CompanyService companyService) : PageModel
 {
     public IReadOnlyList<AdminStaffSummary> Staff { get; private set; } = [];
+    [TempData]
+    public string? Notice { get; set; }
     public int PendingCasesCount { get; private set; }
     public int MyCasesCount { get; private set; }
 

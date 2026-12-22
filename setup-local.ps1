@@ -103,9 +103,17 @@ function Get-ContainerState {
     return ($state | Out-String).Trim()
 }
 
+function Test-OracleDatabaseCreationComplete {
+    $logs = (& cmd.exe /d /c "docker logs $ContainerName 2>nul" | Out-String)
+    return $LASTEXITCODE -eq 0 -and $logs.Contains("DATABASE IS READY TO USE!")
+}
+
 function Ensure-OracleContainer {
     $state = Get-ContainerState
     if (-not $state) {
+        if ($ContainerName -ne "ipss-oracle19c") {
+            throw "La creación automática solo admite ContainerName=ipss-oracle19c. Crea primero el contenedor personalizado o usa el nombre predeterminado."
+        }
         Ensure-LocalOracleEnvironmentFile
         Write-Host "No existe el contenedor '$ContainerName'; iniciando Oracle con Docker Compose..."
         & docker compose --env-file $envFile -f $composeFile up -d
@@ -129,8 +137,8 @@ function Ensure-OracleContainer {
         $health = & docker inspect --format "{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}" $ContainerName 2>$null
         if ($LASTEXITCODE -eq 0) {
             $healthStatus = ($health | Out-String).Trim()
-            if ($healthStatus -eq "healthy") {
-                Write-Host "Oracle está saludable."
+            if ($healthStatus -eq "healthy" -and (Test-OracleDatabaseCreationComplete)) {
+                Write-Host "Oracle está saludable y DBCA terminó."
                 return
             }
             if ($healthStatus -eq "unhealthy" -or $healthStatus -eq "exited" -or $healthStatus -eq "dead") {
@@ -153,7 +161,7 @@ function Invoke-OracleSql {
 
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = "docker"
-    $startInfo.Arguments = "exec -i $ContainerName bash -lc `"export NLS_LANG=AMERICAN_AMERICA.AL32UTF8; export ORACLE_SID=$script:SupportedOracleService; export ORACLE_HOME=/opt/oracle/product/19c/dbhome_1; export PATH=`$ORACLE_HOME/bin:`$PATH; sqlplus -s / as sysdba`""
+    $startInfo.Arguments = "exec -i $ContainerName bash -lc `"set -o pipefail; export NLS_LANG=AMERICAN_AMERICA.AL32UTF8; export ORACLE_SID=$script:SupportedOracleService; export ORACLE_HOME=/opt/oracle/product/19c/dbhome_1; export PATH=`$ORACLE_HOME/bin:`$PATH; sed '1s/^\xEF\xBB\xBF//' | sqlplus -s / as sysdba`""
     $startInfo.UseShellExecute = $false
     $startInfo.RedirectStandardInput = $true
     $startInfo.RedirectStandardOutput = $true
@@ -380,12 +388,45 @@ function Ensure-DatabaseUsers {
     $runtimeUserExists = $Inventory.RUNTIME_EXISTS -eq 1
     $configuredRuntimeUser = $null
     if (-not [string]::IsNullOrWhiteSpace($connectionString)) {
-        if ($connectionString -notmatch "(?i)(?:User\s*Id|UID)\s*=\s*([^;]+)") {
-            throw "ConnectionStrings:Oracle no contiene User Id/UID. Corrige el secreto local antes de continuar."
+        try {
+            $parsedConnection = New-Object System.Data.Common.DbConnectionStringBuilder
+            $parsedConnection.set_ConnectionString($connectionString)
         }
-        $configuredRuntimeUser = $Matches[1].Trim()
+        catch {
+            throw "ConnectionStrings:Oracle no es una cadena de conexión válida. Corrige el secreto local antes de continuar."
+        }
+
+        if (([regex]::Matches($connectionString, "(?i)(?:^|;)\s*Server\s*=")).Count -ne 1 -or
+            ([regex]::Matches($connectionString, "(?i)(?:^|;)\s*Port\s*=")).Count -ne 1 -or
+            ([regex]::Matches($connectionString, "(?i)(?:^|;)\s*(?:User\s*Id|UID)\s*=")).Count -ne 1 -or
+            ([regex]::Matches($connectionString, "(?i)(?:^|;)\s*Service\s+Name\s*=")).Count -ne 1 -or
+            ([regex]::Matches($connectionString, "(?i)(?:^|;)\s*Direct\s*=")).Count -ne 1) {
+            throw "ConnectionStrings:Oracle debe contener una sola definición de Server, Port, User Id/UID, Service Name y Direct."
+        }
+        if ($parsedConnection.ContainsKey("Data Source") -or $parsedConnection.ContainsKey("SID")) {
+            throw "ConnectionStrings:Oracle contiene parámetros de destino contradictorios. Usa solo Server, Port y Service Name."
+        }
+
+        $configuredRuntimeUser = if ($parsedConnection.ContainsKey("User Id")) {
+            ([string]$parsedConnection["User Id"]).Trim()
+        }
+        else {
+            ([string]$parsedConnection["UID"]).Trim()
+        }
         if ($configuredRuntimeUser -ine "PROVIEMPLEA") {
             throw "ConnectionStrings:Oracle apunta a otro usuario que PROVIEMPLEA; el instalador local no lo modificará."
+        }
+        if (([string]$parsedConnection["Server"]).Trim() -notin @("localhost", "127.0.0.1")) {
+            throw "ConnectionStrings:Oracle no apunta al servidor Oracle local esperado. Corrige el secreto local antes de continuar."
+        }
+        if (([string]$parsedConnection["Port"]).Trim() -ne "1521") {
+            throw "ConnectionStrings:Oracle no apunta al puerto Oracle local esperado. Corrige el secreto local antes de continuar."
+        }
+        if (([string]$parsedConnection["Service Name"]).Trim() -ine $script:SupportedOracleService) {
+            throw "ConnectionStrings:Oracle no apunta al servicio Oracle local esperado. Corrige el secreto local antes de continuar."
+        }
+        if (([string]$parsedConnection["Direct"]).Trim() -ine "True") {
+            throw "ConnectionStrings:Oracle debe usar Direct=True para el destino local."
         }
     }
 

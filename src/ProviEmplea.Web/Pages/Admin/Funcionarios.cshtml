@@ -7,6 +7,10 @@
 <section class="content-page admin-page">
     <div class="admin-inbox-layout">
         <div class="admin-inbox-content">
+            @if (!string.IsNullOrWhiteSpace(Model.Notice))
+            {
+                <div class="alert alert-success" role="status">@Model.Notice</div>
+            }
             <header class="admin-inbox-heading admin-staff-heading">
                 <div>
                     <h2>Administrar funcionarios</h2>

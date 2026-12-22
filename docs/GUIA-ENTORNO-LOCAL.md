@@ -62,7 +62,9 @@ Opciones disponibles:
 
 Detalles del instalador:
 
-- **Servicio Oracle:** solo admite `ORCLCDB`, el del contenedor incluido (`-OracleServiceName` con otro valor falla con un mensaje claro). SQL*Plus y la cadena de conexión de la aplicación usan el mismo servicio.
+- **Servicio Oracle:** solo admite `ORCLCDB`, el del contenedor incluido (`-OracleServiceName` con otro valor falla con un mensaje claro). SQL*Plus y la cadena de conexión de la aplicación usan este mismo servicio. Un secreto preexistente debe contener una única definición de `Server`, `Port`, `User Id`/`UID`, `Service Name` y `Direct`; solo se conserva si apunta a `localhost` o `127.0.0.1`, puerto `1521`, usuario `PROVIEMPLEA`, servicio `ORCLCDB` y `Direct=True`.
+- **Inicialización:** el healthcheck puede indicar `healthy` antes de que DBCA termine. El instalador espera además el marcador final `DATABASE IS READY TO USE!` antes de inventariar o modificar el esquema; el marcador permanece disponible tras reiniciar el contenedor.
+- **Creación del contenedor:** si no existe, Compose puede crear únicamente el nombre predeterminado `ipss-oracle19c`. Para un nombre personalizado, crea primero el contenedor; el instalador no iniciará un contenedor diferente al solicitado.
 - **Contraseñas:** se generan de 24 caracteres alfanuméricos (empiezan con letra e incluyen mayúscula, minúscula y dígito). Oracle 19c rechaza con `ORA-00972` valores de más de 30 caracteres en `IDENTIFIED BY`. Nunca se imprimen.
 - **PowerShell:** funciona en Windows PowerShell 5.1 y en PowerShell 7; el SQL se envía como bytes UTF-8 y se fuerza `NLS_LANG=AMERICAN_AMERICA.AL32UTF8` para conservar tildes y ñ.
 - **Verificación de fixtures:** tras cargar las cuentas ficticias se comprueba que toda membresía de empresa pertenezca a un usuario con rol `empresa` y que ningún funcionario tenga rol `empresa` o `talento`; si no, el instalador falla.

@@ -2,4 +2,6 @@
   <Project Path="src\ProviEmplea.Web\ProviEmplea.Web.csproj" />
   <Project Path="tools\ProviEmplea.AdminBootstrap\ProviEmplea.AdminBootstrap.csproj" />
   <Project Path="tests\ProviEmplea.UnitTests\ProviEmplea.UnitTests.csproj" />
+  <Project Path="tests\ProviEmplea.IntegrationTests\ProviEmplea.IntegrationTests.csproj" />
+  <Project Path="tests\ProviEmplea.FunctionalTests\ProviEmplea.FunctionalTests.csproj" />
 </Solution>

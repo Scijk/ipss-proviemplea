@@ -108,7 +108,7 @@ USING (
         '11111111-1111-1111-1111-111111111111' ID_TALENTO,
         'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' ID_USUARIO,
         UNISTR('Ana Demo') NOMBRE_COMPLETO,
-        '111111113' RUT,
+        '111111111' RUT,
         '+56911111111' TELEFONO,
         'Perfil ficticio aprobado para probar la vitrina y las solicitudes.' RESUMEN,
         'TEST-TALENTO-01' CODIGO_TALENTO,
@@ -149,7 +149,7 @@ USING (
         '22222222-2222-2222-2222-222222222222' ID_TALENTO,
         'cccccccc-cccc-cccc-cccc-cccccccccccc' ID_USUARIO,
         'Pedro Prueba Pendiente' NOMBRE_COMPLETO,
-        '222222226' RUT,
+        '222222222' RUT,
         '+56922222222' TELEFONO,
         UNISTR('Perfil ficticio pendiente para probar la revisi\00F3n municipal.') RESUMEN,
         'TEST-TALENTO-02' CODIGO_TALENTO,
@@ -188,7 +188,7 @@ MERGE INTO PROVIEMPLEA_DDL.TALENTO_IDENTIDAD target
 USING (
     SELECT
         '11111111-1111-1111-1111-111111111111' ID_TALENTO,
-        '111111113' NUMERO_DOCUMENTO,
+        '111111111' NUMERO_DOCUMENTO,
         'Ana' NOMBRES,
         'Demo' APELLIDOS,
         DATE '1992-04-15' FECHA_NACIMIENTO,
@@ -199,7 +199,7 @@ USING (
     UNION ALL
     SELECT
         '22222222-2222-2222-2222-222222222222',
-        '222222226',
+        '222222222',
         'Pedro',
         'Prueba Pendiente',
         DATE '1995-08-20',
@@ -315,7 +315,7 @@ MERGE INTO PROVIEMPLEA_DDL.EMPRESAS target
 USING (
     SELECT
         'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee' ID_EMPRESA,
-        '760864287' RUT_EMPRESA,
+        '760864285' RUT_EMPRESA,
         UNISTR('Empresa demostraci\00F3n validada') NOMBRE_EMPRESA,
         1 ID_RUBRO,
         1 ID_TIPO_EMPRESA,
@@ -362,7 +362,7 @@ MERGE INTO PROVIEMPLEA_DDL.EMPRESAS target
 USING (
     SELECT
         '99999999-9999-9999-9999-999999999999' ID_EMPRESA,
-        '760864295' RUT_EMPRESA,
+        '760864293' RUT_EMPRESA,
         UNISTR('Empresa demostraci\00F3n pendiente') NOMBRE_EMPRESA,
         1 ID_RUBRO,
         1 ID_TIPO_EMPRESA,
