@@ -29,10 +29,25 @@ public sealed class AuthService(
                 candidate => candidate.Email == email && candidate.DeletedAt == null,
                 cancellationToken);
 
-        if (user is null || !BC.Verify(request.Password, user.PasswordHash))
+        if (user is null)
         {
             return null;
         }
+
+        var nowUtc = DateTime.UtcNow;
+        if (LoginLockoutPolicy.IsLocked(user.LockedUntil, nowUtc))
+        {
+            // Mismo mensaje genérico que una clave errónea: no revela que la cuenta está bloqueada.
+            return null;
+        }
+
+        if (!BC.Verify(request.Password, user.PasswordHash))
+        {
+            await RegisterFailedLoginAsync(user, nowUtc, cancellationToken);
+            return null;
+        }
+
+        await ClearLoginFailuresAsync(user, cancellationToken);
 
         CompanyLoginStatus? companyStatus = null;
         if (user.RoleId == CompanyRoleId)
@@ -305,6 +320,49 @@ public sealed class AuthService(
         return db.Users.AnyAsync(
             user => user.Email == normalizedEmail,
             cancellationToken);
+    }
+
+    private async Task RegisterFailedLoginAsync(User user, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        // Un bloqueo ya vencido reinicia el conteo antes de registrar el nuevo fallo.
+        var attemptsBefore = user.LockedUntil is null ? user.FailedLoginAttempts : 0;
+        if (user.LockedUntil is not null)
+        {
+            await ClearLoginFailuresAsync(user, cancellationToken);
+        }
+
+        await db.Users
+            .Where(candidate => candidate.Id == user.Id)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(candidate => candidate.FailedLoginAttempts,
+                    candidate => candidate.FailedLoginAttempts + 1),
+                cancellationToken);
+
+        if (LoginLockoutPolicy.ShouldLock(attemptsBefore + 1))
+        {
+            var lockedUntil = LoginLockoutPolicy.CalculateLockedUntil(nowUtc);
+            await db.Users
+                .Where(candidate => candidate.Id == user.Id && candidate.LockedUntil == null)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(candidate => candidate.LockedUntil, lockedUntil),
+                    cancellationToken);
+        }
+    }
+
+    private async Task ClearLoginFailuresAsync(User user, CancellationToken cancellationToken)
+    {
+        if (user.FailedLoginAttempts == 0 && user.LockedUntil is null)
+        {
+            return;
+        }
+
+        await db.Users
+            .Where(candidate => candidate.Id == user.Id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(candidate => candidate.FailedLoginAttempts, 0)
+                    .SetProperty(candidate => candidate.LockedUntil, (DateTime?)null),
+                cancellationToken);
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

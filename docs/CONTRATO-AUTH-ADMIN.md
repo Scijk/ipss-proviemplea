@@ -8,7 +8,7 @@ La interfaz Razor incluye `/login`, registro, perfil laboral de talento, `/empre
 
 | Método y ruta | Acceso | Respuesta satisfactoria |
 |---|---|---|
-| `POST /api/v1/auth/login` | Público; 10 intentos por minuto/IP | `200` con JWT y usuario para una cuenta habilitada; `401` con mensaje genérico para credenciales inválidas; `403` para credenciales correctas de una empresa aún no validada, con el estado municipal en `data` y sin emitir JWT. |
+| `POST /api/v1/auth/login` | Público; 10 intentos por minuto/IP y bloqueo por cuenta tras 5 intentos fallidos durante 15 minutos (desbloqueo automático, sin bloqueo por IP) | `200` con JWT y usuario para una cuenta habilitada; `401` con mensaje genérico para credenciales inválidas, también durante el bloqueo; `403` para credenciales correctas de una empresa aún no validada, con el estado municipal en `data` y sin emitir JWT. |
 | `POST /api/v1/auth/register/talento` | Público | `201`; queda en estado `Pendiente`. Correo duplicado: `409`. |
 | `GET /api/v1/auth/register/empresa/catalogos` | Público | `200` con rubros, tipos de empresa y catálogo de comunas. |
 | `POST /api/v1/auth/register/empresa` | Público | `201`; crea usuario, empresa, asociación e historial inicial en una transacción. Correo/RUT duplicado: `409`; referencias inválidas: `400`. Requiere datos de contacto y empresa, comuna válida y aceptación de términos. La cuenta queda pendiente y no puede iniciar sesión hasta ser validada. |

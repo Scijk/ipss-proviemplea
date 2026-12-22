@@ -9,6 +9,8 @@ public sealed class User
     public string ValidationStatus { get; set; } = "Pendiente";
     public Guid? AssignedStaffUserId { get; set; }
     public DateTime? AssignedAt { get; set; }
+    public int FailedLoginAttempts { get; set; }
+    public DateTime? LockedUntil { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }

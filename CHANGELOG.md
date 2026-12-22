@@ -6,6 +6,7 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 
 ### Añadido
 
+- Bloqueo de inicio de sesión por cuenta: tras 5 intentos fallidos la cuenta se bloquea 15 minutos con desbloqueo automático, sin bloqueo por IP (el límite de 10 por minuto por IP se mantiene). Mensaje genérico durante el bloqueo. Migración idempotente `025-login-lockout.sql` (`INTENTOS_FALLIDOS`, `BLOQUEADO_HASTA` en `USUARIOS`), aplicada por `setup-local.ps1`, pruebas unitarias de la política y pruebas del flujo de `AuthService.LoginAsync` sobre SQLite en memoria.
 - Pantalla de error con diseño del prototipo (404/500), cabecera y pie públicos actuales, identificador de referencia y recuperación hacia la cuenta según rol; errores de API conservan Problem Details.
 - Solicitudes empresariales con contadores reales, filtro por estado, tabla responsiva de perfiles ciegos e historial desplegable; se fijaron los anchos de columna para alinear estados, fechas e historial. La gestión de usuarios de empresa del prototipo es un placeholder.
 - Centro de ayuda `/talento/ayuda` con preguntas sobre perfil, documentos, privacidad y solicitudes; se omitieron cifras, plazos y datos de contacto no verificados del prototipo.
@@ -99,6 +100,7 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 
 ### Seguridad y permisos
 
+- Bloqueo temporal de inicio de sesión por cuenta: tras 5 intentos fallidos la cuenta se bloquea 15 minutos con desbloqueo automático (sin bloqueo por IP). Columnas `INTENTOS_FALLIDOS` y `BLOQUEADO_HASTA` en `USUARIOS` mediante `025-login-lockout.sql` (reejecutable). Regla en `Services/LoginLockoutPolicy.cs`, con pruebas en `LoginLockoutPolicyTests.cs`.
 - Mitigación de dependencias NuGet para GHSA-jhxf-6qff-p2jg / CVE-2026-128145: `Microsoft.Bcl.Cryptography`, `JwtBearer` y `OpenApi` están en `10.0.16`; `dotnet list package --vulnerable` no reporta paquetes. La estación ejecuta este proyecto con `Microsoft.NETCore.App` y `Microsoft.AspNetCore.App` `10.0.16`, aunque conserva runtimes antiguos instalados que deben administrarse por separado. La auditoría NuGet no evalúa vulnerabilidades del runtime.
 
 - `PROVIEMPLEA_DDL` conserva propiedad de tablas, índices y restricciones; `PROVIEMPLEA` runtime recibe únicamente `SELECT`, `INSERT`, `UPDATE` y `DELETE`.
@@ -119,3 +121,8 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - Build Release .NET 10 sin advertencias; login y smoke tests contra Oracle local confirmaron los redirects y permisos de Admin/Asesor, el directorio de funcionarios, ambas bandejas y los dos detalles de revisión. Se corrigieron expresiones EF/Oracle con incompatibilidad de charset detectadas durante estas pruebas.
 - Sintaxis JavaScript y `git diff --check` correctos.
 - Pendientes: migraciones EF versionadas, validación legal/institucional del catálogo, decisiones de contenido confirmadas por OMIL y paridad completa con el prototipo.
+
+
+
+
+

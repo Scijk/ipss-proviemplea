@@ -85,7 +85,9 @@ Oracle y los paquetes/licencia Devart son necesarios para probar persistencia y 
 7. Ejecuta `018-employee-advisor-role.sql` como `PROVIEMPLEA_DDL` para registrar el rol `asesor`. Es reejecutable y usa el ID 4 reservado para ese rol.
 8. Solo para la base local, ejecuta `017-local-test-accounts.sql` y luego `019-local-advisor-account.sql` como `PROVIEMPLEA_DDL`. En SQL Developer, abre cada archivo y usa **Run Script (F5)** conectado al propietario del esquema. Ambos son reejecutables y crean los perfiles y la solicitud ficticios para validar las pantallas. No ejecutarlos en producción.
 
-Para instalaciones existentes que ya tienen `001`–`019`, ejecuta una sola vez `020-review-case-assignment.sql` como `PROVIEMPLEA_DDL` y vuelve a aplicar los grants y sinónimos `005` y `009`. El instalador `setup-local.ps1` detecta este estado y aplica la migración automáticamente.
+Para instalaciones existentes que ya tienen `001`–`019`, ejecuta una sola vez `020-review-case-assignment.sql` como `PROVIEMPLEA_DDL` y vuelve a aplicar los grants y sinónimos `005` y `009`. Las migraciones `021`–`025` también son necesarias en esquemas existentes; el instalador `setup-local.ps1` detecta el estado y las aplica automáticamente.
+
+El script `025-login-lockout.sql` agrega a `USUARIOS` las columnas `INTENTOS_FALLIDOS` y `BLOQUEADO_HASTA` para el bloqueo de inicio de sesión por cuenta: tras 5 intentos fallidos la cuenta se bloquea 15 minutos y el bloqueo vence automáticamente. No hay bloqueo por IP. Es reejecutable y el instalador lo aplica siempre.
 
 El RUT se guarda normalizado y las vistas de empresa lo presentan con separadores chilenos; el formato visual no actualiza la base. La pantalla de Perfil e Inicio también usa nombres canónicos de rubro/tipo vinculados a los IDs del catálogo mientras que `016` repara los datos persistidos.
 
@@ -304,6 +306,26 @@ No incluyas claves Devart, contraseñas ni cadenas de conexión reales en Git. M
 | Falta `ConnectionStrings:Oracle` | En Development la interfaz aún puede verse, pero `GET /health/ready` y las operaciones con datos no funcionarán. Configura User Secrets para probarlas. En otros ambientes la conexión es obligatoria. |
 | Falta configuración JWT | En Development se genera una clave efímera para arrancar la app, pero las sesiones no persisten entre reinicios. Configura una clave local persistente para probar login; en otros ambientes issuer, audience y clave son obligatorios. |
 | `GET /health/ready` devuelve `503` | Revisar que Oracle esté iniciado y que el service name/usuario/contraseña sean correctos; comprobar que Devart esté activado. Para operaciones de datos, verificar que se aplicaron los scripts de esquema requeridos y que runtime tiene grants DML y sinónimos actualizados; consulta [ORACLE-DATABASE-SPEC.md](ORACLE-DATABASE-SPEC.md). |
+| Inicio de sesión rechazado tras varios intentos (mensaje genérico) | La cuenta quedó bloqueada 15 minutos tras 5 intentos fallidos. Espera el vencimiento (desbloqueo automático) o revisa `USUARIOS.BLOQUEADO_HASTA`. El bloqueo no es por IP. Si la base no tiene `025`, ejecuta `.\setup-local.ps1`. |
+
+### Desbloquear una cuenta por bloqueo de inicio de sesión
+
+El bloqueo por cuenta (5 intentos fallidos, 15 minutos) vence solo. Si hace falta desbloquear antes, no hay pantalla de administración todavía; se hace en Oracle con una cuenta del esquema (`PROVIEMPLEA_DDL` o `PROVIEMPLEA`, ambas tienen DML sobre `USUARIOS`). Ejecuta primero la consulta de estado y confirma el correo, que se guarda en minúsculas:
+
+```sql
+SELECT CORREO, INTENTOS_FALLIDOS, BLOQUEADO_HASTA
+FROM USUARIOS
+WHERE CORREO = 'correo@example.cl';
+
+UPDATE USUARIOS
+SET INTENTOS_FALLIDOS = 0,
+    BLOQUEADO_HASTA = NULL
+WHERE CORREO = 'correo@example.cl';
+
+COMMIT;
+```
+
+Si `BLOQUEADO_HASTA` es posterior a la hora actual, la cuenta está bloqueada; si es una fecha pasada o `NULL`, ya está desbloqueada. Confirma el `COMMIT` en SQL Developer si el modo autocommit está desactivado. Desbloquear no cambia la clave ni el estado de validación de la cuenta.
 
 ## Enlaces oficiales
 

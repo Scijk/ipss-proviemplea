@@ -73,6 +73,8 @@ public sealed class ProviEmpleaDbContext(DbContextOptions<ProviEmpleaDbContext> 
                     value => value == null ? null : Guid.Parse(value)))
                 .HasColumnType("VARCHAR2(36 CHAR)").IsConcurrencyToken();
             entity.Property(user => user.AssignedAt).HasColumnName("FECHA_ASIGNACION").HasColumnType("TIMESTAMP(6)");
+            entity.Property(user => user.FailedLoginAttempts).HasColumnName("INTENTOS_FALLIDOS").HasColumnType("NUMBER(3)");
+            entity.Property(user => user.LockedUntil).HasColumnName("BLOQUEADO_HASTA").HasColumnType("TIMESTAMP(6)");
             entity.Property(user => user.CreatedAt).HasColumnName("FECHA_CREACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(user => user.UpdatedAt).HasColumnName("FECHA_ACTUALIZACION").HasColumnType("TIMESTAMP(6)");
             entity.Property(user => user.DeletedAt).HasColumnName("FECHA_ELIMINACION").HasColumnType("TIMESTAMP(6)");
