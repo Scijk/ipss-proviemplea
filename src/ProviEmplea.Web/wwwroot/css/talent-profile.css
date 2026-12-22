@@ -60,5 +60,4 @@
 /* Panel lateral fijo en el espacio de trabajo del talento */
 @media (min-width: 761px) {
     .company-workspace-layout { align-items: start; }
-    .company-workspace-sidebar { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; }
 }
