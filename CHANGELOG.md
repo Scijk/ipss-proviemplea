@@ -19,6 +19,7 @@ Los cambios relevantes del proyecto se registran aquí. Las fechas corresponden 
 - Proyecto `tests/ProviEmplea.UnitTests` con pruebas unitarias y HTTP de validaciones de RUT/perfil, tipo de CV, landing y acceso anónimo a API protegida.
 - Verificación de integridad de fixtures en `setup-local.ps1` (membresías de empresa con rol `empresa`; funcionarios sin rol empresa/talento).
 - `docs/ESTADO-PROYECTO.md` (antes `ESTADO-MIGRACION.md`).
+- Documentación del licenciamiento Devart (trial con vigencia limitada, licencia final municipal, reemplazo de `Devart:LicenseKey`) en `docs/GUIA-ENTORNO-LOCAL.md` y `MIGRATION-SPEC.md`; sección "Próximo release" en `docs/ESTADO-PROYECTO.md` con correo transaccional, recuperación de contraseña, invitaciones y demás funciones pendientes.
 
 - Modales de decisión para la revisión de empresas según los flujos B5/B6 del mockup: aprobación con resumen de verificaciones y nota interna; no aprobación por motivo corregible o de fondo, con sus consecuencias explicadas. La solicitud de respaldo permanece señalada como pendiente.
 - El modal “No aprobar” ahora presenta motivos predefinidos agrupados por tipo, seleccionables con radio buttons; el comentario es el único campo de texto editable y el motivo se resuelve en servidor desde una lista permitida.

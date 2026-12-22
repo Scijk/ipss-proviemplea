@@ -51,7 +51,7 @@
 .landing-hero-card-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
 .landing-hero-card-note { padding: .75rem; border-radius: .75rem; background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.1); font-size: .75rem; color: #cbd5e1; }
 .landing-chip { display: inline-block; padding: .25rem .6rem; border-radius: .5rem; background: var(--lp-blue); color: #fff; font-size: .65rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
-.landing-chip-ok { background: #d1fae5; color: #065f46; border-radius: 999px; white-space: nowrap; }
+.landing-chip-ok { background: #d1fae5; color: #065f46; border-radius: 999px; white-space: nowrap; margin-top: auto}
 
 /* Encabezados de sección */
 .landing-heading { text-align: center; display: grid; gap: .5rem; }

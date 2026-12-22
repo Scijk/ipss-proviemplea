@@ -1,0 +1,302 @@
+/* Homologación visual de las áreas de trabajo (empresa y talento) con los registros (rt-*, auth-*).
+ * Solo afecta al estilo visual: tipografía, colores, radios, tamaños de controles y tarjetas.
+ * Se carga en Pages/Shared/_Layout.cshtml para las áreas autenticadas de empresa y talento,
+ * después de site.css. Todos los selectores van acotados a .company-workspace-main .content-page
+ * para no afectar a la administración ni a los registros/login. */
+
+.company-workspace-page {
+    background: #f8fafc;
+}
+
+/* ------------------------------------------------------------------
+   Encabezado de página (mismo look que .rt-eyebrow / títulos de registro)
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .eyebrow {
+    margin: 0 0 0.3rem;
+    color: #2a7a9b;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.company-workspace-main .content-page .content-heading h1 {
+    margin: 0;
+    color: #0f243e;
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.company-workspace-main .content-page .content-heading > p:last-child {
+    margin: 0.35rem 0 0;
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.55;
+}
+
+/* ------------------------------------------------------------------
+   Tarjetas
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .content-card {
+    padding: 1.35rem 1.5rem;
+    border: 1px solid #eef2f6;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 6px 20px rgb(15 36 62 / 5%);
+}
+
+.company-workspace-main .content-page .content-card h2,
+.company-workspace-main .content-page .content-card-heading h2 {
+    margin: 0 0 0.35rem;
+    color: #0f243e;
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+.company-workspace-main .content-page .form-intro {
+    margin: 0 0 1rem;
+    color: #64748b;
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+
+.company-workspace-main .content-page .content-card-heading p {
+    color: #64748b;
+    font-size: 0.74rem;
+}
+
+.company-workspace-main .content-page .empty-state {
+    color: #64748b;
+    font-size: 0.76rem;
+}
+
+/* ------------------------------------------------------------------
+   Formularios: etiquetas, controles y mensajes (igual que registro)
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .form-label {
+    margin-bottom: 0.35rem;
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.company-workspace-main .content-page .form-label .text-muted {
+    color: #94a3b8 !important;
+    font-weight: 500;
+}
+
+.company-workspace-main .content-page .form-control,
+.company-workspace-main .content-page .form-select {
+    min-height: 40px;
+    padding: 0.55rem 0.8rem;
+    border-color: #e2e8f0;
+    border-radius: 10px;
+    background-color: #fff;
+    color: #20394f;
+    font-size: 0.76rem;
+}
+
+.company-workspace-main .content-page .form-control::placeholder {
+    color: #a0adba;
+}
+
+.company-workspace-main .content-page textarea.form-control {
+    min-height: 84px;
+}
+
+.company-workspace-main .content-page .form-control[readonly] {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.company-workspace-main .content-page .form-control:focus,
+.company-workspace-main .content-page .form-select:focus {
+    border-color: #4d9fc1;
+    box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
+}
+
+.company-workspace-main .content-page .form-control.is-invalid,
+.company-workspace-main .content-page .form-select.is-invalid,
+.company-workspace-main .content-page .input-validation-error {
+    border-color: #dc2626;
+}
+
+.company-workspace-main .content-page .form-control.is-valid,
+.company-workspace-main .content-page .form-select.is-valid {
+    border-color: #22c55e;
+}
+
+.company-workspace-main .content-page .field-error {
+    display: block;
+    margin-top: 0.3rem;
+    color: #b6403b;
+    font-size: 0.66rem;
+}
+
+.company-workspace-main .content-page .form-hint {
+    margin-top: 0.3rem;
+    color: #64748b;
+    font-size: 0.66rem;
+}
+
+.company-workspace-main .content-page .form-check-input {
+    border-color: #cbd5e1;
+}
+
+.company-workspace-main .content-page .form-check-input:checked {
+    border-color: #2a7a9b;
+    background-color: #2a7a9b;
+}
+
+.company-workspace-main .content-page .form-check-input:focus {
+    border-color: #4d9fc1;
+    box-shadow: 0 0 0 0.2rem rgb(77 159 193 / 15%);
+}
+
+.company-workspace-main .content-page .form-check-label {
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.company-workspace-main .content-page .form-check-label a {
+    color: #2a7a9b;
+    font-weight: 700;
+}
+
+/* ------------------------------------------------------------------
+   Botones (primario #2a7a9b y secundarios con radio 10px, como registro)
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .btn {
+    border-radius: 10px;
+    font-size: 0.76rem;
+}
+
+.company-workspace-main .content-page .btn-primary {
+    --bs-btn-bg: #2a7a9b;
+    --bs-btn-border-color: #2a7a9b;
+    --bs-btn-hover-bg: #22667f;
+    --bs-btn-hover-border-color: #22667f;
+    --bs-btn-active-bg: #1d5870;
+    --bs-btn-active-border-color: #1d5870;
+    --bs-btn-focus-shadow-rgb: 77, 159, 193;
+    min-height: 40px;
+    padding: 0.5rem 0.95rem;
+    font-weight: 700;
+}
+
+.company-workspace-main .content-page .btn-outline-primary {
+    --bs-btn-color: #2a7a9b;
+    --bs-btn-border-color: #a9d0de;
+    --bs-btn-hover-bg: #eef7fa;
+    --bs-btn-hover-color: #22667f;
+    --bs-btn-hover-border-color: #7eb8cd;
+    --bs-btn-active-bg: #dceff5;
+    --bs-btn-active-color: #22667f;
+    --bs-btn-active-border-color: #7eb8cd;
+    font-weight: 700;
+}
+
+.company-workspace-main .content-page .btn-outline-secondary {
+    --bs-btn-color: #0f243e;
+    --bs-btn-border-color: #e2e8f0;
+    --bs-btn-hover-bg: #f1f5f9;
+    --bs-btn-hover-color: #0f243e;
+    --bs-btn-hover-border-color: #cbd5e1;
+    font-weight: 700;
+}
+
+.company-workspace-main .content-page .btn-sm {
+    min-height: 34px;
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.72rem;
+}
+
+.company-workspace-main .content-page .auth-submit {
+    min-height: 42px;
+    border-radius: 10px;
+}
+
+/* ------------------------------------------------------------------
+   Avisos y resúmenes de validación (mismo estilo que rt-privacy / validación de registro)
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .notice-box {
+    margin: 0 0 1rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid #c7dcf7;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #2b4f86;
+    font-size: 0.7rem;
+    line-height: 1.5;
+}
+
+.company-workspace-main .content-page .alert {
+    border-radius: 10px;
+    font-size: 0.76rem;
+}
+
+.company-workspace-main .content-page .validation-summary:not(:empty) {
+    margin-bottom: 1rem;
+    border-color: #f3c9c7;
+    border-radius: 10px;
+    background: #fff4f3;
+    color: #a33b37;
+    font-size: 0.74rem;
+}
+
+/* ------------------------------------------------------------------
+   Certificados / documentos guardados
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .proof-card {
+    border-radius: 10px;
+    padding: 0.8rem 0.95rem;
+}
+
+.company-workspace-main .content-page .proof-card-info strong {
+    color: #0f243e;
+    font-size: 0.76rem;
+}
+
+.company-workspace-main .content-page .proof-card-info span {
+    color: #64748b;
+    font-size: 0.66rem;
+}
+
+/* ------------------------------------------------------------------
+   Listados de experiencia / educación / cursos
+   ------------------------------------------------------------------ */
+.company-workspace-main .content-page .experience-item h3 {
+    color: #0f243e;
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+.company-workspace-main .content-page .experience-item p {
+    color: #64748b;
+    font-size: 0.74rem;
+}
+
+.company-workspace-main .content-page .experience-item .experience-employer {
+    color: #2a7a9b;
+    font-weight: 700;
+}
+
+.company-workspace-main .content-page .experience-item small {
+    color: #94a3b8;
+    font-size: 0.66rem;
+}
+
+.company-workspace-main .content-page .experience-editor summary {
+    color: #2a7a9b;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.company-workspace-main .content-page .other-option .form-check-label {
+    font-size: 0.75rem;
+}
+

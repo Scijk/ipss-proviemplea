@@ -34,6 +34,10 @@
     {
         <link rel="stylesheet" href="~/css/company-registration.css" asp-append-version="true" />
     }
+    @if (isCompanyWorkspace || isTalentWorkspace)
+    {
+        <link rel="stylesheet" href="~/css/workspace-theme.css" asp-append-version="true" />
+    }
 </head>
 <body class="@(isAuthPage ? "auth-page" : string.Empty) @(isErrorPage ? "error-page-body" : string.Empty) @((isCompanyPage || isCompanyRegistration) ? "company-registration-layout" : string.Empty) @(isCompanyWorkspace || isTalentWorkspace ? "company-workspace-page" : string.Empty) @(isAdminWorkspace ? "admin-workspace-page" : string.Empty)">
     @if (isCompanyPage)

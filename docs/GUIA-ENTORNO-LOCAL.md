@@ -119,6 +119,14 @@ Remove-Variable license
 
 La herramienta de bootstrap lee los User Secrets del proyecto Web y usa la misma activación. No incluyas la clave de licencia en el connection string versionado ni la compartas por chat.
 
+### Licenciamiento Devart (dotConnect for Oracle)
+
+- La aplicación usa Devart `dotConnect for Oracle` con Entity Framework Core. Sin licencia válida, las operaciones contra Oracle fallan y `/health/ready` responde `503` con "Oracle provider license is not activated.".
+- Una licencia **trial** (evaluación) tiene vigencia limitada, normalmente de 30 días desde su activación. Al vencer, la aplicación dejará de conectarse a Oracle hasta cargar una licencia vigente. Validar la fecha de vencimiento antes de cada sesión de pruebas o entrega.
+- La licencia final para la entrega y producción debe ser provista por el municipio o por el área de compras que adquirió el producto. No se incluye en el repositorio.
+- Para reemplazar la licencia, actualiza el secreto `Devart:LicenseKey` con el comando de la sección anterior y reinicia la aplicación. Verifica con `GET /health/ready` que responde `ready`.
+- Registrar en el acta de entrega el tipo de licencia, el número de cliente/licencia (sin la clave), la versión del paquete dotConnect y la fecha de vencimiento.
+
 Genera una clave local aleatoria de al menos 32 bytes y guárdala en User Secrets:
 
 ```powershell

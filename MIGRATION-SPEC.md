@@ -55,6 +55,7 @@ Evaluación realizada el **13 de noviembre de 2026** a partir de la documentaci�
 - Crear un usuario/esquema de aplicación con permisos mínimos; no usar `SYS` o `SYSTEM` en la conexión de la aplicación.
 - Mantener persistencia del volumen entre reinicios y documentar cómo recrear una base de desarrollo sin afectar datos del host.
 - Confirmar licencia y derecho de uso de la edición/binarios en el contexto de desarrollo del equipo. No tomar una instancia local Docker como equivalente a producción.
+- Devart dotConnect for Oracle: la licencia en uso para desarrollo es trial de 1 mes y vence; la licencia final para entrega debe ser provista por el municipio. Pendiente: confirmar tipo de licencia, responsable de entrega y fecha de vencimiento. Detalle operativo en [GUIA-ENTORNO-LOCAL.md](docs/GUIA-ENTORNO-LOCAL.md#licenciamiento-devart-dotconnect-for-oracle).
 
 ### Contingencia si la infraestructura real es IIS 7/7.5
 

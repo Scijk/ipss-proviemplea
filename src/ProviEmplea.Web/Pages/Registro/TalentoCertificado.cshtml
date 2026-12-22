@@ -35,7 +35,6 @@
                         </span>
                         <div>
                             <p class="rt-doc-title">Certificado de Residencia <span class="rt-badge">Requerido</span></p>
-                            <p class="rt-doc-meta">Antigüedad máxima: @Model.Settings.CertificateMaxAge.</p>
                         </div>
                     </div>
 
@@ -62,17 +61,6 @@
                     <ul>
                         <li><strong>Junta de vecinos de tu sector</strong><span>El camino más rápido y habitual. Lleva tu cédula de identidad.</span></li>
                         <li><strong>Notaría (declaración jurada de domicilio)</strong><span>Presencial o en plataformas de notaría en línea.</span></li>
-                        <li>
-                            <strong>Municipalidad de Providencia</strong>
-                            @if (string.IsNullOrWhiteSpace(Model.Settings.MunicipalCertificateUrl))
-                            {
-                                <span>[Por confirmar: ¿existe solicitud en línea? Enlace aquí.]</span>
-                            }
-                            else
-                            {
-                                <span><a href="@Model.Settings.MunicipalCertificateUrl" target="_blank" rel="noopener">Solicítalo en línea</a></span>
-                            }
-                        </li>
                     </ul>
                 </details>
 

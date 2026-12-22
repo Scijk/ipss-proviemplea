@@ -64,6 +64,27 @@ ProviEmplea cuenta con una vertical funcional de autenticación, talento, regist
 
 Mensajería, dashboards, estadísticas y exportaciones generales siguen fuera del primer alcance según el spec, salvo que se acuerde una dependencia.
 
+## Próximo release (no implementado)
+
+| Funcionalidad | Descripción | Dependencia o decisión previa |
+|---|---|---|
+| Correo transaccional | Notificaciones automáticas de estado de validación (talento y empresa), solicitudes de corrección y enlace seguro por correo. Hoy no se envía ningún correo. | Servidor SMTP institucional y plantillas aprobadas |
+| Recuperación de contraseña | Restablecimiento seguro por correo con token de un solo uso y expiración. | Correo transaccional |
+| Invitación de usuarios de empresa | Alta de usuarios adicionales asociados a una empresa, con invitación y activación segura. Hoy es un placeholder en la pantalla de Administración. | Correo transaccional y definición funcional |
+| Mi cuenta (empresa) | Pantalla de gestión de cuenta de la empresa; la entrada de navegación existe pero continúa pendiente. | Definición funcional |
+| Licencia Devart final | Reemplazar la licencia trial por la licencia final entregada por el municipio, con registro en el acta de entrega. | Licencia emitida por el municipio |
+| Mensajería | Comunicación entre empresa, talento y OMIL dentro de la plataforma. | Fuera del primer alcance; requiere acuerdo |
+| Dashboards y estadísticas | Indicadores de gestión, tableros para Admin y resúmenes históricos. | Fuera del primer alcance; requiere acuerdo |
+| Exportaciones generales | Exportación de listados y reportes (CSV/Excel/PDF). | Fuera del primer alcance; requiere acuerdo |
+| Configuración de roles de revisores | Administración de atribuciones de Admin y Asesor desde la aplicación. | Definición funcional |
+| Administración de catálogos | Alta, edición y moderación de catálogos (competencias e idiomas aportados por talentos incluidos). | Definición de responsables |
+| Carga de datos históricos | Herramienta repetible de carga, reconciliación y rollback desde el sistema anterior. | Acuerdo sobre datos autorizados |
+| Almacenamiento institucional | Ruta, respaldo, retención y despliegue de `App_Data/Uploads` en ambiente real. | Infraestructura confirmada por el municipio |
+| Migraciones EF Core | Reemplazar los scripts bootstrap por migraciones EF versionadas y revisables. | Validación del proveedor Devart |
+| Pruebas de integración | Flujos extremo a extremo con Oracle, autorización por recurso, CV ciego, RUT, archivos y concurrencia. | Oracle de pruebas controlado |
+| Despliegue | Docker Compose con medios Oracle autorizados, IIS/Web Deploy, permisos y recuperación. | Medios y servidor confirmados por el municipio |
+| Términos y privacidad | Textos definitivos aprobados por asesoría legal (hoy son borradores). | Revisión legal |
+
 ## Decisiones implementadas que requieren cierre antes de producción
 
 - El estado de validación municipal de `EMPRESAS` está separado del estado de acceso de `USUARIOS`. Se preservan las empresas existentes como validadas; las nuevas quedan pendientes.
